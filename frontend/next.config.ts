@@ -1,19 +1,20 @@
 import type { NextConfig } from "next";
-import createPWA from "next-pwa";
+// @ducanh2912/next-pwa is the maintained successor of next-pwa (which had vulnerable dependencies, W-01).
+import createPWA from "@ducanh2912/next-pwa";
 
-const pwaOptions: Parameters<typeof createPWA>[0] & { reloadOnOnline: boolean } = {
+const withPWA = createPWA({
   dest: "public",
   register: true,
-  skipWaiting: true,
-  // next-pwa defaults to location.reload() on every "online" event, which reloads the POS shell
-  // and every open iframe whenever the network flickers (and would discard an unsaved sale).
+  // The default reloads the page on every "online" event, which reloads the POS shell and every
+  // open iframe whenever the network flickers (and would discard an unsaved sale).
   reloadOnOnline: false,
   disable:
     process.env.NODE_ENV === "development" &&
     process.env.NEXT_ENABLE_PWA_DEV !== "true",
-};
-
-const withPWA = createPWA(pwaOptions);
+  workboxOptions: {
+    skipWaiting: true,
+  },
+});
 
 const isDev = process.env.NODE_ENV === "development";
 

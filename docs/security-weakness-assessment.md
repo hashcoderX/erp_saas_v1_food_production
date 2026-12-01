@@ -37,6 +37,27 @@ This assessment went further and checked every module for remaining weaknesses. 
 4. **Prices and discounts come from the browser.** The POS and invoices accept whatever price and discount the screen sends, so staff can sell below price (W-04, W-05).
 5. **Money records can be deleted without a trace.** Main account, petty cash, payments and invoices can be deleted without reversing balances or leaving a record (W-06).
 
+### Fix status: Critical finding W-01 (updated 1 December 2026)
+
+**Fixed.** Both vulnerability checks now report **0 vulnerabilities** (they were about 40 PHP advisories and 25 npm advisories, 2 of them critical).
+
+| Area | Change |
+|---|---|
+| PHP (`composer update`, within the same major versions) | Laravel 12.62 → 12.74, Sanctum 4.3 → 4.5, Guzzle 7.13 → 7.17, dompdf 3.1.5 → 3.1.6, league/commonmark 2.8 → 2.10, Symfony 7.4 patch releases and related packages |
+| Frontend | Next.js 16.0.7 → 16.4.6, React 19.2.0 → 19.3.1, axios 1.13 → 1.21, jsPDF 4.2.0 → 4.2.1, jspdf-autotable 5.0.7 → 5.0.9, eslint-config-next 16.4.6 |
+| Offline POS (PWA) | `next-pwa` (unmaintained, vulnerable build dependencies) replaced by its maintained successor `@ducanh2912/next-pwa` 10.2.9, with the same settings (no reload on reconnect) |
+| Build-time dependency | `serialize-javascript` pinned to 7.1.4 with an npm override. It is used only while building the service worker |
+| Lint | The newer lint config adds stricter React Compiler rules; these are warnings for now, so the error count is unchanged (283, mostly `any` types) |
+
+Checked after the update:
+- 29 automated tests pass.
+- All real-data scenarios (pricing, payroll, money deletes, password reset) give the same results.
+- Purchase order and payslip PDFs generate.
+- TypeScript has 0 errors, and the production build succeeds.
+- Main pages, the service worker and the manifest load from the production build, with the security headers in place.
+
+Done on branch `chore/update-libraries`.
+
 ### Fix status: High findings (updated 1 December 2026)
 
 All High findings are fixed. Two more problems found while fixing them are also fixed.
