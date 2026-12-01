@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { escapeHtml } from '@/lib/escapeHtml';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
@@ -118,7 +119,7 @@ export default function StockTransfersPage() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const inputBaseClass =
-    'w-full rounded-xl border border-orange-100 bg-white/95 px-3.5 py-2.5 text-sm text-gray-800 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 focus:outline-none';
+    'w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-800 shadow-sm placeholder:text-stone-400 transition-all duration-200 focus:border-stone-500 focus:ring-4 focus:ring-emerald-600/20 focus:outline-none';
 
   const router = useRouter();
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
@@ -511,9 +512,9 @@ export default function StockTransfersPage() {
         const itemCode = line.inventory_item?.code || '-';
         const unit = line.inventory_item?.unit || '';
         return `<tr>
-          <td style="padding:8px;border:1px solid #ddd;">${itemName}</td>
-          <td style="padding:8px;border:1px solid #ddd;">${itemCode}</td>
-          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${Number(line.quantity).toFixed(2)} ${unit}</td>
+          <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(itemName)}</td>
+          <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(itemCode)}</td>
+          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(line.quantity).toFixed(2))} ${escapeHtml(unit)}</td>
         </tr>`;
       })
       .join('');
@@ -521,15 +522,15 @@ export default function StockTransfersPage() {
     win.document.write(`
       <html>
         <head>
-          <title>Transfer ${selectedTransferDetails.transfer_reference}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+          <title>Transfer ${escapeHtml(selectedTransferDetails.transfer_reference)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
         </head>
         <body style="font-family: &quot;DM Sans&quot;, sans-serif; padding: 20px; color: #111;">
           <h2 style="margin-bottom: 4px;">Transfer Details</h2>
-          <p style="margin: 2px 0;"><strong>Reference:</strong> ${selectedTransferDetails.transfer_reference}</p>
-          <p style="margin: 2px 0;"><strong>Date:</strong> ${new Date(selectedTransferDetails.transferred_at).toLocaleString()}</p>
-          <p style="margin: 2px 0;"><strong>Outlet:</strong> ${selectedTransferDetails.outlet?.name || '-'} (${selectedTransferDetails.outlet?.code || '-'})</p>
-          <p style="margin: 2px 0;"><strong>Transferred By:</strong> ${selectedTransferDetails.transferred_by_user?.name || '-'}</p>
-          <p style="margin: 2px 0;"><strong>Notes:</strong> ${selectedTransferDetails.notes || '-'}</p>
+          <p style="margin: 2px 0;"><strong>Reference:</strong> ${escapeHtml(selectedTransferDetails.transfer_reference)}</p>
+          <p style="margin: 2px 0;"><strong>Date:</strong> ${escapeHtml(new Date(selectedTransferDetails.transferred_at).toLocaleString())}</p>
+          <p style="margin: 2px 0;"><strong>Outlet:</strong> ${escapeHtml(selectedTransferDetails.outlet?.name || '-')} (${escapeHtml(selectedTransferDetails.outlet?.code || '-')})</p>
+          <p style="margin: 2px 0;"><strong>Transferred By:</strong> ${escapeHtml(selectedTransferDetails.transferred_by_user?.name || '-')}</p>
+          <p style="margin: 2px 0;"><strong>Notes:</strong> ${escapeHtml(selectedTransferDetails.notes || '-')}</p>
           <table style="margin-top: 16px; width: 100%; border-collapse: collapse;">
             <thead>
               <tr>
@@ -540,8 +541,8 @@ export default function StockTransfersPage() {
             </thead>
             <tbody>${rows}</tbody>
           </table>
-          <p style="margin-top: 10px;"><strong>Total Lines:</strong> ${selectedTransferDetails.total_lines}</p>
-          <p><strong>Total Quantity:</strong> ${Number(selectedTransferDetails.total_quantity).toFixed(2)}</p>
+          <p style="margin-top: 10px;"><strong>Total Lines:</strong> ${escapeHtml(selectedTransferDetails.total_lines)}</p>
+          <p><strong>Total Quantity:</strong> ${escapeHtml(Number(selectedTransferDetails.total_quantity).toFixed(2))}</p>
         </body>
       </html>
     `);
@@ -599,89 +600,66 @@ export default function StockTransfersPage() {
 
   if (!token || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-35 pointer-events-none">
-        <div className="absolute top-10 left-12 w-72 h-72 bg-orange-200 rounded-full mix-blend-multiply filter blur-2xl"></div>
-        <div className="absolute top-24 right-12 w-72 h-72 bg-amber-200 rounded-full mix-blend-multiply filter blur-2xl"></div>
-        <div className="absolute -bottom-8 left-1/3 w-80 h-80 bg-yellow-200 rounded-full mix-blend-multiply filter blur-2xl"></div>
-      </div>
-
-      <div className="relative z-10 w-full px-3 sm:px-4 lg:px-6 py-8 space-y-6">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-              <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-              <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-              <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-            </div>
-          </div>
-        </section>
-
+    <div>
+      <div className="w-full space-y-6">
         {isWidgetVisible('stock-transfers-main-content') && <>
-        <div className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-xl shadow-xl">
-          <div className="px-5 py-6 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="page-enter">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs tracking-[0.18em] uppercase text-orange-500 font-semibold">Distribution Center</p>
-              <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
-                Transfer Stock to Outlets
-              </h3>
-              <p className="mt-1 max-w-2xl text-sm text-gray-600">
+              <h2 className="text-lg font-semibold text-stone-900">Transfer stock to outlets</h2>
+              <p className="mt-0.5 max-w-2xl text-sm text-stone-500">
                 Build transfer invoices with quick item search and move inventory from central stock to active outlets.
               </p>
             </div>
             {isWidgetVisible('stock-transfers-back-button') && <button
               onClick={() => router.push('/dashboard/stock')}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-orange-700 border border-orange-200 bg-orange-50 hover:bg-orange-100"
+              className="rounded-md px-3 py-1.5 text-sm text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900"
             >
-              Back to Stock
+              ← Stock overview
             </button>}
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-main-content', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-main-content', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Invoices</p>
-            <p className="text-2xl font-bold text-gray-900">{report.total_invoices}</p>
+        <dl className="grid grid-cols-2 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 lg:grid-cols-5 [&>div]:border-stone-100 max-lg:[&>div]:border-b lg:[&>div:not(:last-child)]:border-r">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Invoices</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{report.total_invoices}</dd>
           </div>
-          <div className="rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Transfer Lines</p>
-            <p className="text-2xl font-bold text-gray-900">{report.total_lines}</p>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Transfer Lines</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{report.total_lines}</dd>
           </div>
-          <div className="rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Total Quantity</p>
-            <p className="text-2xl font-bold text-gray-900">{report.total_quantity.toFixed(2)}</p>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Total Quantity</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{report.total_quantity.toFixed(2)}</dd>
           </div>
-          <div className="rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Outlets</p>
-            <p className="text-2xl font-bold text-gray-900">{report.total_outlets}</p>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Outlets</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{report.total_outlets}</dd>
           </div>
-          <div className="rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-sm p-4">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Last Transfer</p>
-            <p className="text-sm font-semibold text-gray-900">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Last Transfer</dt>
+            <dd className="mt-1 text-sm font-medium text-stone-900">
               {report.last_transfer_at ? new Date(report.last_transfer_at).toLocaleString() : '-'}
-            </p>
+            </dd>
           </div>
-        </div>
+        </dl>
 
-        {isWidgetVisible('stock-transfers-form-card') && <div className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-xl shadow-xl">
+        {isWidgetVisible('stock-transfers-form-card') && <div className="rounded-lg border border-stone-200 bg-white">
           <div className="px-5 py-6 sm:px-6">
-            <h4 className="text-lg font-semibold text-gray-900 mb-4">New Transfer Invoice</h4>
+            <h4 className="text-lg font-semibold text-stone-900 mb-4">New Transfer Invoice</h4>
             <form onSubmit={handleTransfer} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Inventory Item</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Inventory Item</label>
                 <div className="relative">
                   <input
                     type="text"
@@ -723,18 +701,18 @@ export default function StockTransfersPage() {
                     className={inputBaseClass}
                   />
                   {showDropdown && filteredItems.length > 0 && (
-                    <div className="absolute z-20 mt-2 w-full bg-white border border-orange-100 rounded-xl shadow-xl max-h-56 overflow-y-auto">
+                    <div className="absolute z-20 mt-2 w-full bg-white border border-stone-200 rounded-xl shadow-xl max-h-56 overflow-y-auto">
                       {filteredItems.map((item, index) => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => handleSelectItem(item)}
                           className={`w-full text-left px-3 py-2 border-b last:border-b-0 ${
-                            highlightedIndex === index ? 'bg-orange-100' : 'hover:bg-orange-50'
+                            highlightedIndex === index ? 'bg-stone-100' : 'hover:bg-stone-50'
                           }`}
                         >
-                          <div className="text-sm font-medium text-gray-900">{item.code} - {item.name}</div>
-                          <div className="text-xs text-gray-600">Stock: {item.current_stock} {item.unit}</div>
+                          <div className="text-sm font-medium text-stone-900">{item.code} - {item.name}</div>
+                          <div className="text-xs text-stone-600">Stock: {item.current_stock} {item.unit}</div>
                         </button>
                       ))}
                     </div>
@@ -748,7 +726,7 @@ export default function StockTransfersPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Outlet</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Outlet</label>
                 <select
                   value={outletId}
                   onChange={(e) => setOutletId(e.target.value)}
@@ -767,7 +745,7 @@ export default function StockTransfersPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Quantity</label>
                 <input
                   type="number"
                   min="0.01"
@@ -786,7 +764,7 @@ export default function StockTransfersPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Notes</label>
                 <input
                   type="text"
                   value={notes}
@@ -801,37 +779,37 @@ export default function StockTransfersPage() {
               <button
                 type="button"
                 onClick={addLineItem}
-                className="px-4 py-2 bg-gradient-to-r from-sky-600 to-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:from-sky-700 hover:to-blue-700"
+                className="px-4 py-2 bg-stone-900 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-stone-700"
               >
                 Add Item Line
               </button>
             </div>
 
-            <div className="overflow-x-auto border border-gray-200 rounded-xl bg-white">
-              <table className="min-w-full divide-y divide-gray-200">
-                {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-gradient-to-r from-orange-50 to-amber-50">
+            <div className="overflow-x-auto border border-stone-200 rounded-xl bg-white">
+              <table className="min-w-full divide-y divide-stone-200">
+                {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-stone-50">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Code</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Unit Price</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Sub Amount</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Code</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Qty</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Unit Price</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Sub Amount</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Action</th>
                   </tr>
                 </thead>}
-                <tbody className="bg-white divide-y divide-gray-100">
+                <tbody className="bg-white divide-y divide-stone-100">
                   {transferLines.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-sm text-gray-500">No line items added.</td>
+                      <td colSpan={6} className="px-4 py-6 text-center text-sm text-stone-500">No line items added.</td>
                     </tr>
                   ) : (
                     transferLines.map((line) => (
                       <tr key={line.inventory_item_id}>
-                        <td className="px-4 py-2 text-sm text-gray-700">{line.item_name}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700">{line.item_code}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700 text-right">{line.quantity.toFixed(2)} {line.unit}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700 text-right">{line.unit_price.toFixed(2)}</td>
-                        <td className="px-4 py-2 text-sm font-medium text-gray-900 text-right">{line.sub_amount.toFixed(2)}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700">{line.item_name}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700">{line.item_code}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700 text-right">{line.quantity.toFixed(2)} {line.unit}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700 text-right">{line.unit_price.toFixed(2)}</td>
+                        <td className="px-4 py-2 text-sm font-medium text-stone-900 text-right">{line.sub_amount.toFixed(2)}</td>
                         <td className="px-4 py-2 text-right">
                           <button
                             type="button"
@@ -845,10 +823,10 @@ export default function StockTransfersPage() {
                     ))
                   )}
                 </tbody>
-                <tfoot className="bg-gradient-to-r from-orange-50 to-amber-50">
+                <tfoot className="bg-stone-50">
                   <tr>
-                    <td colSpan={4} className="px-4 py-2 text-right text-sm font-semibold text-gray-700">Invoice Total</td>
-                    <td className="px-4 py-2 text-right text-sm font-bold text-gray-900">{invoiceTotal.toFixed(2)}</td>
+                    <td colSpan={4} className="px-4 py-2 text-right text-sm font-semibold text-stone-700">Invoice Total</td>
+                    <td className="px-4 py-2 text-right text-sm font-bold text-stone-900">{invoiceTotal.toFixed(2)}</td>
                     <td></td>
                   </tr>
                 </tfoot>
@@ -859,55 +837,55 @@ export default function StockTransfersPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 bg-gradient-to-r from-orange-500 to-amber-500 border border-transparent rounded-lg text-sm font-medium text-white hover:from-orange-600 hover:to-amber-600 disabled:opacity-50"
+                className="px-5 py-2 bg-stone-900 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50"
               >
                 {saving ? 'Transferring...' : 'Submit Transfer Invoice'}
               </button>
             </div>
           </form>
           </div>
-          {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-form-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-form-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
 
-        {isWidgetVisible('stock-transfers-history-card') && <div className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-xl shadow-xl">
+        {isWidgetVisible('stock-transfers-history-card') && <div className="rounded-lg border border-stone-200 bg-white">
           <div className="px-5 py-6 sm:px-6">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-lg font-semibold text-gray-900">Recent Transfers</h4>
-            <p className="text-sm text-gray-500">Total Records: {totalTransfers}</p>
-            {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-history-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+            <h4 className="text-lg font-semibold text-stone-900">Recent Transfers</h4>
+            <p className="text-sm text-stone-500">Total Records: {totalTransfers}</p>
+            {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-transfers-history-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
           </div>
-          <div className="overflow-x-auto rounded-xl border border-gray-200">
-            <table className="min-w-full divide-y divide-gray-200">
-              {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-gradient-to-r from-orange-50 to-amber-50">
+          <div className="overflow-x-auto rounded-xl border border-stone-200">
+            <table className="min-w-full divide-y divide-stone-200">
+              {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ref</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Outlet</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Qty</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">By</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Ref</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Date</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Outlet</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Qty</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">By</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Action</th>
                 </tr>
               </thead>}
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {transfers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">No transfers recorded yet.</td>
+                    <td colSpan={7} className="px-4 py-8 text-center text-sm text-stone-500">No transfers recorded yet.</td>
                   </tr>
                 ) : (
                   transfers.map((transfer) => (
                     <tr key={transfer.id}>
-                      <td className="px-4 py-2 text-sm text-gray-700">{transfer.transfer_reference || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{new Date(transfer.transferred_at).toLocaleString()}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{transfer.inventory_item?.name} ({transfer.inventory_item?.code})</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{transfer.outlet?.name} ({transfer.outlet?.code})</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{Number(transfer.quantity).toFixed(2)} {transfer.inventory_item?.unit}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{transfer.transferred_by_user?.name || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">
+                      <td className="px-4 py-2 text-sm text-stone-700">{transfer.transfer_reference || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{new Date(transfer.transferred_at).toLocaleString()}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{transfer.inventory_item?.name} ({transfer.inventory_item?.code})</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{transfer.outlet?.name} ({transfer.outlet?.code})</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{Number(transfer.quantity).toFixed(2)} {transfer.inventory_item?.unit}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{transfer.transferred_by_user?.name || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">
                         <button
                           type="button"
                           onClick={() => handleViewDetails(transfer)}
-                          className="px-3 py-1 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-md text-xs hover:from-orange-600 hover:to-amber-600"
+                          className="px-3 py-1 bg-stone-900 text-white rounded-md text-xs hover:bg-stone-700"
                         >
                           View Details
                         </button>
@@ -924,16 +902,16 @@ export default function StockTransfersPage() {
               type="button"
               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-700 hover:bg-stone-50 disabled:opacity-50"
             >
               Previous
             </button>
-            <span className="text-sm text-gray-600">Page {currentPage} of {lastPage}</span>
+            <span className="text-sm text-stone-600">Page {currentPage} of {lastPage}</span>
             <button
               type="button"
               onClick={() => setCurrentPage((prev) => Math.min(lastPage, prev + 1))}
               disabled={currentPage === lastPage}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-700 hover:bg-stone-50 disabled:opacity-50"
             >
               Next
             </button>
@@ -944,17 +922,17 @@ export default function StockTransfersPage() {
         </>}
 
         {isWidgetVisible('stock-transfers-details-modal-pane') && showDetailsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-white/60">
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-orange-50 to-amber-50">
-              <h3 className="text-lg font-semibold text-gray-900">Transfer Details</h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-stone-200">
+            <div className="px-6 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+              <h3 className="text-lg font-semibold text-stone-900">Transfer Details</h3>
               <button
                 type="button"
                 onClick={() => {
                   setShowDetailsModal(false);
                   setSelectedTransferDetails(null);
                 }}
-                className="text-gray-600 hover:text-gray-800"
+                className="text-stone-600 hover:text-stone-800"
               >
                 Close
               </button>
@@ -962,65 +940,65 @@ export default function StockTransfersPage() {
 
             <div className="p-6">
               {detailsLoading ? (
-                <div className="text-center py-10 text-gray-600">Loading transfer details...</div>
+                <div className="text-center py-10 text-stone-600">Loading transfer details...</div>
               ) : !selectedTransferDetails ? (
-                <div className="text-center py-10 text-gray-600">No details found.</div>
+                <div className="text-center py-10 text-stone-600">No details found.</div>
               ) : (
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="bg-orange-50/70 border border-orange-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Reference</p>
-                      <p className="text-sm font-semibold text-gray-900">{selectedTransferDetails.transfer_reference}</p>
+                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-3">
+                      <p className="text-xs text-stone-500">Reference</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedTransferDetails.transfer_reference}</p>
                     </div>
-                    <div className="bg-orange-50/70 border border-orange-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Date</p>
-                      <p className="text-sm font-semibold text-gray-900">{new Date(selectedTransferDetails.transferred_at).toLocaleString()}</p>
+                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-3">
+                      <p className="text-xs text-stone-500">Date</p>
+                      <p className="text-sm font-semibold text-stone-900">{new Date(selectedTransferDetails.transferred_at).toLocaleString()}</p>
                     </div>
-                    <div className="bg-orange-50/70 border border-orange-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Transferred By</p>
-                      <p className="text-sm font-semibold text-gray-900">{selectedTransferDetails.transferred_by_user?.name || '-'}</p>
+                    <div className="bg-stone-50 border border-stone-200 rounded-lg p-3">
+                      <p className="text-xs text-stone-500">Transferred By</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedTransferDetails.transferred_by_user?.name || '-'}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Outlet</p>
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-xs text-stone-500">Outlet</p>
+                      <p className="text-sm font-semibold text-stone-900">
                         {selectedTransferDetails.outlet?.name || '-'} ({selectedTransferDetails.outlet?.code || '-'})
                       </p>
                     </div>
                     <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Total Lines</p>
-                      <p className="text-sm font-semibold text-gray-900">{selectedTransferDetails.total_lines}</p>
+                      <p className="text-xs text-stone-500">Total Lines</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedTransferDetails.total_lines}</p>
                     </div>
                     <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-3">
-                      <p className="text-xs text-gray-500 uppercase">Total Quantity</p>
-                      <p className="text-sm font-semibold text-gray-900">{Number(selectedTransferDetails.total_quantity).toFixed(2)}</p>
+                      <p className="text-xs text-stone-500">Total Quantity</p>
+                      <p className="text-sm font-semibold text-stone-900">{Number(selectedTransferDetails.total_quantity).toFixed(2)}</p>
                     </div>
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-500 uppercase">Notes</p>
-                    <p className="text-sm text-gray-800">{selectedTransferDetails.notes || '-'}</p>
+                    <p className="text-xs text-stone-500">Notes</p>
+                    <p className="text-sm text-stone-800">{selectedTransferDetails.notes || '-'}</p>
                   </div>
 
-                  <div className="overflow-x-auto border border-gray-200 rounded-xl">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-gradient-to-r from-orange-50 to-amber-50">
+                  <div className="overflow-x-auto border border-stone-200 rounded-xl">
+                    <table className="min-w-full divide-y divide-stone-200">
+                      {isWidgetVisible('stock-transfers-table-headings') && <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Code</th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Unit</th>
-                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Code</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Unit</th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Qty</th>
                         </tr>
                       </thead>}
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {selectedTransferDetails.lines.map((line) => (
                           <tr key={line.id}>
-                            <td className="px-4 py-2 text-sm text-gray-700">{line.inventory_item?.name || '-'}</td>
-                            <td className="px-4 py-2 text-sm text-gray-700">{line.inventory_item?.code || '-'}</td>
-                            <td className="px-4 py-2 text-sm text-gray-700">{line.inventory_item?.unit || '-'}</td>
-                            <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(line.quantity).toFixed(2)}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{line.inventory_item?.name || '-'}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{line.inventory_item?.code || '-'}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{line.inventory_item?.unit || '-'}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(line.quantity).toFixed(2)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1031,14 +1009,14 @@ export default function StockTransfersPage() {
                     <button
                       type="button"
                       onClick={handlePrintDetails}
-                      className="px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg text-sm hover:from-orange-600 hover:to-amber-600"
+                      className="px-4 py-2 bg-stone-900 text-white rounded-lg text-sm hover:bg-stone-700"
                     >
                       Print
                     </button>
                     <button
                       type="button"
                       onClick={handleDownloadDetails}
-                      className="px-4 py-2 bg-gradient-to-r from-blue-600 to-sky-600 text-white rounded-lg text-sm hover:from-blue-700 hover:to-sky-700"
+                      className="px-4 py-2 bg-stone-900 text-white rounded-lg text-sm hover:bg-stone-700"
                     >
                       Download CSV
                     </button>
@@ -1050,7 +1028,7 @@ export default function StockTransfersPage() {
           </div>
         )}
 
-        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{stockTransfersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{stockTransfersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
       </div>
     </div>
   );

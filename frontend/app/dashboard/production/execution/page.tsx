@@ -2,9 +2,9 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { Badge, Empty, HideButton, Notice, PageHeader, Stat, SuperAdminModal, statusTone, ui } from '../_components/ui';
 
 type StepKey = 'step1' | 'step2' | 'step3' | 'step4';
 type SuperAdminModalMode = 'apply' | 'restore' | 'unlock';
@@ -94,8 +94,6 @@ export default function ProductionExecutionPage() {
   const router = useRouter();
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
   const hiddenWidgetCount = productionExecutionWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
-  const inputClass =
-    'w-full rounded-xl border border-amber-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-amber-400 focus:ring-4 focus:ring-amber-100 focus:outline-none';
 
   const authHeaders = (authToken: string) => ({ Authorization: `Bearer ${authToken}` });
 
@@ -117,21 +115,13 @@ export default function ProductionExecutionPage() {
   }, []);
 
   const stepTabs: Array<{ key: StepKey; label: string }> = [
-    { key: 'step1', label: 'Step 1: Start Batch' },
-    { key: 'step2', label: 'Step 2: Update Batch' },
-    { key: 'step3', label: 'Step 3: Active Monitor' },
-    { key: 'step4', label: 'Step 4: History' },
+    { key: 'step1', label: 'Start a batch' },
+    { key: 'step2', label: 'Update a batch' },
+    { key: 'step3', label: 'Running now' },
+    { key: 'step4', label: 'History' },
   ];
 
   const readableStatus = (status: string) => status.replace('_', ' ');
-
-  const statusBadgeClass = (status: string) => {
-    if (status === 'completed') return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-    if (status === 'in_progress' || status === 'started') return 'bg-blue-100 text-blue-700 border-blue-200';
-    if (status === 'order_created' || status === 'scheduled') return 'bg-indigo-100 text-indigo-700 border-indigo-200';
-    if (status === 'cancelled') return 'bg-red-100 text-red-700 border-red-200';
-    return 'bg-gray-100 text-gray-700 border-gray-200';
-  };
 
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
@@ -460,334 +450,463 @@ export default function ProductionExecutionPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    router.push('/');
-  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
+  const qty = (v: number | string | null | undefined) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  const selectedQueuePlan = queue.find((p) => Number(p.id) === Number(selectedPlanId));
+  const selectedActiveBatch = batches.find((b) => Number(b.id) === Number(updateBatchId));
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-red-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-amber-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-orange-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-red-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className={ui.page}>
+      <main className={ui.main}>
+        {isWidgetVisible('production-execution-nav-bar') && (
+          <div className="relative">
+            <PageHeader
+              title="Production floor"
+              description="Start batches from planned orders, record what was made and wasted, and keep the batch history."
+            />
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-execution-nav-bar', false)} className="absolute right-0 top-0" />
+            )}
+          </div>
+        )}
 
-      {isWidgetVisible('production-execution-nav-bar') && <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">Production Execution</h1>
-              <p className="text-xs text-gray-600">Start batches, assign machine/workstation/worker, track status and wastage</p>
+        {isWidgetVisible('production-execution-summary-cards') && (
+          <div className="relative">
+            <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-stone-200 bg-stone-200 sm:grid-cols-3">
+              <Stat label="Waiting to start" value={queue.length} hint="Plans with a production order" />
+              <Stat label="Running now" value={batches.length} hint="Started batches" />
+              <Stat label="Finished batches" value={historyRows.length} hint="Completed or cancelled, in the history filter" />
+            </dl>
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-execution-summary-cards', false)} className="absolute -right-2 -top-2" />
+            )}
+          </div>
+        )}
+
+        {message && <Notice tone="success" onClose={() => setMessage('')}>{message}</Notice>}
+        {errorMessage && <Notice tone="error" onClose={() => setErrorMessage('')}>{errorMessage}</Notice>}
+
+        {isWidgetVisible('production-execution-step-panels') && (
+          <section className={ui.panel}>
+            {/* Steps */}
+            <div className="relative border-b border-stone-200">
+              <nav className="grid grid-cols-2 sm:grid-cols-4" aria-label="Steps">
+                {stepTabs.map((tab, i) => {
+                  const active = activeStep === tab.key;
+                  const count = tab.key === 'step1' ? queue.length : tab.key === 'step2' || tab.key === 'step3' ? batches.length : historyRows.length;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setActiveStep(tab.key)}
+                      aria-current={active ? 'step' : undefined}
+                      className={`flex items-center gap-3 border-b-2 px-5 py-3 text-left text-sm transition-colors ${
+                        active ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:bg-stone-50 hover:text-stone-800'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                          active ? 'bg-stone-900 text-white' : 'border border-stone-300 text-stone-500'
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{tab.label}</span>
+                      <span className="text-xs tabular-nums text-stone-400">{count}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              {isWidgetVisible('production-execution-flow-card') && (
+                <p className="border-t border-stone-100 bg-stone-50 px-5 py-2 text-xs text-stone-500">
+                  Start a batch from the queue, update it as work finishes, watch running batches, then review or export the history.
+                  {!widgetControlsLocked && (
+                    <button
+                      type="button"
+                      onClick={() => stageWidgetVisibilityChange('production-execution-flow-card', false)}
+                      className="ml-2 text-stone-400 underline-offset-2 hover:text-stone-700 hover:underline"
+                    >
+                      Hide tip
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <Link href="/dashboard/production" className="px-4 py-2 border border-amber-200 bg-amber-50 text-amber-700 rounded-md text-sm font-medium hover:bg-amber-100">Back to Production</Link>
-              <button onClick={handleLogout} className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-5 py-2 rounded-full text-sm font-medium">Logout</button>
-            </div>
-          </div>
-        </div>
-        {!widgetControlsLocked && <div className="max-w-7xl mx-auto px-4 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('production-execution-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {isWidgetVisible('production-execution-flow-card') && <section className="rounded-xl border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm text-amber-800 shadow-sm">
-          <p className="font-semibold">Execution flow</p>
-          <p className="mt-1">1) Pick queued plan and start batch, 2) Update produced and wastage, 3) Monitor active batches, 4) Filter and export history.</p>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('production-execution-flow-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
+            {/* Step 1: start */}
+            {activeStep === 'step1' && (
+              <div>
+                <div className="grid gap-4 p-5 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="exec-plan" className={ui.label}>
+                      Planned order <span className="text-rose-600">*</span>
+                    </label>
+                    <select id="exec-plan" value={selectedPlanId} onChange={(e) => setSelectedPlanId(Number(e.target.value))} className={ui.input}>
+                      <option value={0}>{queue.length === 0 ? 'Nothing waiting. Create an order in Planning first.' : 'Select a planned order'}</option>
+                      {queue.map((plan) => (
+                        <option key={plan.id} value={plan.id}>
+                          {plan.order_number || `Plan #${plan.id}`} · {plan.product?.code || '—'} {plan.product?.name || ''} · {String(plan.plan_date).slice(0, 10)} · {qty(plan.target_quantity)}{' '}
+                          {plan.product?.unit || ''}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedQueuePlan && (
+                      <p className="mt-1 text-xs text-stone-500">
+                        {selectedQueuePlan.shift || 'No shift'} shift · {selectedQueuePlan.priority} priority
+                        {selectedQueuePlan.bom ? ` · BOM ${selectedQueuePlan.bom.version}` : ''}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="exec-machine" className={ui.label}>
+                      Machine
+                    </label>
+                    <input id="exec-machine" value={machineName} onChange={(e) => setMachineName(e.target.value)} className={ui.input} placeholder="e.g. Machine-01" />
+                  </div>
+                  <div>
+                    <label htmlFor="exec-ws" className={ui.label}>
+                      Workstation
+                    </label>
+                    <input id="exec-ws" value={workstationName} onChange={(e) => setWorkstationName(e.target.value)} className={ui.input} placeholder="e.g. WS-A" />
+                  </div>
+                  <div>
+                    <label htmlFor="exec-worker" className={ui.label}>
+                      Operator
+                    </label>
+                    <input id="exec-worker" value={workerName} onChange={(e) => setWorkerName(e.target.value)} className={ui.input} placeholder="Who is running it" />
+                  </div>
+                  <div>
+                    <label htmlFor="exec-notes" className={ui.label}>
+                      Notes
+                    </label>
+                    <input id="exec-notes" value={startNotes} onChange={(e) => setStartNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3">
+                  <p className="text-xs text-stone-500">Starting takes the raw materials in the BOM out of stock.</p>
+                  <button type="button" disabled={saving} onClick={startBatch} className={ui.primary}>
+                    {saving ? 'Starting…' : 'Start batch'}
+                  </button>
+                </div>
+              </div>
+            )}
 
-        <section className="rounded-xl border border-white/70 bg-white/90 px-3 py-3 shadow-sm">
-          <div className="flex flex-wrap gap-2">
-            {stepTabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveStep(tab.key)}
-                className={`rounded-lg px-3 py-2 text-xs sm:text-sm font-medium transition ${
-                  activeStep === tab.key
-                    ? 'bg-amber-600 text-white shadow'
-                    : 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </section>
+            {/* Step 2: update */}
+            {activeStep === 'step2' && (
+              <div>
+                <div className="grid gap-4 p-5 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="exec-batch" className={ui.label}>
+                      Running batch <span className="text-rose-600">*</span>
+                    </label>
+                    <select
+                      id="exec-batch"
+                      value={updateBatchId}
+                      onChange={(e) => {
+                        const id = Number(e.target.value);
+                        setUpdateBatchId(id);
+                        const found = batches.find((batch) => batch.id === id);
+                        if (found) {
+                          setUpdateStatus(found.status);
+                          setUpdateProducedQty(String(found.produced_quantity ?? 0));
+                          setUpdateWastageQty(String(found.wastage_quantity ?? 0));
+                        }
+                      }}
+                      className={ui.input}
+                    >
+                      <option value={0}>{batches.length === 0 ? 'No batches running' : 'Select a running batch'}</option>
+                      {batches.map((batch) => (
+                        <option key={batch.id} value={batch.id}>
+                          {batch.batch_no || `#${batch.id}`} · {batch.product?.code || '—'} {batch.product?.name || ''} · target {qty(batch.production_quantity)}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedActiveBatch && (
+                      <p className="mt-1 text-xs text-stone-500">
+                        Target {qty(selectedActiveBatch.production_quantity)} {selectedActiveBatch.product?.unit || ''}
+                        {selectedActiveBatch.started_at ? ` · started ${new Date(selectedActiveBatch.started_at).toLocaleString()}` : ''}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="exec-produced" className={ui.label}>
+                      Produced quantity
+                    </label>
+                    <input
+                      id="exec-produced"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={updateProducedQty}
+                      onChange={(e) => setUpdateProducedQty(e.target.value)}
+                      className={ui.input}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="exec-wastage" className={ui.label}>
+                      Wasted quantity
+                    </label>
+                    <input
+                      id="exec-wastage"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={updateWastageQty}
+                      onChange={(e) => setUpdateWastageQty(e.target.value)}
+                      className={ui.input}
+                    />
+                  </div>
+                  <fieldset className="sm:col-span-2">
+                    <legend className={ui.label}>Status</legend>
+                    <div className="inline-grid grid-cols-3 overflow-hidden rounded-md border border-stone-300 text-sm">
+                      {(
+                        [
+                          { v: 'started', l: 'Still running' },
+                          { v: 'completed', l: 'Completed' },
+                          { v: 'cancelled', l: 'Cancelled' },
+                        ] as const
+                      ).map((o) => (
+                        <label
+                          key={o.v}
+                          className={`cursor-pointer border-l border-stone-300 px-4 py-2 text-center first:border-l-0 ${
+                            updateStatus === o.v
+                              ? o.v === 'cancelled'
+                                ? 'bg-rose-600 text-white'
+                                : 'bg-stone-900 text-white'
+                              : 'bg-white text-stone-700 hover:bg-stone-50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="exec-status"
+                            value={o.v}
+                            checked={updateStatus === o.v}
+                            onChange={() => setUpdateStatus(o.v)}
+                            className="sr-only"
+                          />
+                          {o.l}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="exec-update-notes" className={ui.label}>
+                      Notes
+                    </label>
+                    <input id="exec-update-notes" value={updateNotes} onChange={(e) => setUpdateNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                </div>
+                <div className="flex justify-end border-t border-stone-200 bg-stone-50 px-5 py-3">
+                  <button type="button" disabled={saving} onClick={updateBatch} className={ui.primary}>
+                    {saving ? 'Saving…' : 'Save update'}
+                  </button>
+                </div>
+              </div>
+            )}
 
-        {message && <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{message}</div>}
-        {errorMessage && <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{errorMessage}</div>}
-
-        {isWidgetVisible('production-execution-summary-cards') && <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Queued Plans</div>
-            <div className="text-2xl font-bold text-gray-900">{queue.length}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Active Batches</div>
-            <div className="text-2xl font-bold text-gray-900">{batches.length}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Today</div>
-            <div className="text-2xl font-bold text-gray-900">{new Date().toLocaleDateString()}</div>
-          </div>
-          {!widgetControlsLocked && <div className="md:col-span-3"><button type="button" onClick={() => stageWidgetVisibilityChange('production-execution-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
-
-        {isWidgetVisible('production-execution-step-panels') && <><div className={`grid grid-cols-1 xl:grid-cols-2 gap-6 ${activeStep === 'step1' || activeStep === 'step2' ? '' : 'hidden'}`}>
-          <section className={`rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5 ${activeStep === 'step1' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Start Production Batch</h2>
-            <p className="text-xs text-gray-500 mb-4">Starting a batch will consume planned raw materials from inventory based on BOM.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Queued Production Plan</label>
-                <select value={selectedPlanId} onChange={(e) => setSelectedPlanId(Number(e.target.value))} className={inputClass}>
-                  <option value={0}>Select plan from queue</option>
-                  {queue.map((plan) => (
-                    <option key={plan.id} value={plan.id}>
-                      #{plan.id} | {plan.product?.code || '-'} - {plan.product?.name || '-'} | {String(plan.plan_date).slice(0, 10)} | Qty {Number(plan.target_quantity || 0).toFixed(3)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Machine</label>
-                <input value={machineName} onChange={(e) => setMachineName(e.target.value)} className={inputClass} placeholder="Machine-01" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Workstation</label>
-                <input value={workstationName} onChange={(e) => setWorkstationName(e.target.value)} className={inputClass} placeholder="WS-A" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Worker</label>
-                <input value={workerName} onChange={(e) => setWorkerName(e.target.value)} className={inputClass} placeholder="Operator name" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Start Notes</label>
-                <input value={startNotes} onChange={(e) => setStartNotes(e.target.value)} className={inputClass} placeholder="Optional" />
-              </div>
-            </div>
-            <button type="button" disabled={saving} onClick={startBatch} className="mt-4 px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-md text-sm font-medium hover:from-amber-700 hover:to-orange-700 disabled:opacity-50">
-              Start Batch + Consume Materials
-            </button>
-          </section>
-
-          <section className={`rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5 ${activeStep === 'step2' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Update Active Batch Status</h2>
-            <p className="text-xs text-gray-500 mb-4">Use this after production progress to update final output and wastage accurately.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Active Batch</label>
-                <select
-                  value={updateBatchId}
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    setUpdateBatchId(id);
-                    const found = batches.find((batch) => batch.id === id);
-                    if (found) {
-                      setUpdateStatus(found.status);
-                      setUpdateProducedQty(String(found.produced_quantity ?? 0));
-                      setUpdateWastageQty(String(found.wastage_quantity ?? 0));
-                    }
-                  }}
-                  className={inputClass}
-                >
-                  <option value={0}>Select active batch</option>
-                  {batches.map((batch) => (
-                    <option key={batch.id} value={batch.id}>
-                      Batch #{batch.id} | {batch.product?.code || '-'} - {batch.product?.name || '-'} | Target {Number(batch.production_quantity || 0).toFixed(3)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                <select value={updateStatus} onChange={(e) => setUpdateStatus(e.target.value as 'started' | 'completed' | 'cancelled')} className={inputClass}>
-                  <option value="started">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Produced Quantity</label>
-                <input type="number" min="0" step="0.001" value={updateProducedQty} onChange={(e) => setUpdateProducedQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Wastage Quantity</label>
-                <input type="number" min="0" step="0.001" value={updateWastageQty} onChange={(e) => setUpdateWastageQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Update Notes</label>
-                <input value={updateNotes} onChange={(e) => setUpdateNotes(e.target.value)} className={inputClass} placeholder="Optional" />
-              </div>
-            </div>
-            <button type="button" disabled={saving} onClick={updateBatch} className="mt-4 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md text-sm font-medium hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50">
-              Save Batch Update
-            </button>
-          </section>
-        </div>
-
-        <section className={`rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden ${activeStep === 'step3' ? '' : 'hidden'}`}>
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-amber-50 to-orange-50 text-sm font-semibold text-gray-800">Active Production Batches</div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Batch</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Batch No</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Target</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Produced</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Wastage</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Assignments</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {batches.length === 0 ? (
-                  <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">No active batches found.</td></tr>
-                ) : (
-                  batches.map((batch) => (
-                    <tr key={batch.id} className="hover:bg-amber-50/40 transition-colors">
-                      <td className="px-4 py-2.5 text-sm text-gray-800 font-medium">#{batch.id}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">{batch.product?.code || '-'} - {batch.product?.name || '-'}</td>
-                      <td className="px-4 py-2.5 text-xs text-indigo-700 font-semibold">{batch.batch_no || '-'}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(batch.production_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-emerald-700 font-medium">{Number(batch.produced_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-red-700 font-medium">{Number(batch.wastage_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-xs text-gray-600">
-                        Machine: {batch.machine_name || '-'}<br />
-                        Workstation: {batch.workstation_name || '-'}<br />
-                        Worker: {batch.worker_name || '-'}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadgeClass(batch.status)}`}>
-                          {readableStatus(batch.status)}
-                        </span>
-                      </td>
+            {/* Step 3: running */}
+            {activeStep === 'step3' && (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className={ui.tableHead}>
+                    <tr>
+                      <th className={ui.th}>Batch</th>
+                      <th className={ui.th}>Product</th>
+                      <th className={ui.thRight}>Target</th>
+                      <th className={ui.thRight}>Produced</th>
+                      <th className={ui.thRight}>Wasted</th>
+                      <th className={ui.th}>Machine · station · operator</th>
+                      <th className={ui.th}>Status</th>
                     </tr>
-                  ))
+                  </thead>
+                  <tbody className={ui.tableBody}>
+                    {batches.length === 0 ? (
+                      <tr>
+                        <td colSpan={7}>
+                          <Empty>No batches running right now.</Empty>
+                        </td>
+                      </tr>
+                    ) : (
+                      batches.map((batch) => (
+                        <tr key={batch.id} className={ui.row}>
+                          <td className={ui.td}>
+                            <p className="font-medium text-stone-900">{batch.batch_no || `#${batch.id}`}</p>
+                            {batch.plan?.order_number && <p className="text-xs text-stone-500">{batch.plan.order_number}</p>}
+                          </td>
+                          <td className={ui.td}>
+                            {batch.product?.code || '—'} · {batch.product?.name || '—'}
+                          </td>
+                          <td className={ui.tdRight}>{qty(batch.production_quantity)}</td>
+                          <td className={ui.tdRight}>{qty(batch.produced_quantity)}</td>
+                          <td className={`${ui.tdRight} ${Number(batch.wastage_quantity) > 0 ? 'text-rose-700' : ''}`}>{qty(batch.wastage_quantity)}</td>
+                          <td className={`${ui.td} text-xs text-stone-500`}>
+                            {[batch.machine_name, batch.workstation_name, batch.worker_name].map((v) => v || '—').join(' · ')}
+                          </td>
+                          <td className={ui.td}>
+                            <Badge tone={statusTone(batch.status)}>{batch.status === 'started' ? 'running' : readableStatus(batch.status)}</Badge>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Step 4: history */}
+            {activeStep === 'step4' && (
+              <div>
+                <div className="grid gap-3 border-b border-stone-200 bg-stone-50 px-5 py-3 sm:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)_auto_auto] sm:items-end">
+                  <div>
+                    <label htmlFor="hist-from" className={ui.label}>
+                      From
+                    </label>
+                    <input id="hist-from" type="date" value={historyFromDate} onChange={(e) => setHistoryFromDate(e.target.value)} className={ui.input} />
+                  </div>
+                  <div>
+                    <label htmlFor="hist-to" className={ui.label}>
+                      To
+                    </label>
+                    <input id="hist-to" type="date" value={historyToDate} onChange={(e) => setHistoryToDate(e.target.value)} className={ui.input} />
+                  </div>
+                  <div>
+                    <label htmlFor="hist-status" className={ui.label}>
+                      Status
+                    </label>
+                    <select
+                      id="hist-status"
+                      value={historyStatus}
+                      onChange={(e) => setHistoryStatus(e.target.value as 'completed' | 'cancelled' | '')}
+                      className={ui.input}
+                    >
+                      <option value="">Completed or cancelled</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="hist-search" className={ui.label}>
+                      Search
+                    </label>
+                    <input id="hist-search" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} className={ui.input} placeholder="Product or order number" />
+                  </div>
+                  <button type="button" onClick={applyHistoryFilters} className={ui.primary}>
+                    Filter
+                  </button>
+                  <button type="button" onClick={exportHistoryCsv} className={ui.secondary}>
+                    CSV
+                  </button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full">
+                    <thead className={ui.tableHead}>
+                      <tr>
+                        <th className={ui.th}>Batch</th>
+                        <th className={ui.th}>Product</th>
+                        <th className={ui.thRight}>Target</th>
+                        <th className={ui.thRight}>Produced</th>
+                        <th className={ui.thRight}>Wasted</th>
+                        <th className={ui.th}>Status</th>
+                        <th className={ui.th}>Started</th>
+                      </tr>
+                    </thead>
+                    <tbody className={ui.tableBody}>
+                      {historyRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={7}>
+                            <Empty>No finished batches match the filter.</Empty>
+                          </td>
+                        </tr>
+                      ) : (
+                        pagedHistoryRows.map((row) => (
+                          <tr key={row.id} className={ui.row}>
+                            <td className={ui.td}>
+                              <p className="font-medium text-stone-900">{row.batch_no || `#${row.id}`}</p>
+                              {row.plan?.order_number && <p className="text-xs text-stone-500">{row.plan.order_number}</p>}
+                            </td>
+                            <td className={ui.td}>
+                              {row.product?.code || '—'} · {row.product?.name || '—'}
+                            </td>
+                            <td className={ui.tdRight}>{qty(row.production_quantity)}</td>
+                            <td className={ui.tdRight}>{qty(row.produced_quantity)}</td>
+                            <td className={`${ui.tdRight} ${Number(row.wastage_quantity) > 0 ? 'text-rose-700' : ''}`}>{qty(row.wastage_quantity)}</td>
+                            <td className={ui.td}>
+                              <Badge tone={statusTone(row.status)}>{row.status}</Badge>
+                            </td>
+                            <td className={`${ui.td} whitespace-nowrap text-stone-500`}>{row.started_at ? new Date(row.started_at).toLocaleString() : '—'}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {historyRows.length > 0 && (
+                  <div className="flex items-center justify-between border-t border-stone-200 px-5 py-3 text-xs text-stone-500">
+                    <p>
+                      {historyStartIndex + 1}–{Math.min(historyStartIndex + historyPageSize, historyRows.length)} of {historyRows.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setHistoryCurrentPage((prev) => Math.max(1, prev - 1))}
+                        disabled={historyCurrentPage <= 1}
+                        className={ui.small}
+                      >
+                        Previous
+                      </button>
+                      <span>
+                        Page {historyCurrentPage} of {historyTotalPages}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setHistoryCurrentPage((prev) => Math.min(historyTotalPages, prev + 1))}
+                        disabled={historyCurrentPage >= historyTotalPages}
+                        className={ui.small}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </div>
+            )}
 
-        <section className={`rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden ${activeStep === 'step4' ? '' : 'hidden'}`}>
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-slate-50 to-gray-100 text-sm font-semibold text-gray-800">Completed/Cancelled Batch History</div>
-
-          <div className="p-4 border-b border-gray-100">
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
-                <input type="date" value={historyFromDate} onChange={(e) => setHistoryFromDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
-                <input type="date" value={historyToDate} onChange={(e) => setHistoryToDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                <select value={historyStatus} onChange={(e) => setHistoryStatus(e.target.value as 'completed' | 'cancelled' | '')} className={inputClass}>
-                  <option value="">All</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Search (Product/Order)</label>
-                <input value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} className={inputClass} placeholder="e.g. PO-20260317 or product code" />
-              </div>
-              <div className="flex gap-2">
-                <button type="button" onClick={applyHistoryFilters} className="h-[42px] px-3 py-2 bg-gradient-to-r from-slate-600 to-gray-700 text-white rounded-md text-sm font-medium hover:from-slate-700 hover:to-gray-800">Apply</button>
-                <button type="button" onClick={exportHistoryCsv} className="h-[42px] px-3 py-2 border border-slate-200 bg-slate-50 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-100">CSV</button>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Batch</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Order #</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Batch No</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Target</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Produced</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Wastage</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Updated</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {historyRows.length === 0 ? (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">No history rows found for selected filters.</td></tr>
-                ) : (
-                  pagedHistoryRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-2.5 text-sm text-gray-800 font-medium">#{row.id}</td>
-                      <td className="px-4 py-2.5 text-sm text-indigo-700">{row.plan?.order_number || '-'}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">{row.product?.code || '-'} - {row.product?.name || '-'}</td>
-                      <td className="px-4 py-2.5 text-xs text-indigo-700 font-semibold">{row.batch_no || '-'}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.production_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-emerald-700 font-medium">{Number(row.produced_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-red-700 font-medium">{Number(row.wastage_quantity || 0).toFixed(3)}</td>
-                      <td className="px-4 py-2.5 text-sm font-semibold">
-                        <span className={row.status === 'completed' ? 'text-emerald-700' : 'text-red-700'}>{row.status}</span>
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-gray-600">{row.started_at ? new Date(row.started_at).toLocaleString() : '-'}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          {historyRows.length > 0 && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-gray-600 sm:px-6">
-              <p>
-                Showing {historyStartIndex + 1}
-                {' '}-{' '}
-                {Math.min(historyStartIndex + historyPageSize, historyRows.length)}
-                {' '}of{' '}
-                {historyRows.length} history rows
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setHistoryCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={historyCurrentPage <= 1}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <span className="text-[11px] text-gray-500">
-                  Page {historyCurrentPage} of {historyTotalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setHistoryCurrentPage((prev) => Math.min(historyTotalPages, prev + 1))}
-                  disabled={historyCurrentPage >= historyTotalPages}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Next
+            {!widgetControlsLocked && (
+              <div className="flex justify-end border-t border-stone-200 px-5 py-2">
+                <button type="button" onClick={() => stageWidgetVisibilityChange('production-execution-step-panels', false)} className="text-xs text-stone-400 hover:text-stone-700">
+                  Hide this panel
                 </button>
               </div>
-            </div>
-          )}
-        </section>
-        {!widgetControlsLocked && <div><button type="button" onClick={() => stageWidgetVisibilityChange('production-execution-step-panels', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </>}
+            )}
+          </section>
+        )}
       </main>
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{productionExecutionWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+
+      {showSuperAdminConfirmModal && (
+        <SuperAdminModal
+          mode={superAdminModalMode}
+          email={superAdminEmail}
+          password={superAdminPassword}
+          onEmail={setSuperAdminEmail}
+          onPassword={setSuperAdminPassword}
+          loading={superAdminConfirmLoading}
+          hiddenItems={productionExecutionWidgetItems.filter((item) => widgetVisibility[item.id] === false)}
+          showList={restoreWidgetListVisible}
+          restoringKey={restoreWidgetLoadingKey}
+          onRestoreOne={restoreHiddenWidgetOneByOne}
+          onShowList={showRestoreWidgetList}
+          onCancel={rollbackPendingWidgetChanges}
+          onConfirm={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
+        />
+      )}
     </div>
   );
 }

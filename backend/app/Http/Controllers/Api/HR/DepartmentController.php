@@ -32,7 +32,12 @@ class DepartmentController extends Controller
             $query->where('branch_id', $branchId);
         }
 
-        $departments = $query->paginate(15);
+        // Default-list departments in the order they were listed; ones added by hand after them, by name.
+        $query->orderByRaw('sort_order IS NULL')->orderBy('sort_order')->orderBy('name');
+
+        // Screens use this for full dropdowns and lists, so return everything unless a page size is asked for.
+        $perPage = min(max((int) $request->input('per_page', 1000), 1), 1000);
+        $departments = $query->paginate($perPage);
 
         return response()->json($departments);
     }
@@ -86,7 +91,12 @@ class DepartmentController extends Controller
     public function storeDefaultList(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'department_names' => 'required|array|min:1',
+            // Preferred: the list in the order shown, each with its category.
+            'departments' => 'required_without:department_names|array|min:1',
+            'departments.*.name' => 'required|string|max:255',
+            'departments.*.category' => 'nullable|string|max:100',
+            // Older clients sent names only.
+            'department_names' => 'required_without:departments|array|min:1',
             'department_names.*' => 'required|string|max:255',
             'tenant_id' => 'nullable|integer|exists:companies,id',
             'branch_id' => 'nullable|integer|exists:companies,id',
@@ -102,13 +112,17 @@ class DepartmentController extends Controller
         $tenantId = (int)($validated['tenant_id'] ?? $defaultCompany->id);
         $branchId = (int)($validated['branch_id'] ?? $tenantId);
 
-        $departmentNames = collect($validated['department_names'])
-            ->map(fn ($name) => trim((string) $name))
-            ->filter(fn ($name) => $name !== '')
-            ->unique(fn ($name) => mb_strtolower($name))
+        $rows = collect($validated['departments'] ?? collect($validated['department_names'])->map(fn ($n) => ['name' => $n])->all())
+            ->map(fn ($row) => [
+                'name' => trim((string) ($row['name'] ?? '')),
+                'category' => ($c = trim((string) ($row['category'] ?? ''))) === '' ? null : $c,
+            ])
+            ->filter(fn ($row) => $row['name'] !== '')
+            // First occurrence wins, so a name listed under two categories keeps the first one.
+            ->unique(fn ($row) => mb_strtolower($row['name']))
             ->values();
 
-        if ($departmentNames->isEmpty()) {
+        if ($rows->isEmpty()) {
             return response()->json([
                 'message' => 'No valid department names provided.',
             ], 422);
@@ -116,31 +130,43 @@ class DepartmentController extends Controller
 
         $createdCount = 0;
         $existingCount = 0;
+        $updatedCount = 0;
 
-        DB::transaction(function () use (
-            $departmentNames,
-            $tenantId,
-            $branchId,
-            &$createdCount,
-            &$existingCount
-        ) {
-            foreach ($departmentNames as $departmentName) {
-                $department = Department::firstOrCreate(
-                    [
+        DB::transaction(function () use ($rows, $tenantId, $branchId, &$createdCount, &$existingCount, &$updatedCount) {
+            $existing = Department::query()->where('tenant_id', $tenantId)->get()
+                ->keyBy(fn ($d) => mb_strtolower(trim($d->name)));
+
+            foreach ($rows as $position => $row) {
+                $sortOrder = $position + 1;
+                $department = $existing->get(mb_strtolower($row['name']));
+
+                if (!$department) {
+                    Department::create([
                         'tenant_id' => $tenantId,
-                        'name' => $departmentName,
-                    ],
-                    [
                         'branch_id' => $branchId,
+                        'name' => $row['name'],
+                        'category' => $row['category'],
+                        'sort_order' => $sortOrder,
                         'description' => null,
                         'is_active' => true,
-                    ]
-                );
-
-                if ($department->wasRecentlyCreated) {
+                    ]);
                     $createdCount++;
-                } else {
-                    $existingCount++;
+                    continue;
+                }
+
+                $existingCount++;
+                // Departments saved before categories existed get their category and position.
+                // Anything a person already set is left alone.
+                $fill = [];
+                if ($department->category === null && $row['category'] !== null) {
+                    $fill['category'] = $row['category'];
+                }
+                if ($department->sort_order === null) {
+                    $fill['sort_order'] = $sortOrder;
+                }
+                if ($fill) {
+                    $department->update($fill);
+                    $updatedCount++;
                 }
             }
         });
@@ -149,9 +175,10 @@ class DepartmentController extends Controller
             'success' => true,
             'message' => 'Default department list processed successfully.',
             'data' => [
-                'total_requested' => $departmentNames->count(),
+                'total_requested' => $rows->count(),
                 'created_count' => $createdCount,
                 'existing_count' => $existingCount,
+                'updated_count' => $updatedCount,
             ],
         ]);
     }

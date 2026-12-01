@@ -89,7 +89,7 @@ class SupplierController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create supplier',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -169,7 +169,7 @@ class SupplierController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update supplier',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -177,6 +177,62 @@ class SupplierController extends Controller
     /**
      * Remove the specified resource from storage.
      */
+    /**
+     * Purchasing history for the supplier profile: orders, goods received, what is still owed,
+     * recent orders and the items bought most.
+     */
+    public function summary(string $id): JsonResponse
+    {
+        $supplier = Supplier::findOrFail($id);
+        $received = ['received', 'inspected', 'approved'];
+
+        $orders = \DB::table('purchase_orders')->where('supplier_id', $supplier->id)->where('status', '!=', 'cancelled')
+            ->selectRaw('COUNT(*) n, COALESCE(SUM(total_amount),0) v, MIN(order_date) first_order, MAX(order_date) last_order,
+                SUM(CASE WHEN status IN (\'pending\',\'approved\') THEN 1 ELSE 0 END) open_orders,
+                COALESCE(SUM(CASE WHEN status IN (\'pending\',\'approved\') THEN total_amount ELSE 0 END),0) open_value')
+            ->first();
+
+        $grns = \DB::table('goods_received_notes as g')
+            ->join('purchase_orders as po', 'po.id', '=', 'g.purchase_order_id')
+            ->where('po.supplier_id', $supplier->id)
+            ->whereIn('g.status', $received)
+            ->selectRaw('COUNT(*) n, COALESCE(SUM(g.net_amount),0) received, COALESCE(SUM(LEAST(COALESCE(g.paid_amount,0), g.net_amount)),0) paid, MAX(g.received_date) last_received')
+            ->first();
+
+        $recent = \DB::table('purchase_orders')->where('supplier_id', $supplier->id)
+            ->orderByDesc('order_date')->orderByDesc('id')->limit(6)
+            ->get(['id', 'order_number', 'order_date', 'expected_delivery_date', 'status', 'total_amount']);
+
+        $topItems = \DB::table('purchase_order_items as i')
+            ->join('purchase_orders as po', 'po.id', '=', 'i.purchase_order_id')
+            ->leftJoin('inventory_items as inv', 'inv.id', '=', 'i.inventory_item_id')
+            ->where('po.supplier_id', $supplier->id)->where('po.status', '!=', 'cancelled')
+            ->groupBy('i.inventory_item_id', 'inv.name', 'inv.code', 'inv.unit')
+            ->selectRaw("COALESCE(inv.name, 'Removed item') name, inv.code, inv.unit, COUNT(DISTINCT po.id) orders, COALESCE(SUM(i.quantity),0) qty, COALESCE(SUM(i.total_price),0) value")
+            ->orderByDesc('value')->limit(5)->get();
+
+        $unpaid = max(0, (float) $grns->received - (float) $grns->paid);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'orders' => (int) $orders->n,
+                'ordered_value' => round((float) $orders->v, 2),
+                'open_orders' => (int) $orders->open_orders,
+                'open_value' => round((float) $orders->open_value, 2),
+                'first_order' => $orders->first_order,
+                'last_order' => $orders->last_order,
+                'grns' => (int) $grns->n,
+                'received_value' => round((float) $grns->received, 2),
+                'paid' => round((float) $grns->paid, 2),
+                'unpaid_on_grns' => round($unpaid, 2),
+                'last_received' => $grns->last_received,
+                'recent_orders' => $recent,
+                'top_items' => $topItems,
+            ],
+        ]);
+    }
+
     public function destroy(string $id): JsonResponse
     {
         try {
@@ -197,7 +253,7 @@ class SupplierController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete supplier',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }

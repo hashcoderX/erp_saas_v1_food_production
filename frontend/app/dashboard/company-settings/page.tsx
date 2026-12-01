@@ -4,6 +4,9 @@ import PageSkeleton from '@/app/components/PageSkeleton';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { COUNTRIES, CURRENCIES, findCountry } from '@/lib/countries';
+import CompliancePanel from './_components/CompliancePanel';
+import SectionResetPanel from './_components/SectionResetPanel';
 
 interface CompanyProfile {
   id: number;
@@ -86,6 +89,7 @@ export default function CompanySettingsPage() {
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [messageModalTitle, setMessageModalTitle] = useState('');
   const [messageModalBody, setMessageModalBody] = useState('');
+  const [messageModalTone, setMessageModalTone] = useState<'success' | 'error'>('error');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -96,13 +100,6 @@ export default function CompanySettingsPage() {
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
   const [currency, setCurrency] = useState('LKR');
-  const [currentCashBalance, setCurrentCashBalance] = useState('0');
-  const [bankAccounts, setBankAccounts] = useState<Array<{ bank_name: string; account_no: string; current_balance: string }>>([
-    { bank_name: '', account_no: '', current_balance: '0' },
-  ]);
-  const [chequeAccounts, setChequeAccounts] = useState<Array<{ bank_name: string; account_no: string; current_balance: string }>>([
-    { bank_name: '', account_no: '', current_balance: '0' },
-  ]);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState('');
   const [logoPreviewIsObjectUrl, setLogoPreviewIsObjectUrl] = useState(false);
@@ -243,26 +240,6 @@ export default function CompanySettingsPage() {
     [companies, activeProfileId]
   );
 
-  const profileCount = companies.length;
-  const profileCoverage = activeCompany
-    ? [
-        activeCompany.name,
-        activeCompany.email,
-        activeCompany.phone,
-        activeCompany.telephone,
-        activeCompany.whatsapp_number,
-        activeCompany.address,
-        activeCompany.country,
-        activeCompany.currency,
-        activeCompany.current_cash_balance,
-        activeCompany.current_bank_balance,
-        activeCompany.current_cheque_balance,
-        activeCompany.bank_accounts?.length,
-        activeCompany.cheque_accounts?.length,
-      ].filter((value) => Boolean(String(value || '').trim())).length
-    : 0;
-  const profileHealth = activeCompany ? Math.round((profileCoverage / 13) * 100) : 0;
-
   const formatMoney = (value?: number) =>
     Number(value || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
@@ -289,11 +266,8 @@ export default function CompanySettingsPage() {
     setWhatsappNumber('');
     setAddress('');
     setWebsite('');
-    setCountry('');
+    setCountry('Sri Lanka');
     setCurrency('LKR');
-    setCurrentCashBalance('0');
-    setBankAccounts([{ bank_name: '', account_no: '', current_balance: '0' }]);
-    setChequeAccounts([{ bank_name: '', account_no: '', current_balance: '0' }]);
     setLogoFile(null);
     setLogoPreviewValue('', false);
   };
@@ -312,43 +286,9 @@ export default function CompanySettingsPage() {
     setWhatsappNumber(company.whatsapp_number || '');
     setAddress(company.address || '');
     setWebsite(company.website || '');
-    setCountry(company.country || '');
-    setCurrency(company.currency || 'LKR');
-    setCurrentCashBalance(String(company.current_cash_balance ?? 0));
-
-    const existingBankAccounts = Array.isArray(company.bank_accounts) ? company.bank_accounts : [];
-    const existingChequeAccounts = Array.isArray(company.cheque_accounts) ? company.cheque_accounts : [];
-
-    if (existingBankAccounts.length > 0) {
-      setBankAccounts(
-        existingBankAccounts.map((row) => ({
-          bank_name: row.bank_name || '',
-          account_no: row.account_no || '',
-          current_balance: String(row.current_balance ?? 0),
-        }))
-      );
-    } else {
-      setBankAccounts([
-        {
-          bank_name: company.bank_name || '',
-          account_no: company.bank_account_no || '',
-          current_balance: String(company.current_bank_balance ?? 0),
-        },
-      ]);
-    }
-
-    if (existingChequeAccounts.length > 0) {
-      setChequeAccounts(
-        existingChequeAccounts.map((row) => ({
-          bank_name: row.bank_name || '',
-          account_no: row.account_no || '',
-          current_balance: String(row.current_balance ?? 0),
-        }))
-      );
-    } else {
-      setChequeAccounts([{ bank_name: '', account_no: '', current_balance: String(company.current_cheque_balance ?? 0) }]);
-    }
-
+    // Older profiles may have free-typed values ("srilanka", "lkr"); match them to the list where possible.
+    setCountry(findCountry(company.country)?.name || company.country || '');
+    setCurrency((company.currency || 'LKR').trim().toUpperCase());
     setLogoFile(null);
     setLogoPreviewValue(normalizeLogoUrl(company), false);
     setShowForm(true);
@@ -361,30 +301,6 @@ export default function CompanySettingsPage() {
       }
     };
   }, [logoPreview, logoPreviewIsObjectUrl]);
-
-  const addBankAccountRow = () => {
-    setBankAccounts((prev) => [...prev, { bank_name: '', account_no: '', current_balance: '0' }]);
-  };
-
-  const addChequeAccountRow = () => {
-    setChequeAccounts((prev) => [...prev, { bank_name: '', account_no: '', current_balance: '0' }]);
-  };
-
-  const removeBankAccountRow = (index: number) => {
-    setBankAccounts((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
-  };
-
-  const removeChequeAccountRow = (index: number) => {
-    setChequeAccounts((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
-  };
-
-  const updateBankAccountRow = (index: number, key: 'bank_name' | 'account_no' | 'current_balance', value: string) => {
-    setBankAccounts((prev) => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
-  };
-
-  const updateChequeAccountRow = (index: number, key: 'bank_name' | 'account_no' | 'current_balance', value: string) => {
-    setChequeAccounts((prev) => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
-  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -399,26 +315,8 @@ export default function CompanySettingsPage() {
     if (website.trim()) payload.append('website', website.trim());
     if (country.trim()) payload.append('country', country.trim());
     if (currency.trim()) payload.append('currency', currency.trim());
-    payload.append('current_cash_balance', String(Number(currentCashBalance || 0)));
-
-    const normalizedBankAccounts = bankAccounts
-      .map((row) => ({
-        bank_name: row.bank_name.trim(),
-        account_no: row.account_no.trim(),
-        current_balance: Number(row.current_balance || 0),
-      }))
-      .filter((row) => row.bank_name || row.account_no || row.current_balance > 0);
-
-    const normalizedChequeAccounts = chequeAccounts
-      .map((row) => ({
-        bank_name: row.bank_name.trim(),
-        account_no: row.account_no.trim(),
-        current_balance: Number(row.current_balance || 0),
-      }))
-      .filter((row) => row.bank_name || row.account_no || row.current_balance > 0);
-
-    payload.append('bank_accounts', JSON.stringify(normalizedBankAccounts));
-    payload.append('cheque_accounts', JSON.stringify(normalizedChequeAccounts));
+    // Cash, bank and cheque balances are managed in Accounts; the profile never sends them,
+    // so saving a profile cannot overwrite them.
     if (logoFile) payload.append('logo', logoFile);
 
     try {
@@ -435,11 +333,22 @@ export default function CompanySettingsPage() {
         });
       }
 
+      const savedName = name.trim();
+      const wasEditing = Boolean(editingCompanyId);
       await fetchCompanies();
       setShowForm(false);
       resetForm();
+      setMessageModalTone('success');
+      setMessageModalTitle(wasEditing ? 'Company profile updated' : 'Company created');
+      setMessageModalBody(
+        wasEditing
+          ? `${savedName} has been updated.`
+          : `${savedName} has been created. You can now add employees, candidates and designations, and set up cash, bank and cheque accounts in Accounts.`
+      );
+      setShowMessageModal(true);
     } catch (error: any) {
       console.error('Error saving company profile:', error);
+      setMessageModalTone('error');
       setMessageModalTitle('Save Failed');
       setMessageModalBody(error?.response?.data?.message || 'Failed to save company profile.');
       setShowMessageModal(true);
@@ -470,10 +379,11 @@ export default function CompanySettingsPage() {
       setResetStatusMessage('');
       setResetStatusType('');
 
+      // Clearing every table takes much longer than a normal request, so allow up to 10 minutes.
       const res = await axios.post(
         '/api/system/reset',
         {},
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` }, timeout: 10 * 60 * 1000 }
       );
 
       const nextToken = String(res?.data?.token || '').trim();
@@ -495,9 +405,18 @@ export default function CompanySettingsPage() {
       setResetStatusMessage(res?.data?.message || 'System reset completed successfully.');
       await fetchCompanies(nextToken || token);
     } catch (error: any) {
-      console.error('Error resetting system:', error);
-      setResetStatusType('error');
-      setResetStatusMessage(error?.response?.data?.message || 'Failed to reset system.');
+      const timedOut = error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''));
+      if (timedOut) {
+        // The server keeps going even if the browser stops waiting; the old login is cleared by the reset.
+        console.warn('System reset is taking longer than expected:', error);
+        setShowResetModal(false);
+        setResetStatusType('error');
+        setResetStatusMessage('The reset is still finishing on the server. Wait a minute, then sign in again with your Super Admin account.');
+      } else {
+        console.error('Error resetting system:', error);
+        setResetStatusType('error');
+        setResetStatusMessage(error?.response?.data?.message || 'Failed to reset system.');
+      }
     } finally {
       setResettingSystem(false);
     }
@@ -505,7 +424,7 @@ export default function CompanySettingsPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -515,459 +434,395 @@ export default function CompanySettingsPage() {
     return null;
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-cyan-50 via-sky-50 to-emerald-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-40 pointer-events-none">
-        <div className="absolute -top-12 -left-16 w-72 h-72 bg-cyan-200/60 rounded-full blur-3xl"></div>
-        <div className="absolute top-24 right-0 w-80 h-80 bg-sky-200/50 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-emerald-200/50 rounded-full blur-3xl"></div>
-      </div>
+  const primaryButton =
+    'inline-flex items-center justify-center gap-2 rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  const secondaryButton =
+    'inline-flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  const smallButton =
+    'inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-50';
+  const inputClass =
+    'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+  const labelClass = 'mb-1 block text-sm font-medium text-stone-700';
+  const sectionClass = 'space-y-3 border-t border-stone-200 py-6 first:border-t-0 first:pt-0';
+  const panelClass = 'rounded-lg border border-stone-200 bg-white';
+  const activeLogo = activeCompany ? normalizeLogoUrl(activeCompany) : '';
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-md shadow-sm border-b border-white/60">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <h1 className="text-lg font-semibold text-gray-900">Company Settings</h1>
-              <p className="text-xs text-gray-500">Configure company profiles for invoices, documents, and operational identity.</p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                Back to Dashboard
-              </button>
-              <button
-                onClick={openCreate}
-                className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-cyan-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-cyan-700 shadow-lg shadow-emerald-200/50 transition-all"
-              >
-                Add Company Profile
-              </button>
-            </div>
+  const detail = (label: string, value?: string | null) => (
+    <div>
+      <dt className="text-xs text-stone-500">{label}</dt>
+      <dd className="mt-0.5 text-sm text-stone-900">{value || <span className="text-stone-400">Not set</span>}</dd>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <div className="w-full px-4 py-6 sm:px-6">
+        {/* Page header, across both columns */}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-5">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Company settings</h1>
+            <p className="mt-1 text-sm text-stone-500">The company details printed on invoices, receipts and other documents.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => router.push('/dashboard')} className={secondaryButton}>
+              Back to dashboard
+            </button>
+            <button type="button" onClick={openCreate} className={primaryButton}>
+              Add company
+            </button>
           </div>
         </div>
-      </nav>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        <section className="rounded-2xl border border-white/70 bg-white/80 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="grid gap-6 pt-6 lg:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_480px]">
+      <div className="min-w-0">
+        {/* Active company */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold">Company on documents</h2>
+            <p className="mt-1 text-sm text-stone-500">This company&apos;s name, contacts and logo appear on invoices and printed documents.</p>
+          </div>
+
+          {activeCompany ? (
+            <div className={panelClass}>
+              <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-5 py-4">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-stone-200 bg-white p-1.5">
+                    {activeLogo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={activeLogo} alt={`${activeCompany.name} logo`} className="max-h-full max-w-full object-contain" />
+                    ) : (
+                      <span className="text-xs text-stone-400">No logo</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-stone-900">{activeCompany.name}</p>
+                    <p className="truncate text-sm text-stone-500">{activeCompany.email}</p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => openEdit(activeCompany)} className={smallButton}>
+                  Edit
+                </button>
+              </div>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-2">
+                {detail('Phone', activeCompany.phone)}
+                {detail('Telephone', activeCompany.telephone)}
+                {detail('WhatsApp', activeCompany.whatsapp_number)}
+                {detail('Website', activeCompany.website)}
+                {detail('Country', activeCompany.country)}
+                {detail('Currency', activeCompany.currency)}
+                <div className="sm:col-span-2">{detail('Address', activeCompany.address)}</div>
+              </dl>
+            </div>
+          ) : (
+            <div className={`${panelClass} px-5 py-8 text-center`}>
+              <p className="text-sm text-stone-600">No company has been set up yet.</p>
+              <button type="button" onClick={openCreate} className={`${primaryButton} mt-4`}>
+                Add your company
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* All profiles */}
+        {companies.length > 1 && (
+          <section className={sectionClass}>
             <div>
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900">Company Identity Center</h2>
-              <p className="text-sm text-gray-600 mt-1">Maintain profile consistency for invoices, printed docs, and branch operations.</p>
+              <h2 className="text-sm font-semibold">All companies</h2>
+              <p className="mt-1 text-sm text-stone-500">Choose which company is used on documents.</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-700 border border-cyan-200">
-                Profiles: {profileCount}
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                Active Health: {profileHealth}%
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-cyan-700 font-semibold">Active Profile</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{activeCompany ? activeCompany.name : 'Not Set'}</p>
-              <p className="text-xs text-gray-600 mt-1">Selected profile is used in headers and print outputs.</p>
-            </div>
-            <div className="rounded-xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-sky-700 font-semibold">Data Completeness</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{profileHealth}%</p>
-              <div className="mt-3 h-2 w-full rounded-full bg-sky-100 overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-sky-500 to-cyan-500 transition-all duration-500" style={{ width: `${profileHealth}%` }}></div>
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-emerald-700 font-semibold">Currency</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{activeCompany?.currency || 'N/A'}</p>
-              <p className="text-xs text-gray-600 mt-1">Default currency used in financial documents.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">Active Document Profile</h3>
-          {activeCompany ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
-              <div className="rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
-                <p><span className="font-medium">Company:</span> {activeCompany.name}</p>
-                <p><span className="font-medium">Email:</span> {activeCompany.email}</p>
-                <p><span className="font-medium">Phone:</span> {activeCompany.phone || '-'}</p>
-                <p><span className="font-medium">Telephone:</span> {activeCompany.telephone || '-'}</p>
-                <p><span className="font-medium">WhatsApp:</span> {activeCompany.whatsapp_number || '-'}</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
-                <p><span className="font-medium">Address:</span> {activeCompany.address || '-'}</p>
-                <p><span className="font-medium">Country:</span> {activeCompany.country || '-'}</p>
-                <p><span className="font-medium">Currency:</span> {activeCompany.currency || '-'}</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4 md:col-span-2">
-                <p className="font-medium mb-2">Logo:</p>
-                {normalizeLogoUrl(activeCompany) ? (
-                  <img src={normalizeLogoUrl(activeCompany)} alt="Company logo" className="h-16 w-auto object-contain rounded border border-gray-200 bg-white p-1" />
-                ) : (
-                  <p className="text-xs text-gray-500">No logo uploaded.</p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-gray-500">No active company profile selected.</p>
-          )}
-          <p className="mt-3 text-xs text-gray-500">
-            This profile is stored in browser local storage and can be used for invoice headers and printed documents.
-          </p>
-        </section>
-
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">Accounting Overview</h3>
-          {activeCompany ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-700">
-              <div className="rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white p-4">
-                <p className="text-xs uppercase tracking-wide text-emerald-700 font-semibold">Current Cash Balance</p>
-                <p className="text-2xl font-bold text-emerald-800 mt-1">{formatMoney(activeCompany.current_cash_balance)}</p>
-              </div>
-              <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-white p-4">
-                <p className="text-xs uppercase tracking-wide text-sky-700 font-semibold">Current Bank Balance</p>
-                <p className="text-2xl font-bold text-sky-800 mt-1">{formatMoney(activeCompany.current_bank_balance)}</p>
-                <p className="mt-1 text-xs text-sky-700">Accounts: {activeCompany.bank_accounts?.length || 0}</p>
-                {activeCompany.bank_accounts && activeCompany.bank_accounts.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {activeCompany.bank_accounts.map((row, index) => (
-                      <p key={`${row.bank_name}-${row.account_no}-${index}`} className="text-xs text-sky-700">
-                        {row.bank_name} - {row.account_no} ({formatMoney(Number(row.current_balance || 0))})
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4">
-                <p className="text-xs uppercase tracking-wide text-violet-700 font-semibold">Current Cheque Account Balance</p>
-                <p className="text-2xl font-bold text-violet-800 mt-1">{formatMoney(activeCompany.current_cheque_balance)}</p>
-                <p className="mt-1 text-xs text-violet-700">Accounts: {activeCompany.cheque_accounts?.length || 0}</p>
-                {activeCompany.cheque_accounts && activeCompany.cheque_accounts.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {activeCompany.cheque_accounts.map((row, index) => (
-                      <p key={`${row.bank_name}-${row.account_no}-${index}`} className="text-xs text-violet-700">
-                        {row.bank_name} - {row.account_no} ({formatMoney(Number(row.current_balance || 0))})
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-gray-500">No active company profile selected.</p>
-          )}
-          <p className="mt-3 text-xs text-gray-500">
-            These accounting balances are saved in the database with each company profile.
-          </p>
-        </section>
-
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-white to-cyan-50">
-            <h2 className="text-sm font-semibold text-gray-900">Company Profiles</h2>
-          </div>
-
-          {loading ? (
-            <div className="px-4 py-10 text-center text-sm text-gray-500">Loading company profiles...</div>
-          ) : companies.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-gray-500">No company profiles found.</div>
-          ) : (
-            <div className="divide-y divide-gray-100">
+            <ul className={`${panelClass} divide-y divide-stone-200`}>
               {companies.map((company) => {
                 const isActive = Number(company.id) === Number(activeProfileId);
                 return (
-                  <div key={company.id} className="px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 hover:bg-cyan-50/40 transition-colors">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">{company.name}</p>
-                      <p className="text-xs text-gray-600">{company.email}</p>
-                      <p className="text-xs text-gray-500">{company.address || '-'} {company.country ? `| ${company.country}` : ''}</p>
-                      {normalizeLogoUrl(company) && (
-                        <div className="mt-2">
-                          <img src={normalizeLogoUrl(company)} alt={`${company.name} logo`} className="h-8 w-auto object-contain rounded border border-gray-200 bg-white p-1" />
-                        </div>
-                      )}
+                  <li key={company.id} className="flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-stone-900">
+                        {company.name}
+                        {isActive && <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">In use</span>}
+                      </p>
+                      <p className="truncate text-xs text-stone-500">
+                        {[company.email, company.country].filter(Boolean).join(' · ')}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveCompanyProfile(company)}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium border ${
-                          isActive
-                            ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        {isActive ? 'Active Profile' : 'Set Active'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEdit(company)}
-                        className="px-3 py-1.5 rounded-md text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-50"
-                      >
+                    <div className="flex shrink-0 gap-2">
+                      {!isActive && (
+                        <button type="button" onClick={() => setActiveCompanyProfile(company)} className={smallButton}>
+                          Use on documents
+                        </button>
+                      )}
+                      <button type="button" onClick={() => openEdit(company)} className={smallButton}>
                         Edit
                       </button>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
-          )}
-        </section>
+            </ul>
+          </section>
+        )}
 
-        <section className="rounded-2xl border border-red-200 bg-gradient-to-br from-red-50 to-white shadow-xl p-5 md:p-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        {loading && companies.length === 0 && <p className="border-t border-stone-200 py-8 text-sm text-stone-500">Loading companies…</p>}
+
+        {/* Balances (read-only) */}
+        {activeCompany && (
+          <section className={sectionClass}>
             <div>
-              <h3 className="text-base font-semibold text-red-800">Danger Zone</h3>
-              <p className="text-sm text-red-700 mt-1">
-                Reset System will clear application data and keep only the current Super Admin account for login.
+              <h2 className="text-sm font-semibold">Balances</h2>
+              <p className="mt-1 text-sm text-stone-500">
+                For reference. Cash, bank and cheque accounts are managed in{' '}
+                <button type="button" onClick={() => router.push('/dashboard/accounts')} className="font-medium text-stone-900 underline underline-offset-2 hover:text-emerald-700">
+                  Accounts
+                </button>
+                .
               </p>
+            </div>
+            <div className={panelClass}>
+              <dl className="grid grid-cols-1 divide-y divide-stone-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {[
+                  { label: 'Cash', value: activeCompany.current_cash_balance, rows: [] as AccountRow[] },
+                  { label: 'Bank', value: activeCompany.current_bank_balance, rows: activeCompany.bank_accounts || [] },
+                  { label: 'Cheques', value: activeCompany.current_cheque_balance, rows: activeCompany.cheque_accounts || [] },
+                ].map((b) => (
+                  <div key={b.label} className="px-5 py-4">
+                    <dt className="text-xs text-stone-500">
+                      {b.label}
+                      {b.rows.length > 0 && <span className="text-stone-400"> · {b.rows.length} account{b.rows.length === 1 ? '' : 's'}</span>}
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold tabular-nums text-stone-900">
+                      {activeCompany.currency || ''} {formatMoney(b.value)}
+                    </dd>
+                    {b.rows.length > 0 && (
+                      <ul className="mt-2 space-y-0.5">
+                        {b.rows.map((row, index) => (
+                          <li key={`${row.bank_name}-${row.account_no}-${index}`} className="flex justify-between gap-2 text-xs text-stone-500">
+                            <span className="truncate">
+                              {row.bank_name} {row.account_no}
+                            </span>
+                            <span className="tabular-nums">{formatMoney(Number(row.current_balance || 0))}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
+
+        {/* Reset */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold text-rose-700">Reset data</h2>
+            <p className="mt-1 text-sm text-stone-500">Clear one section, such as HRM or Production, or the whole system. Deleted data can&apos;t be brought back.</p>
+          </div>
+          <div className={`${panelClass} overflow-hidden border-rose-200`}>
+            <SectionResetPanel
+              token={token}
+              onMessage={(tone, title, body) => {
+                setMessageModalTone(tone);
+                setMessageModalTitle(title);
+                setMessageModalBody(body);
+                setShowMessageModal(true);
+              }}
+              onDone={() => fetchCompanies(token)}
+            />
+          </div>
+          <div className={`${panelClass} flex flex-col gap-4 border-rose-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between`}>
+            <div>
+              <p className="text-sm font-medium text-stone-900">Reset everything</p>
+              <p className="mt-0.5 text-sm text-stone-600">Deletes all business data, including company profiles. Only the Super Admin login is kept.</p>
               {resetStatusMessage && (
-                <p
-                  className={`mt-3 text-xs font-medium ${
-                    resetStatusType === 'success' ? 'text-emerald-700' : 'text-red-700'
-                  }`}
-                >
-                  {resetStatusMessage}
-                </p>
+                <p className={`mt-2 text-sm ${resetStatusType === 'success' ? 'text-emerald-700' : 'text-rose-700'}`}>{resetStatusMessage}</p>
               )}
             </div>
             <button
               type="button"
               onClick={handleResetSystem}
               disabled={resettingSystem}
-              className="px-4 py-2 rounded-md text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex shrink-0 items-center justify-center rounded-md border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {resettingSystem ? 'Resetting...' : 'Reset System'}
+              {resettingSystem ? 'Resetting…' : 'Reset everything'}
             </button>
           </div>
         </section>
-      </main>
+      </div>
 
+      {/* Terms of use and compliance, in the right-hand column on wide screens */}
+      <div className="lg:sticky lg:top-6 lg:self-start">
+        <CompliancePanel country={activeCompany?.country} />
+      </div>
+      </div>
+      </div>
+
+      {/* Add / edit company */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4">
-          <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-4xl border border-cyan-100 overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-r from-cyan-100/60 via-sky-100/50 to-emerald-100/60 pointer-events-none"></div>
-            <div className="relative px-5 py-4 border-b border-cyan-100/80 flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 p-4">
+          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-6 py-4">
               <div>
-                <p className="text-[11px] uppercase tracking-wide font-semibold text-cyan-700">Profile Editor</p>
-                <h3 className="text-base font-semibold text-gray-900 mt-0.5">
-                {editingCompanyId ? 'Edit Company Profile' : 'Create Company Profile'}
-                </h3>
+                <h3 className="text-base font-semibold text-stone-900">{editingCompanyId ? 'Edit company' : 'Add company'}</h3>
+                <p className="mt-0.5 text-sm text-stone-500">Cash, bank and cheque accounts are set up in Accounts.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="h-8 w-8 rounded-full border border-cyan-200 text-cyan-700 hover:text-cyan-800 hover:bg-cyan-50"
+                className="rounded-md p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                aria-label="Close"
               >
-                ✕
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="relative p-5 md:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 bg-gradient-to-b from-white via-cyan-50/20 to-emerald-50/20 overflow-y-auto overscroll-contain">
-              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-wide text-cyan-700 font-semibold">Mode</p>
-                  <p className="text-sm font-semibold text-cyan-900">{editingCompanyId ? 'Update Existing' : 'Create New'}</p>
-                </div>
-                <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-wide text-sky-700 font-semibold">Bank Accounts</p>
-                  <p className="text-sm font-semibold text-sky-900">{bankAccounts.length}</p>
-                </div>
-                <div className="rounded-xl border border-violet-200 bg-violet-50/70 px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-wide text-violet-700 font-semibold">Cheque Accounts</p>
-                  <p className="text-sm font-semibold text-violet-900">{chequeAccounts.length}</p>
-                </div>
-              </div>
+            <form id="company-form" onSubmit={handleSave} className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5">
+              <fieldset className="space-y-4">
+                <legend className="text-sm font-semibold text-stone-900">Company</legend>
+                <label className="block">
+                  <span className={labelClass}>Company name *</span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Email *</span>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} />
+                </label>
+              </fieldset>
 
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Company Name</label>
-                <input value={name} onChange={(e) => setName(e.target.value)} required className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Email</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Phone</label>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Telephone</label>
-                <input value={telephone} onChange={(e) => setTelephone(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">WhatsApp Number</label>
-                <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Country</label>
-                <input value={country} onChange={(e) => setCountry(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Currency</label>
-                <input value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Current Cash Balance</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={currentCashBalance}
-                  onChange={(e) => setCurrentCashBalance(e.target.value)}
-                  className="w-full rounded-lg border border-emerald-200 bg-emerald-50/40 text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-              <div className="md:col-span-2 rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50/90 to-white p-4 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold text-sky-800 uppercase tracking-wide">Bank Accounts</label>
-                  <button type="button" onClick={addBankAccountRow} className="text-xs px-3 py-1.5 rounded-md border border-sky-300 bg-white text-sky-700 hover:bg-sky-100">+ Add Bank</button>
+              <fieldset className="space-y-4 border-t border-stone-200 pt-5">
+                <legend className="text-sm font-semibold text-stone-900">Contact</legend>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <label>
+                    <span className={labelClass}>Phone</span>
+                    <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
+                  </label>
+                  <label>
+                    <span className={labelClass}>Telephone</span>
+                    <input value={telephone} onChange={(e) => setTelephone(e.target.value)} className={inputClass} />
+                  </label>
+                  <label>
+                    <span className={labelClass}>WhatsApp</span>
+                    <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className={inputClass} />
+                  </label>
                 </div>
-                <div className="space-y-2">
-                  {bankAccounts.map((row, index) => (
-                    <div key={`bank-${index}`} className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-white/80 border border-sky-100 rounded-xl p-2.5">
-                      <input
-                        value={row.bank_name}
-                        onChange={(e) => updateBankAccountRow(index, 'bank_name', e.target.value)}
-                        placeholder="Bank name"
-                        className="md:col-span-4 rounded-md border border-sky-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-                      />
-                      <input
-                        value={row.account_no}
-                        onChange={(e) => updateBankAccountRow(index, 'account_no', e.target.value)}
-                        placeholder="Account no"
-                        className="md:col-span-4 rounded-md border border-sky-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={row.current_balance}
-                        onChange={(e) => updateBankAccountRow(index, 'current_balance', e.target.value)}
-                        placeholder="Balance"
-                        className="md:col-span-3 rounded-md border border-sky-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-                      />
-                      <button type="button" onClick={() => removeBankAccountRow(index)} className="md:col-span-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs px-2 py-2 hover:bg-rose-100">Del</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="md:col-span-2 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50/90 to-white p-4 shadow-sm">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold text-violet-800 uppercase tracking-wide">Cheque Accounts</label>
-                  <button type="button" onClick={addChequeAccountRow} className="text-xs px-3 py-1.5 rounded-md border border-violet-300 bg-white text-violet-700 hover:bg-violet-100">+ Add Cheque</button>
-                </div>
-                <div className="space-y-2">
-                  {chequeAccounts.map((row, index) => (
-                    <div key={`cheque-${index}`} className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-white/80 border border-violet-100 rounded-xl p-2.5">
-                      <input
-                        value={row.bank_name}
-                        onChange={(e) => updateChequeAccountRow(index, 'bank_name', e.target.value)}
-                        placeholder="Bank name"
-                        className="md:col-span-4 rounded-md border border-violet-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
-                      />
-                      <input
-                        value={row.account_no}
-                        onChange={(e) => updateChequeAccountRow(index, 'account_no', e.target.value)}
-                        placeholder="Account no"
-                        className="md:col-span-4 rounded-md border border-violet-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={row.current_balance}
-                        onChange={(e) => updateChequeAccountRow(index, 'current_balance', e.target.value)}
-                        placeholder="Balance"
-                        className="md:col-span-3 rounded-md border border-violet-200 text-sm text-black px-2.5 py-2 focus:ring-2 focus:ring-violet-500 focus:border-violet-500"
-                      />
-                      <button type="button" onClick={() => removeChequeAccountRow(index)} className="md:col-span-1 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs px-2 py-2 hover:bg-rose-100">Del</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Website</label>
-                <input type="url" value={website} onChange={(e) => setWebsite(e.target.value)} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Address</label>
-                <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={3} className="w-full rounded-lg border border-cyan-200 bg-white text-sm text-black px-3 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500" />
-              </div>
+                <label className="block">
+                  <span className={labelClass}>Website</span>
+                  <input type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://" className={inputClass} />
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Address</span>
+                  <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={3} className={`${inputClass} resize-none`} />
+                </label>
+              </fieldset>
 
-              <div className="md:col-span-2 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/70 to-white p-4">
-                <label className="block text-xs font-semibold text-emerald-800 mb-1">Company Logo</label>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/jpg,image/webp"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null;
-                    setLogoFile(file);
-                    if (file) {
-                      const objectUrl = URL.createObjectURL(file);
-                      setLogoPreviewValue(objectUrl, true);
-                    } else {
-                      setLogoPreviewValue(editingCompanyId ? normalizeLogoUrl(activeCompany) : '', false);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-emerald-200 text-sm text-black px-2.5 py-2.5 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-100 file:px-2.5 file:py-1.5 file:text-emerald-700"
-                />
-                {logoFile && (
-                  <p className="mt-1 text-xs text-emerald-700">Selected file: {logoFile.name}</p>
-                )}
-                {logoPreview && (
-                  <div className="mt-2">
-                    <img
-                      src={logoPreview}
-                      alt="Logo preview"
-                      onError={() => setLogoPreviewError(true)}
-                      className="h-16 w-auto object-contain rounded border border-gray-200 bg-white p-1"
-                    />
-                    {logoPreviewError && (
-                      <p className="mt-1 text-xs text-red-600">Unable to preview image. Please choose another file or re-upload.</p>
+              <fieldset className="space-y-4 border-t border-stone-200 pt-5">
+                <legend className="text-sm font-semibold text-stone-900">Country and currency</legend>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label>
+                    <span className={labelClass}>Country</span>
+                    <select
+                      value={country}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setCountry(value);
+                        // Fill in the country's currency; it can still be changed.
+                        const match = findCountry(value);
+                        if (match) setCurrency(match.currency);
+                      }}
+                      className={inputClass}
+                    >
+                      <option value="">Select country</option>
+                      {country && !findCountry(country) && <option value={country}>{country} (saved value)</option>}
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span className={labelClass}>Currency</span>
+                    <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputClass}>
+                      {currency && !CURRENCIES.some((c) => c.code === currency) && <option value={currency}>{currency} (saved value)</option>}
+                      {CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} — {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    {findCountry(country) && findCountry(country)!.currency !== currency && (
+                      <span className="mt-1 block text-xs text-amber-700">
+                        {country} normally uses {findCountry(country)!.currency}.
+                      </span>
+                    )}
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset className="space-y-3 border-t border-stone-200 pt-5">
+                <legend className="text-sm font-semibold text-stone-900">Logo</legend>
+                <div className="flex items-center gap-4">
+                  <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-stone-200 bg-white p-1.5">
+                    {logoPreview ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoPreview} alt="Logo preview" onError={() => setLogoPreviewError(true)} className="max-h-full max-w-full object-contain" />
+                    ) : (
+                      <span className="text-xs text-stone-400">No logo</span>
                     )}
                   </div>
-                )}
-                <p className="mt-1 text-xs text-emerald-700">Accepted: JPG, PNG, WEBP. Max size: 2MB.</p>
-              </div>
-
-              <div className="md:col-span-2 flex justify-end gap-2 pt-1 sticky bottom-0 bg-gradient-to-t from-white via-white to-transparent pb-1">
-                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 border border-cyan-200 rounded-lg text-sm text-cyan-700 bg-white hover:bg-cyan-50">Cancel</button>
-                <button type="submit" disabled={saving} className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white rounded-lg text-sm font-semibold hover:from-emerald-700 hover:to-cyan-700 disabled:opacity-50 shadow-lg shadow-emerald-200/50 transition-all">
-                  {saving ? 'Saving...' : editingCompanyId ? 'Update Profile' : 'Create Profile'}
-                </button>
-              </div>
+                  <div className="min-w-0">
+                    <label className={`${smallButton} cursor-pointer`}>
+                      {logoPreview ? 'Change logo' : 'Upload logo'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/jpg,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setLogoFile(file);
+                          if (file) {
+                            setLogoPreviewValue(URL.createObjectURL(file), true);
+                          } else {
+                            setLogoPreviewValue(editingCompanyId ? normalizeLogoUrl(activeCompany) : '', false);
+                          }
+                        }}
+                      />
+                    </label>
+                    <p className="mt-1.5 truncate text-xs text-stone-500">{logoFile ? logoFile.name : 'JPG, PNG or WEBP, up to 2 MB.'}</p>
+                    {logoPreviewError && <p className="mt-1 text-xs text-rose-700">This image can&apos;t be previewed. Choose another file.</p>}
+                  </div>
+                </div>
+              </fieldset>
             </form>
+
+            <div className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-3">
+              <button type="button" onClick={() => setShowForm(false)} disabled={saving} className={secondaryButton}>
+                Cancel
+              </button>
+              <button type="submit" form="company-form" disabled={saving} className={primaryButton}>
+                {saving ? 'Saving…' : editingCompanyId ? 'Save changes' : 'Add company'}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
+      {/* Reset confirmation */}
       {showResetModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white shadow-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-red-100 bg-gradient-to-r from-red-50 to-white">
-              <h3 className="text-sm font-semibold text-red-800">Confirm System Reset</h3>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/50 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-xl">
+            <div className="px-5 pt-5">
+              <h3 className="text-base font-semibold text-stone-900">Reset the whole system?</h3>
+              <p className="mt-2 text-sm text-stone-600">All business data will be deleted. Only the Super Admin login is kept. This cannot be undone.</p>
+              <label className="mt-4 block">
+                <span className={labelClass}>
+                  Type <span className="font-mono font-semibold">RESET</span> to confirm
+                </span>
+                <input value={resetConfirmText} onChange={(e) => setResetConfirmText(e.target.value)} placeholder="RESET" autoFocus className={inputClass} />
+              </label>
+              {resetModalError && <p className="mt-2 text-sm text-rose-700">{resetModalError}</p>}
             </div>
-
-            <div className="p-4 space-y-3">
-              <p className="text-sm text-gray-700">
-                This action will clear the database and keep only the Super Admin login account.
-              </p>
-              <p className="text-xs text-red-700 font-medium">
-                Type RESET to confirm.
-              </p>
-              <input
-                value={resetConfirmText}
-                onChange={(e) => setResetConfirmText(e.target.value)}
-                placeholder="RESET"
-                className="w-full rounded-md border border-red-200 text-sm text-black px-3 py-2 focus:ring-2 focus:ring-red-500 focus:border-red-500"
-              />
-              {resetModalError && <p className="text-xs text-red-700">{resetModalError}</p>}
-            </div>
-
-            <div className="px-4 py-3 border-t border-gray-100 flex justify-end gap-2 bg-gray-50">
+            <div className="mt-5 flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">
               <button
                 type="button"
                 onClick={() => {
@@ -976,7 +831,7 @@ export default function CompanySettingsPage() {
                   setResetConfirmText('');
                   setResetModalError('');
                 }}
-                className="px-3 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
+                className={secondaryButton}
               >
                 Cancel
               </button>
@@ -984,30 +839,35 @@ export default function CompanySettingsPage() {
                 type="button"
                 onClick={confirmSystemReset}
                 disabled={resettingSystem}
-                className="px-3 py-2 rounded-md text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {resettingSystem ? 'Resetting...' : 'Confirm Reset'}
+                {resettingSystem ? 'Resetting…' : 'Reset system'}
               </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* Messages */}
       {showMessageModal && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-red-100 bg-gradient-to-r from-red-50 to-white">
-              <h3 className="text-sm font-semibold text-red-800">{messageModalTitle}</h3>
-            </div>
-            <div className="p-4">
-              <p className="text-sm text-gray-700">{messageModalBody}</p>
-            </div>
-            <div className="px-4 py-3 border-t border-gray-100 flex justify-end bg-gray-50">
-              <button
-                type="button"
-                onClick={() => setShowMessageModal(false)}
-                className="px-3 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/50 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-xl" role="alertdialog" aria-labelledby="company-message-title">
+            <div className="flex items-start gap-3 px-5 pt-5">
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${messageModalTone === 'success' ? 'bg-emerald-600' : 'bg-rose-600'}`}
               >
+                {messageModalTone === 'success' ? '✓' : '!'}
+              </span>
+              <div>
+                <h3 id="company-message-title" className="text-base font-semibold text-stone-900">
+                  {messageModalTitle}
+                </h3>
+                <p className="mt-1 text-sm text-stone-600">{messageModalBody}</p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end border-t border-stone-200 bg-stone-50 px-5 py-3">
+              <button type="button" onClick={() => setShowMessageModal(false)} autoFocus className={primaryButton}>
                 OK
               </button>
             </div>

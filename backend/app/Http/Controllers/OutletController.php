@@ -55,7 +55,7 @@ class OutletController extends Controller
             'status' => 'nullable|in:active,inactive',
             'outlet_user_name' => 'required|string|max:255',
             'outlet_user_email' => 'required|email|max:255|unique:users,email',
-            'outlet_user_password' => 'required|string|min:8',
+            'outlet_user_password' => \App\Support\SecurityPolicy::passwordRules(),
         ]);
 
         if ($validator->fails()) {
@@ -111,7 +111,7 @@ class OutletController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create outlet',
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }
@@ -181,7 +181,7 @@ class OutletController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update outlet',
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }
@@ -205,7 +205,7 @@ class OutletController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete outlet',
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }
@@ -244,7 +244,7 @@ class OutletController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to retrieve outlet stock report',
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }

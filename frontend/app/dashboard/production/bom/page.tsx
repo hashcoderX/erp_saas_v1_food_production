@@ -2,9 +2,10 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import ProductDetailsModal, { type ProductDetails } from './ProductDetailsModal';
+import { Empty, HideButton, PageHeader, ResultModal, Stat, StatRow, SuperAdminModal, ui } from '../_components/ui';
 
 type Product = {
   id: number;
@@ -15,6 +16,9 @@ type Product = {
   status: string;
   can_delete?: boolean;
   delete_block_reason?: string | null;
+  description?: string | null;
+  created_at?: string | null;
+  usage?: ProductDetails['usage'];
 };
 
 type InventoryItem = {
@@ -74,6 +78,8 @@ type BomHeader = {
   notes?: string | null;
   product?: Product;
   items: BomItem[];
+  production_orders_count?: number;
+  plans_count?: number;
 };
 
 type RequirementRow = {
@@ -185,6 +191,9 @@ export default function BomPage() {
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [productPendingDelete, setProductPendingDelete] = useState<Product | null>(null);
+  const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
+  const [recipeToDelete, setRecipeToDelete] = useState<BomHeader | null>(null);
+  const [deletingRecipeId, setDeletingRecipeId] = useState<number | null>(null);
   const [widgetVisibility, setWidgetVisibility] = useState<Record<string, boolean>>({});
   const [widgetControlsLocked, setWidgetControlsLocked] = useState(false);
   const [showSuperAdminConfirmModal, setShowSuperAdminConfirmModal] = useState(false);
@@ -201,8 +210,6 @@ export default function BomPage() {
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
   const hiddenWidgetCount = productionBomWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
 
-  const inputClass =
-    'w-full rounded-xl border border-orange-100 bg-gradient-to-b from-white to-orange-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 focus:outline-none';
 
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
@@ -434,11 +441,11 @@ export default function BomPage() {
   );
 
   const stepTabs: Array<{ key: StepKey; label: string }> = [
-    { key: 'step1', label: 'Step 1: Base Product' },
-    { key: 'step2', label: 'Step 2: Raw Material Stock Review' },
-    { key: 'step3', label: 'Step 3: BOM Recipe' },
-    { key: 'step4', label: 'Step 4: Review BOM' },
-    { key: 'step5', label: 'Step 5: Calculator' },
+    { key: 'step1', label: 'Base product' },
+    { key: 'step2', label: 'Check stock' },
+    { key: 'step3', label: 'Recipe' },
+    { key: 'step4', label: 'Review' },
+    { key: 'step5', label: 'Calculator' },
   ];
 
   useEffect(() => {
@@ -512,6 +519,27 @@ export default function BomPage() {
   const closeDeleteProductConfirm = () => {
     setConfirmDeleteOpen(false);
     setProductPendingDelete(null);
+  };
+
+  const handleDeleteRecipe = async (recipe: BomHeader) => {
+    if (!token) return;
+    try {
+      setDeletingRecipeId(recipe.id);
+      setErrorMessage('');
+      const res = await axios.delete(`${API_URL}/api/production/boms/${recipe.id}`, { headers: authHeaders(token) });
+      setRecipeToDelete(null);
+      if (selectedBomId === recipe.id) {
+        setSelectedBomId(0);
+        setCalculation(null);
+      }
+      setMessage(res.data?.message || 'Recipe deleted.');
+      await loadData(token);
+    } catch (error) {
+      setRecipeToDelete(null);
+      setErrorMessage((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Could not delete the recipe.');
+    } finally {
+      setDeletingRecipeId(null);
+    }
   };
 
   const handleDeleteProduct = async () => {
@@ -610,7 +638,6 @@ export default function BomPage() {
       );
 
       setCalculation(res.data?.data || null);
-      setMessage('Material requirement calculation completed.');
     } catch (error: any) {
       const apiMessage = error?.response?.data?.message || 'Failed to calculate requirements.';
       const firstError = Object.values(error?.response?.data?.errors || {})?.[0] as string[] | undefined;
@@ -659,569 +686,825 @@ export default function BomPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    router.push('/');
-  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_23%),radial-gradient(circle_at_top_right,_rgba(245,158,11,0.14),_transparent_25%),linear-gradient(180deg,_#fffaf5_0%,_#fff7ed_42%,_#fff3e4_100%)] flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
+  const qty = (v: number | string | null | undefined, digits = 3) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: digits });
+  const materialLabel = (mat: RawMaterial) => {
+    const inv = mat.inventoryItem || mat.inventory_item;
+    const grnItem = mat.grnItem || mat.grn_item;
+    const batch = grnItem?.grn?.grn_number ? `${grnItem.grn.grn_number}-I${grnItem.id}` : mat.grn_item_id ? `GRN item #${mat.grn_item_id}` : 'General stock';
+    const available = mat.grn_item_id ? Number(grnItem?.accepted_quantity || 0) : Number(inv?.current_stock || 0);
+    return { inv, batch, available };
+  };
+  const stepHint: Record<StepKey, string> = {
+    step1: 'The item you manufacture, such as Milk Toffee, and its usual batch size. Sellable pack sizes are added later in Packaging.',
+    step2: 'Check what raw material is in stock before writing a recipe. Only the right-hand list can be used in a recipe.',
+    step3: 'Ingredients and quantities for one batch of the product.',
+    step4: 'Check a saved recipe before using it.',
+    step5: 'Work out the materials for a quantity, then start production when nothing is short.',
+  };
+
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_23%),radial-gradient(circle_at_top_right,_rgba(245,158,11,0.14),_transparent_25%),linear-gradient(180deg,_#fffaf5_0%,_#fff7ed_42%,_#fff3e4_100%)]">
-      {isWidgetVisible('production-bom-nav-bar') && <nav className="relative z-10 border-b border-orange-100/80 bg-white/80 backdrop-blur-lg shadow-sm">
-        <div className="w-full px-3 sm:px-4 lg:px-6 py-4">
-          <div className="overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-[0_18px_65px_-35px_rgba(194,65,12,0.42)]">
-            <div className="border-b border-orange-100 bg-gradient-to-r from-slate-900 via-orange-900 to-amber-800 px-6 py-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h1 className="text-2xl font-semibold tracking-tight text-white">Formula Management - BOM</h1>
-                  <p className="mt-1 text-sm text-orange-100/90">Create base production products, define ingredients, and run batch calculations.</p>
-                </div>
-                <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-white/90">
-                  Production Workspace
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 bg-gradient-to-r from-orange-50/90 via-amber-50/70 to-orange-50 px-4 py-3">
-              <Link
-                href="/dashboard/production"
-                className="rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
-              >
-                Back to Production
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="rounded-full border border-red-200 bg-red-50 px-5 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
-              >
-                Logout
-              </button>
-            </div>
+    <div className={ui.page}>
+      <main className={ui.main}>
+        {isWidgetVisible('production-bom-nav-bar') && (
+          <div className="relative">
+            <PageHeader
+              title="Recipes (BOM)"
+              description="Base products, their ingredients per batch, and a calculator for how much material a production run needs."
+            />
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-bom-nav-bar', false)} className="absolute right-0 top-0" />
+            )}
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="max-w-7xl mx-auto px-4 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('production-bom-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {isWidgetVisible('production-bom-workflow-card') && <section className="rounded-2xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm text-blue-800 shadow-sm">
-          <p className="font-semibold">Recommended workflow</p>
-          <p className="mt-1 text-blue-900/90">Follow these steps in order to avoid wrong recipes, wrong stock checks, and incorrect production deductions.</p>
-          <ol className="mt-2 space-y-1.5 text-xs text-blue-900/90">
-            <li><span className="font-semibold">Step 1 - Base Product:</span> Create the production base item and define its standard batch size.</li>
-            <li><span className="font-semibold">Step 2 - Raw Material Stock Review:</span> Verify available raw-material batches and confirm what is BOM-ready.</li>
-            <li><span className="font-semibold">Step 3 - BOM Recipe:</span> Build the recipe using correct materials/batches with required quantities per batch.</li>
-            <li><span className="font-semibold">Step 4 - Review BOM:</span> Re-check ingredients and quantities before running production calculations.</li>
-            <li><span className="font-semibold">Packaging Rule:</span> Final sellable SKUs (e.g. 200 packet / 400 packet) must be created in Packaging, not in BOM.</li>
-            <li><span className="font-semibold">Step 5 - Calculator:</span> Calculate requirements, confirm no shortages, then start production.</li>
-          </ol>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('production-bom-workflow-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
-
-        <section className="rounded-2xl border border-orange-100 bg-white px-4 py-3 shadow-[0_16px_55px_-35px_rgba(194,65,12,0.45)]">
-          <div className="flex flex-wrap gap-2">
-            {stepTabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveStep(tab.key)}
-                className={`rounded-full px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
-                  activeStep === tab.key
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm'
-                    : 'border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {message && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{message}</div>
-        )}
-        {errorMessage && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{errorMessage}</div>
         )}
 
-        {isWidgetVisible('production-bom-summary-cards') && <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-orange-100 bg-gradient-to-br from-orange-50 to-white p-4 shadow-sm">
-            <div className="text-xs uppercase tracking-[0.16em] text-orange-600">Base Products</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{products.length}</div>
-          </div>
-          <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4 shadow-sm">
-            <div className="text-xs uppercase tracking-[0.16em] text-blue-600">Raw Materials</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{rawMaterials.length}</div>
-          </div>
-          <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
-            <div className="text-xs uppercase tracking-[0.16em] text-emerald-600">BOM Recipes</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{boms.length}</div>
-          </div>
-          <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4 shadow-sm">
-            <div className="text-xs uppercase tracking-[0.16em] text-violet-600">Inventory Ingredients</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{inventoryRawItems.length}</div>
-          </div>
-          {!widgetControlsLocked && <div className="md:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('production-bom-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
+        {isWidgetVisible('production-bom-summary-cards') && (
+          <StatRow onHide={!widgetControlsLocked ? () => stageWidgetVisibilityChange('production-bom-summary-cards', false) : undefined}>
+            <Stat label="Base products" value={products.length} />
+            <Stat label="Recipes" value={boms.length} />
+            <Stat label="Materials usable in recipes" value={bomSelectableMaterials.length} hint={`${rawMaterials.length} raw material records`} />
+            <Stat label="Raw material batches in stock" value={inventoryRawItems.length} />
+          </StatRow>
+        )}
 
-        {isWidgetVisible('production-bom-step-panels') && <><div className={`grid grid-cols-1 gap-6 ${activeStep === 'step1' || activeStep === 'step2' ? '' : 'hidden'}`}>
-          <section className={`rounded-3xl border border-orange-100 bg-white p-5 shadow-sm ${activeStep === 'step1' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Step 1: Create Base Production Product</h2>
-            <p className="text-xs text-gray-500 mb-4">Define the base product you manufacture in production. Final sellable packet variants are created in Packaging.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+        {isWidgetVisible('production-bom-step-panels') && (
+          <section className={ui.panel}>
+            <div className="border-b border-stone-200">
+              <nav className="grid grid-cols-2 sm:grid-cols-5" aria-label="Steps">
+                {stepTabs.map((tab, i) => {
+                  const active = activeStep === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setActiveStep(tab.key)}
+                      aria-current={active ? 'step' : undefined}
+                      className={`flex items-center gap-2.5 border-b-2 px-4 py-3 text-left text-sm transition-colors ${
+                        active ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:bg-stone-50 hover:text-stone-800'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                          active ? 'bg-stone-900 text-white' : 'border border-stone-300 text-stone-500'
+                        }`}
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="truncate font-medium">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              {isWidgetVisible('production-bom-workflow-card') && (
+                <p className="border-t border-stone-100 bg-stone-50 px-5 py-2 text-xs text-stone-500">
+                  {stepHint[activeStep]}
+                  {!widgetControlsLocked && (
+                    <button
+                      type="button"
+                      onClick={() => stageWidgetVisibilityChange('production-bom-workflow-card', false)}
+                      className="ml-2 text-stone-400 underline-offset-2 hover:text-stone-700 hover:underline"
+                    >
+                      Hide tips
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
+
+            {/* Step 1: base products */}
+            {activeStep === 'step1' && (
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Base Product Name</label>
-                <input value={newProductName} onChange={(e) => setNewProductName(e.target.value)} className={inputClass} placeholder="e.g. Milk Toffee" />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Base Product Code</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    value={newProductCode}
-                    onChange={(e) => {
-                      setNewProductCode(e.target.value.toUpperCase());
-                      setProductCodeAutoMode(false);
-                    }}
-                    className={inputClass}
-                    placeholder="Product Code (auto generated)"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProductCodeAutoMode(true);
-                      setNewProductCode(buildUniqueProductCode(newProductName, products.map((product) => product.code)));
-                    }}
-                    className="shrink-0 h-[42px] px-3 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100"
-                  >
-                    Auto
+                <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="lg:col-span-2">
+                    <label htmlFor="bom-p-name" className={ui.label}>
+                      Name <span className="text-rose-600">*</span>
+                    </label>
+                    <input id="bom-p-name" value={newProductName} onChange={(e) => setNewProductName(e.target.value)} className={ui.input} placeholder="e.g. Milk Toffee" />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <label htmlFor="bom-p-code" className={ui.label}>
+                      Code <span className="text-rose-600">*</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="bom-p-code"
+                        value={newProductCode}
+                        onChange={(e) => {
+                          setNewProductCode(e.target.value.toUpperCase());
+                          setProductCodeAutoMode(false);
+                        }}
+                        className={ui.input}
+                        placeholder="Made from the name"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProductCodeAutoMode(true);
+                          setNewProductCode(buildUniqueProductCode(newProductName, products.map((product) => product.code)));
+                        }}
+                        className={ui.secondary}
+                        title="Make the code from the name again"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs text-stone-500">{productCodeAutoMode ? 'Made from the name as you type.' : 'Typed by hand. Click Auto to make it from the name.'}</p>
+                  </div>
+                  <div>
+                    <label htmlFor="bom-p-unit" className={ui.label}>
+                      Unit
+                    </label>
+                    <input id="bom-p-unit" value={newProductUnit} onChange={(e) => setNewProductUnit(e.target.value)} className={ui.input} placeholder="pcs, kg" />
+                  </div>
+                  <div>
+                    <label htmlFor="bom-p-batch" className={ui.label}>
+                      Usual batch size
+                    </label>
+                    <input
+                      id="bom-p-batch"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={newProductBatchSize}
+                      onChange={(e) => setNewProductBatchSize(e.target.value)}
+                      className={ui.input}
+                      placeholder="e.g. 100"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="bom-p-desc" className={ui.label}>
+                      Description
+                    </label>
+                    <input id="bom-p-desc" value={newProductDescription} onChange={(e) => setNewProductDescription(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                </div>
+                <div className="flex justify-end border-y border-stone-200 bg-stone-50 px-5 py-3">
+                  <button type="button" disabled={saving} onClick={handleCreateProduct} className={ui.primary}>
+                    {saving ? 'Saving…' : 'Add base product'}
                   </button>
                 </div>
-                <p className="text-[11px] text-gray-500">
-                  {productCodeAutoMode ? 'Code auto-generates from product name.' : 'Manual mode active. Click Auto to re-generate.'}
-                </p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Product Unit</label>
-                <input value={newProductUnit} onChange={(e) => setNewProductUnit(e.target.value)} className={inputClass} placeholder="e.g. pcs, kg" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Standard Batch Size</label>
-                <input type="number" min="0" step="0.001" value={newProductBatchSize} onChange={(e) => setNewProductBatchSize(e.target.value)} className={inputClass} placeholder="e.g. 100" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Product Description (Optional)</label>
-                <input value={newProductDescription} onChange={(e) => setNewProductDescription(e.target.value)} className={inputClass} placeholder="Short description for this base production product" />
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleCreateProduct}
-              className="mt-4 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-md text-sm font-medium hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50"
-            >
-              Add Product
-            </button>
 
-            <div className="mt-6 rounded-2xl border border-orange-100 bg-orange-50/30 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-gray-900">Existing Base Products</h3>
-                <span className="text-xs font-medium text-gray-500">{products.length} total</span>
-              </div>
-
-              <div className="overflow-x-auto rounded-xl border border-orange-100 bg-white">
-                <table className="min-w-full divide-y divide-orange-100">
-                  <thead className="bg-orange-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-orange-700">Code</th>
-                      <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-orange-700">Name</th>
-                      <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-orange-700">Unit</th>
-                      <th className="px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-orange-700">Batch Size</th>
-                      <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-orange-700">Delete Status</th>
-                      <th className="px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-orange-700">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-orange-50 bg-white">
-                    {products.length === 0 ? (
+                <div className="flex items-center justify-between px-5 pb-2 pt-4">
+                  <h3 className={ui.panelTitle}>Base products</h3>
+                  <span className="text-xs text-stone-500">{products.length} total</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full">
+                    <thead className={ui.tableHead}>
                       <tr>
-                        <td colSpan={6} className="px-3 py-4 text-center text-sm text-gray-500">No base products found.</td>
+                        <th className={ui.th}>Code</th>
+                        <th className={ui.th}>Name</th>
+                        <th className={ui.th}>Unit</th>
+                        <th className={ui.thRight}>Batch size</th>
+                        <th className={ui.thRight}>
+                          <span className="sr-only">Action</span>
+                        </th>
                       </tr>
-                    ) : (
-                      products.map((product) => (
-                        <tr key={product.id}>
-                          <td className="px-3 py-2 text-sm font-medium text-gray-800">{product.code}</td>
-                          <td className="px-3 py-2 text-sm text-gray-800">{product.name}</td>
-                          <td className="px-3 py-2 text-sm text-gray-700">{product.unit}</td>
-                          <td className="px-3 py-2 text-right text-sm text-gray-700">{Number(product.standard_batch_size || 0).toFixed(3)}</td>
-                          <td className="px-3 py-2 text-sm text-gray-700">
-                            {product.can_delete === false ? (
-                              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700" title={product.delete_block_reason || ''}>
-                                Locked
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                                Removable
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-right">
-                            <button
-                              type="button"
-                              onClick={() => openDeleteProductConfirm(product)}
-                              disabled={deletingProductId === product.id}
-                              title={product.can_delete === false ? (product.delete_block_reason || 'This product may be blocked by linked records.') : 'Remove this base product'}
-                              className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              {deletingProductId === product.id ? 'Removing...' : 'Delete'}
-                            </button>
+                    </thead>
+                    <tbody className={ui.tableBody}>
+                      {products.length === 0 ? (
+                        <tr>
+                          <td colSpan={5}>
+                            <Empty>No base products yet. Add the first one above.</Empty>
                           </td>
                         </tr>
-                      ))
+                      ) : (
+                        products.map((product) => (
+                          <tr
+                            key={product.id}
+                            onClick={() => setViewingProduct(product)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') setViewingProduct(product);
+                            }}
+                            tabIndex={0}
+                            title="View product"
+                            className={`${ui.row} cursor-pointer focus:bg-stone-50 focus:outline-none`}
+                          >
+                            <td className={`${ui.td} font-medium text-stone-900`}>{product.code}</td>
+                            <td className={ui.td}>{product.name}</td>
+                            <td className={ui.td}>{product.unit}</td>
+                            <td className={ui.tdRight}>{qty(product.standard_batch_size)}</td>
+                            <td className={`${ui.td} text-right`} onClick={(e) => e.stopPropagation()}>
+                              {product.can_delete === false ? (
+                                <span className="text-xs text-stone-400" title={product.delete_block_reason || 'Used by a recipe, plan or production order.'}>
+                                  In use
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openDeleteProductConfirm(product)}
+                                  disabled={deletingProductId === product.id}
+                                  className={ui.danger}
+                                >
+                                  {deletingProductId === product.id ? 'Removing…' : 'Remove'}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-5 py-3 text-xs text-stone-500">Products used by a recipe, plan or production order can&apos;t be removed.</p>
+              </div>
+            )}
+
+            {/* Step 2: stock review */}
+            {activeStep === 'step2' && (
+              <div className="grid gap-px bg-stone-200 lg:grid-cols-2">
+                <div className="bg-white">
+                  <div className="px-5 pb-2 pt-4">
+                    <h3 className={ui.panelTitle}>All raw material in stock</h3>
+                    <p className={ui.panelHint}>For reference. Every batch and quantity currently in inventory.</p>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    <table className="min-w-full">
+                      <thead className={`${ui.tableHead} sticky top-0`}>
+                        <tr>
+                          <th className={ui.th}>Material</th>
+                          <th className={ui.th}>Batch</th>
+                          <th className={ui.thRight}>Quantity</th>
+                        </tr>
+                      </thead>
+                      <tbody className={ui.tableBody}>
+                        {inventoryRawItems.length === 0 ? (
+                          <tr>
+                            <td colSpan={3}>
+                              <Empty>No raw material in stock.</Empty>
+                            </td>
+                          </tr>
+                        ) : (
+                          inventoryRawItems.map((item) => (
+                            <tr key={`${item.inventory_item_id || item.id}-${item.grn_item_id || 'general'}`}>
+                              <td className={ui.td}>
+                                {item.code} · {item.name}
+                              </td>
+                              <td className={`${ui.td} text-stone-500`}>{item.batch_no || (item.grn_item_id ? `GRN item #${item.grn_item_id}` : 'General')}</td>
+                              <td className={ui.tdRight}>
+                                {qty(item.batch_accepted_quantity ?? item.batch_received_quantity ?? item.current_stock, 2)} {item.unit}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className="bg-white">
+                  <div className="px-5 pb-2 pt-4">
+                    <h3 className={ui.panelTitle}>Usable in recipes</h3>
+                    <p className={ui.panelHint}>These appear in the ingredient list in step 3.</p>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    <table className="min-w-full">
+                      <thead className={`${ui.tableHead} sticky top-0`}>
+                        <tr>
+                          <th className={ui.th}>Material</th>
+                          <th className={ui.th}>Batch</th>
+                          <th className={ui.thRight}>Available</th>
+                        </tr>
+                      </thead>
+                      <tbody className={ui.tableBody}>
+                        {bomSelectableMaterials.length === 0 ? (
+                          <tr>
+                            <td colSpan={3}>
+                              <Empty>No raw materials with stock yet.</Empty>
+                            </td>
+                          </tr>
+                        ) : (
+                          bomSelectableMaterials.map((mat) => {
+                            const { inv, batch, available } = materialLabel(mat);
+                            return (
+                              <tr key={mat.id}>
+                                <td className={ui.td}>
+                                  {inv?.code || '—'} · {inv?.name || '—'}
+                                </td>
+                                <td className={`${ui.td} text-stone-500`}>{batch}</td>
+                                <td className={ui.tdRight}>
+                                  {qty(available, 2)} {inv?.unit || ''}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: recipe */}
+            {activeStep === 'step3' && (
+              <div>
+                <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="bom-product" className={ui.label}>
+                      Base product <span className="text-rose-600">*</span>
+                    </label>
+                    <select id="bom-product" value={bomProductId} onChange={(e) => setBomProductId(Number(e.target.value))} className={ui.input}>
+                      <option value={0}>Select a base product</option>
+                      {products.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.code} · {product.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="bom-version" className={ui.label}>
+                      Version
+                    </label>
+                    <input id="bom-version" value={bomVersion} onChange={(e) => setBomVersion(e.target.value)} className={ui.input} placeholder="v1" />
+                  </div>
+                  <div>
+                    <label htmlFor="bom-batch" className={ui.label}>
+                      Batch size
+                    </label>
+                    <input
+                      id="bom-batch"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={bomBatchSize}
+                      onChange={(e) => setBomBatchSize(e.target.value)}
+                      className={ui.input}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <label htmlFor="bom-notes" className={ui.label}>
+                      Notes
+                    </label>
+                    <input id="bom-notes" value={bomNotes} onChange={(e) => setBomNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                </div>
+
+                <div className="border-t border-stone-200">
+                  <div className="flex items-center justify-between px-5 pb-2 pt-4">
+                    <h3 className={ui.panelTitle}>Ingredients for one batch</h3>
+                    <button type="button" onClick={addBomLine} className={ui.small}>
+                      + Add ingredient
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead className={ui.tableHead}>
+                        <tr>
+                          <th className={`${ui.th} w-8`}>#</th>
+                          <th className={ui.th}>Ingredient</th>
+                          <th className={`${ui.th} w-40`}>Quantity</th>
+                          <th className={`${ui.th} w-28`}>Unit</th>
+                          <th className={`${ui.thRight} w-24`}>
+                            <span className="sr-only">Remove</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className={ui.tableBody}>
+                        {bomLines.map((line, idx) => (
+                          <tr key={idx}>
+                            <td className={`${ui.td} text-stone-400`}>{idx + 1}</td>
+                            <td className="px-4 py-2">
+                              <select
+                                aria-label={`Ingredient ${idx + 1}`}
+                                value={line.material_id}
+                                onChange={(e) => {
+                                  const materialId = Number(e.target.value);
+                                  const material = bomSelectableMaterials.find((m) => m.id === materialId);
+                                  const unit = material?.inventoryItem?.unit || material?.inventory_item?.unit || line.unit;
+                                  updateBomLine(idx, { material_id: materialId, unit });
+                                }}
+                                className={ui.input}
+                              >
+                                <option value={0}>Select ingredient</option>
+                                {bomSelectableMaterials.map((mat) => {
+                                  const { inv, batch, available } = materialLabel(mat);
+                                  return (
+                                    <option key={mat.id} value={mat.id}>
+                                      {inv?.code || '—'} · {inv?.name || '—'} ({batch}, {qty(available, 2)} {inv?.unit || ''} available)
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                aria-label={`Quantity ${idx + 1}`}
+                                type="number"
+                                min="0"
+                                step="0.0001"
+                                value={line.quantity}
+                                onChange={(e) => updateBomLine(idx, { quantity: e.target.value })}
+                                className={ui.input}
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                aria-label={`Unit ${idx + 1}`}
+                                value={line.unit}
+                                onChange={(e) => updateBomLine(idx, { unit: e.target.value })}
+                                className={ui.input}
+                                placeholder="kg"
+                              />
+                            </td>
+                            <td className="px-4 py-2 text-right">
+                              <button type="button" disabled={bomLines.length === 1} onClick={() => removeBomLine(idx)} className={ui.danger}>
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className="flex justify-end border-t border-stone-200 bg-stone-50 px-5 py-3">
+                  <button type="button" disabled={saving} onClick={handleCreateBom} className={ui.primary}>
+                    {saving ? 'Saving…' : 'Save recipe'}
+                  </button>
+                </div>
+
+                {/* Saved recipes */}
+                <div className="border-t border-stone-200">
+                  <div className="flex items-center justify-between px-5 py-3">
+                    <h3 className={ui.panelTitle}>Saved recipes</h3>
+                    <span className="text-xs text-stone-500">{boms.length} total</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead className={ui.tableHead}>
+                        <tr>
+                          <th className={ui.th}>Product</th>
+                          <th className={ui.th}>Version</th>
+                          <th className={ui.thRight}>Batch size</th>
+                          <th className={ui.thRight}>Ingredients</th>
+                          <th className={ui.th}>Used</th>
+                          <th className={ui.thRight}>
+                            <span className="sr-only">Actions</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className={ui.tableBody}>
+                        {boms.length === 0 ? (
+                          <tr>
+                            <td colSpan={6}>
+                              <Empty>No recipes saved yet.</Empty>
+                            </td>
+                          </tr>
+                        ) : (
+                          boms.map((bom) => {
+                            const runs = Number(bom.production_orders_count || 0);
+                            const plans = Number(bom.plans_count || 0);
+                            return (
+                              <tr key={bom.id} className={ui.row}>
+                                <td className={ui.td}>
+                                  <span className="font-medium text-stone-900">{bom.product?.name || '—'}</span>
+                                  <span className="ml-2 text-xs text-stone-400">{bom.product?.code}</span>
+                                </td>
+                                <td className={ui.td}>{bom.version}</td>
+                                <td className={ui.tdRight}>
+                                  {qty(bom.batch_size)} {bom.product?.unit || ''}
+                                </td>
+                                <td className={ui.tdRight}>{bom.items?.length || 0}</td>
+                                <td className={`${ui.td} text-xs text-stone-500`}>
+                                  {runs > 0 ? `${runs} production run${runs === 1 ? '' : 's'}` : plans > 0 ? `${plans} plan${plans === 1 ? '' : 's'}` : 'Not yet'}
+                                </td>
+                                <td className={`${ui.td} whitespace-nowrap text-right`}>
+                                  <div className="inline-flex gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedBomId(bom.id);
+                                        setCalculation(null);
+                                        setActiveStep('step4');
+                                      }}
+                                      className={ui.small}
+                                    >
+                                      View
+                                    </button>
+                                    <button type="button" onClick={() => setRecipeToDelete(bom)} disabled={deletingRecipeId === bom.id} className={ui.danger}>
+                                      {deletingRecipeId === bom.id ? 'Deleting…' : 'Delete'}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4 and 5 share the recipe picker */}
+            {(activeStep === 'step4' || activeStep === 'step5') && (
+              <div className="border-b border-stone-200 p-5">
+                <label htmlFor="bom-select" className={ui.label}>
+                  Recipe
+                </label>
+                <select
+                  id="bom-select"
+                  value={selectedBomId}
+                  onChange={(e) => {
+                    setSelectedBomId(Number(e.target.value));
+                    setCalculation(null);
+                  }}
+                  className={`${ui.input} max-w-xl`}
+                >
+                  <option value={0}>{boms.length === 0 ? 'No recipes yet' : 'Select a recipe'}</option>
+                  {boms.map((bom) => (
+                    <option key={bom.id} value={bom.id}>
+                      {bom.product?.code || '—'} · {bom.product?.name || '—'} · {bom.version} (batch {qty(bom.batch_size)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Step 4: review */}
+            {activeStep === 'step4' && (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className={ui.tableHead}>
+                    <tr>
+                      <th className={ui.th}>Ingredient</th>
+                      <th className={ui.thRight}>Quantity per batch</th>
+                    </tr>
+                  </thead>
+                  <tbody className={ui.tableBody}>
+                    {!selectedBom ? (
+                      <tr>
+                        <td colSpan={2}>
+                          <Empty>Select a recipe to see its ingredients.</Empty>
+                        </td>
+                      </tr>
+                    ) : selectedBomItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={2}>
+                          <Empty>This recipe has no ingredients.</Empty>
+                        </td>
+                      </tr>
+                    ) : (
+                      selectedBomItems.map((item) => {
+                        const material = item.material || rawMaterials.find((mat) => mat.id === Number(item.material_id));
+                        const inv = material?.inventoryItem || material?.inventory_item;
+                        return (
+                          <tr key={item.id}>
+                            <td className={ui.td}>
+                              {inv?.code || `MAT-${item.material_id}`} · {inv?.name || 'Unknown material'}
+                            </td>
+                            <td className={ui.tdRight}>
+                              {qty(item.quantity, 4)} {item.unit || inv?.unit || ''}
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
+                {selectedBom?.notes && <p className="px-5 py-3 text-xs text-stone-500">Notes: {selectedBom.notes}</p>}
+                {selectedBom && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3">
+                    <p className="text-xs text-stone-500">
+                      {Number(selectedBom.production_orders_count || 0) > 0
+                        ? `Used for ${selectedBom.production_orders_count} production run${selectedBom.production_orders_count === 1 ? '' : 's'}.`
+                        : Number(selectedBom.plans_count || 0) > 0
+                          ? `Named on ${selectedBom.plans_count} plan${selectedBom.plans_count === 1 ? '' : 's'}.`
+                          : 'Not used in production yet.'}
+                    </p>
+                    <button type="button" onClick={() => setRecipeToDelete(selectedBom)} className={ui.danger}>
+                      Delete recipe
+                    </button>
+                  </div>
+                )}
               </div>
-              <p className="mt-2 text-[11px] text-gray-500">Products already linked with BOM, plans, or production orders cannot be removed.</p>
-            </div>
-          </section>
+            )}
 
-          <section className={`rounded-3xl border border-orange-100 bg-white p-5 shadow-sm ${activeStep === 'step2' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Step 2: Raw Material Stock Review</h2>
-            <p className="text-xs text-gray-500 mb-4">Two separate views are shown below to avoid confusion between available stock and BOM-ready ingredients.</p>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <section className="rounded-2xl border border-blue-100 bg-blue-50/40 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-blue-900">A. Available Inventory Batches</h3>
-                  <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                    Source Stock
-                  </span>
-                </div>
-                <p className="mb-3 text-xs text-blue-800/80">Use this as reference only. It shows all raw-material batches and quantities currently in inventory.</p>
-                <div className="max-h-64 overflow-auto rounded-xl border border-blue-200 bg-white">
-                  <table className="min-w-full divide-y divide-blue-100">
-                    <thead className="bg-blue-50">
-                      <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-blue-700">Material</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-blue-700">Batch</th>
-                        <th className="px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-blue-700">Qty</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-blue-50 bg-white">
-                      {inventoryRawItems.length === 0 ? (
-                        <tr><td colSpan={3} className="px-3 py-4 text-center text-sm text-gray-500">No inventory batches found.</td></tr>
-                      ) : (
-                        inventoryRawItems.map((item) => {
-                          const batchLabel = item.batch_no || (item.grn_item_id ? `GRN Item #${item.grn_item_id}` : 'General');
-                          const qty = Number(item.batch_accepted_quantity ?? item.batch_received_quantity ?? item.current_stock ?? 0).toFixed(2);
-                          return (
-                            <tr key={`${item.inventory_item_id || item.id}-${item.grn_item_id || 'general'}`}>
-                              <td className="px-3 py-2 text-sm text-gray-800">{item.code} - {item.name}</td>
-                              <td className="px-3 py-2 text-sm text-gray-700">{batchLabel}</td>
-                              <td className="px-3 py-2 text-right text-sm text-gray-700">{qty} {item.unit}</td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-emerald-900">B. BOM-Ready Material List</h3>
-                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                    Used in Step 3
-                  </span>
-                </div>
-                <p className="mb-3 text-xs text-emerald-800/80">These are the materials available in the Step 3 recipe dropdown.</p>
-                <div className="max-h-64 overflow-auto rounded-xl border border-emerald-200 bg-white">
-                  <table className="min-w-full divide-y divide-emerald-100">
-                    <thead className="bg-emerald-50">
-                      <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-emerald-700">Material</th>
-                        <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-emerald-700">Batch</th>
-                        <th className="px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-emerald-700">Stock</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-emerald-50 bg-white">
-                      {bomSelectableMaterials.length === 0 ? (
-                        <tr><td colSpan={3} className="px-3 py-4 text-center text-sm text-gray-500">No raw materials mapped yet.</td></tr>
-                      ) : (
-                        bomSelectableMaterials.map((mat) => {
-                          const inv = mat.inventoryItem || mat.inventory_item;
-                          const grnItem = mat.grnItem || mat.grn_item;
-                          const batchLabel = grnItem?.grn?.grn_number
-                            ? `${grnItem.grn.grn_number}-I${grnItem.id}`
-                            : (mat.grn_item_id ? `GRN Item #${mat.grn_item_id}` : 'General');
-                          const batchQty = Number(grnItem?.accepted_quantity || 0).toFixed(2);
-                          return (
-                            <tr key={mat.id}>
-                              <td className="px-3 py-2 text-sm text-gray-800">{inv?.code || '-'} - {inv?.name || '-'}</td>
-                              <td className="px-3 py-2 text-sm text-gray-700">{batchLabel}</td>
-                              <td className="px-3 py-2 text-right text-sm text-gray-700">
-                                {mat.grn_item_id ? `${batchQty} ${inv?.unit || ''}` : `${Number(inv?.current_stock || 0).toFixed(2)} ${inv?.unit || ''}`}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          </section>
-        </div>
-
-        <section className={`rounded-3xl border border-orange-100 bg-white p-5 shadow-sm ${activeStep === 'step3' ? '' : 'hidden'}`}>
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">Step 3: Create BOM Recipe</h2>
-          <p className="text-xs text-gray-500 mb-4">Set recipe version, base batch size, and ingredient quantities per batch.</p>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Base Production Product</label>
-              <select value={bomProductId} onChange={(e) => setBomProductId(Number(e.target.value))} className={inputClass}>
-                <option value={0}>Select base production product</option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>{product.code} - {product.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">BOM Version</label>
-              <input value={bomVersion} onChange={(e) => setBomVersion(e.target.value)} className={inputClass} placeholder="e.g. v1" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">BOM Batch Size</label>
-              <input type="number" min="0" step="0.001" value={bomBatchSize} onChange={(e) => setBomBatchSize(e.target.value)} className={inputClass} placeholder="e.g. 100" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">BOM Notes (Optional)</label>
-              <input value={bomNotes} onChange={(e) => setBomNotes(e.target.value)} className={inputClass} placeholder="Any extra notes" />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {bomLines.map((line, idx) => (
-              <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-6">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Material</label>
-                  <select
-                    value={line.material_id}
-                    onChange={(e) => {
-                      const materialId = Number(e.target.value);
-                      const material = bomSelectableMaterials.find((m) => m.id === materialId);
-                      const unit = material?.inventoryItem?.unit || material?.inventory_item?.unit || line.unit;
-                      updateBomLine(idx, { material_id: materialId, unit });
-                    }}
-                    className={inputClass}
-                  >
-                    <option value={0}>Select ingredient</option>
-                    {bomSelectableMaterials.map((mat) => {
-                      const inv = mat.inventoryItem || mat.inventory_item;
-                      const grnItem = mat.grnItem || mat.grn_item;
-                      const batchLabel = grnItem?.grn?.grn_number
-                        ? ` [${grnItem.grn.grn_number}-I${grnItem.id}]`
-                        : (mat.grn_item_id ? ` [GRN Item #${mat.grn_item_id}]` : '');
-                      const availableQty = mat.grn_item_id
-                        ? Number(grnItem?.accepted_quantity || 0).toFixed(2)
-                        : Number(inv?.current_stock || 0).toFixed(2);
-                      return (
-                        <option key={mat.id} value={mat.id}>
-                          {inv?.code || '-'} - {inv?.name || '-'}{batchLabel} | Qty: {availableQty} {inv?.unit || ''}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-                <div className="md:col-span-3">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Quantity</label>
-                  <input type="number" min="0" step="0.0001" value={line.quantity} onChange={(e) => updateBomLine(idx, { quantity: e.target.value })} className={inputClass} />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Unit</label>
-                  <input value={line.unit} onChange={(e) => updateBomLine(idx, { unit: e.target.value })} className={inputClass} placeholder="kg" />
-                </div>
-                <div className="md:col-span-1">
-                  <button
-                    type="button"
-                    disabled={bomLines.length === 1}
-                    onClick={() => removeBomLine(idx)}
-                    className="w-full h-[42px] rounded-md border border-red-200 bg-red-50 text-red-700 text-sm hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    Remove
+            {/* Step 5: calculator */}
+            {activeStep === 'step5' && (
+              <div>
+                <div className="flex flex-wrap items-end gap-3 p-5">
+                  <div className="w-full max-w-xs">
+                    <label htmlFor="bom-qty" className={ui.label}>
+                      Quantity to produce
+                    </label>
+                    <input id="bom-qty" type="number" min="0" step="0.001" value={productionQty} onChange={(e) => {
+                        setProductionQty(e.target.value);
+                        setCalculation(null);
+                      }}
+                      className={ui.input}
+                    />
+                  </div>
+                  <button type="button" onClick={handleCalculateRequirements} className={ui.secondary}>
+                    Calculate materials
                   </button>
                 </div>
+
+                {calculation && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-stone-200 bg-stone-50 px-5 py-2 text-xs text-stone-600">
+                      <span>
+                        For <span className="font-medium tabular-nums text-stone-900">{qty(calculation.production_quantity)}</span> units
+                      </span>
+                      <span>
+                        Batch size <span className="font-medium tabular-nums text-stone-900">{qty(calculation.batch_size)}</span>
+                      </span>
+                      <span>
+                        Batches needed <span className="font-medium tabular-nums text-stone-900">{qty(calculation.multiplier, 4)}</span>
+                      </span>
+                      <span className={hasShortage ? 'font-medium text-rose-700' : 'font-medium text-emerald-700'}>
+                        {hasShortage ? 'Some materials are short' : 'Enough material for this run'}
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full">
+                        <thead className={ui.tableHead}>
+                          <tr>
+                            <th className={ui.th}>Material</th>
+                            <th className={ui.thRight}>Needed</th>
+                            <th className={ui.thRight}>In stock</th>
+                            <th className={ui.thRight}>Short by</th>
+                          </tr>
+                        </thead>
+                        <tbody className={ui.tableBody}>
+                          {calculation.requirements.map((row) => {
+                            const short = Number(row.shortage) > 0;
+                            return (
+                              <tr key={row.material_id} className={short ? 'bg-rose-50/50' : ''}>
+                                <td className={ui.td}>
+                                  {row.material_code} · {row.material_name}
+                                </td>
+                                <td className={ui.tdRight}>
+                                  {qty(row.required_quantity, 4)} {row.unit}
+                                </td>
+                                <td className={ui.tdRight}>
+                                  {qty(row.available_stock, 2)} {row.unit}
+                                </td>
+                                <td className={`${ui.tdRight} ${short ? 'font-medium text-rose-700' : 'text-stone-400'}`}>
+                                  {short ? `${qty(row.shortage, 4)} ${row.unit}` : '—'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3">
+                      <p className="text-xs text-stone-500">Starting takes these materials out of stock.</p>
+                      <button type="button" disabled={startingProduction || hasShortage} onClick={handleStartProduction} className={ui.primary}>
+                        {startingProduction ? 'Starting…' : hasShortage ? 'Short of materials' : 'Start production'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
-            ))}
-          </div>
+            )}
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={addBomLine} className="px-4 py-2 border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-md text-sm hover:bg-emerald-100">
-                Add Material Line
-              </button>
-            </div>
-            <div className="flex items-center sm:justify-end">
-              <button type="button" disabled={saving} onClick={handleCreateBom} className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-md text-sm font-medium hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50">
-                Save BOM Recipe
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <div className={`grid grid-cols-1 gap-6 ${activeStep === 'step4' || activeStep === 'step5' ? '' : 'hidden'}`}>
-          <section className={`rounded-3xl border border-orange-100 bg-white p-5 shadow-sm ${activeStep === 'step4' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Step 4: Select and Review BOM</h2>
-            <p className="text-xs text-gray-500 mb-4">Choose the recipe you want to calculate and run for production.</p>
-            <label className="block text-xs font-medium text-gray-600 mb-1">BOM Recipe</label>
-            <select value={selectedBomId} onChange={(e) => { setSelectedBomId(Number(e.target.value)); setCalculation(null); }} className={inputClass}>
-              <option value={0}>Select BOM</option>
-              {boms.map((bom) => (
-                <option key={bom.id} value={bom.id}>
-                  #{bom.id} | {bom.product?.code || '-'} - {bom.product?.name || '-'} | {bom.version}
-                </option>
-              ))}
-            </select>
-
-            <div className="mt-4 overflow-x-auto border border-gray-200 rounded-md">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ingredient</th>
-                    <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-100">
-                  {!selectedBom ? (
-                    <tr><td colSpan={2} className="px-3 py-4 text-center text-sm text-gray-500">No BOM selected.</td></tr>
-                  ) : selectedBomItems.length === 0 ? (
-                    <tr><td colSpan={2} className="px-3 py-4 text-center text-sm text-gray-500">No ingredients found for this BOM.</td></tr>
-                  ) : (
-                    selectedBomItems.map((item) => {
-                      const material = item.material || rawMaterials.find((mat) => mat.id === Number(item.material_id));
-                      const inv = material?.inventoryItem || material?.inventory_item;
-
-                      return (
-                        <tr key={item.id}>
-                          <td className="px-3 py-2 text-sm text-gray-800">{inv?.code || `MAT-${item.material_id}`} - {inv?.name || 'Unknown Material'}</td>
-                          <td className="px-3 py-2 text-sm text-right text-gray-700">{Number(item.quantity || 0).toFixed(4)} {item.unit || inv?.unit || ''}</td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className={`rounded-3xl border border-orange-100 bg-white p-5 shadow-sm ${activeStep === 'step5' ? '' : 'hidden'}`}>
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Step 5: Batch Production Calculator</h2>
-            <p className="text-xs text-gray-500 mb-4">Calculate required materials first, then start production only when shortages are zero.</p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Target Production Quantity</label>
-                <input type="number" min="0" step="0.001" value={productionQty} onChange={(e) => setProductionQty(e.target.value)} className={inputClass} />
-              </div>
-              <button type="button" onClick={handleCalculateRequirements} className="h-[42px] px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md text-sm font-medium hover:from-blue-700 hover:to-indigo-700">
-                Calculate
-              </button>
-            </div>
-
-            {calculation && (
-              <div className="mt-4 space-y-3">
-                <div className="text-sm text-gray-700">
-                  Multiplier: <span className="font-semibold">{Number(calculation.multiplier || 0).toFixed(4)}</span> | Batch Size: <span className="font-semibold">{Number(calculation.batch_size || 0).toFixed(3)}</span>
-                </div>
-                <div className={`rounded-md border px-3 py-2 text-xs ${hasShortage ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-                  {hasShortage
-                    ? 'Shortages detected. Start Production is disabled until shortages are resolved.'
-                    : 'No shortages detected. You can proceed to start production.'}
-                </div>
-                <div className="overflow-x-auto border border-gray-200 rounded-md">
-                  <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Material</th>
-                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Required</th>
-                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Available</th>
-                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Shortage</th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-100">
-                      {calculation.requirements.map((row) => (
-                        <tr key={row.material_id}>
-                          <td className="px-3 py-2 text-sm text-gray-800">{row.material_code} - {row.material_name}</td>
-                          <td className="px-3 py-2 text-sm text-right text-gray-700">{Number(row.required_quantity).toFixed(4)} {row.unit}</td>
-                          <td className="px-3 py-2 text-sm text-right text-gray-700">{Number(row.available_stock).toFixed(2)} {row.unit}</td>
-                          <td className={`px-3 py-2 text-sm text-right font-semibold ${Number(row.shortage) > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                            {Number(row.shortage).toFixed(4)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={startingProduction || hasShortage}
-                  onClick={handleStartProduction}
-                  className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-md text-sm font-medium hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50"
-                >
-                  {startingProduction ? 'Starting...' : hasShortage ? 'Resolve Shortages to Start' : 'Start Production (Deduct Materials)'}
+            {!widgetControlsLocked && (
+              <div className="flex justify-end border-t border-stone-200 px-5 py-2">
+                <button type="button" onClick={() => stageWidgetVisibilityChange('production-bom-step-panels', false)} className="text-xs text-stone-400 hover:text-stone-700">
+                  Hide this panel
                 </button>
               </div>
             )}
           </section>
-        </div>
-        {!widgetControlsLocked && <div><button type="button" onClick={() => stageWidgetVisibilityChange('production-bom-step-panels', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </>}
+        )}
       </main>
 
       {isWidgetVisible('production-bom-delete-modal') && confirmDeleteOpen && productPendingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeDeleteProductConfirm} />
-          <div className="relative w-full max-w-md rounded-2xl border border-orange-100 bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Remove Base Product</h3>
-              <button
-                type="button"
-                onClick={closeDeleteProductConfirm}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                ✕
-              </button>
+        <div className={ui.overlay} role="alertdialog" aria-modal="true" aria-labelledby="bom-delete-title">
+          <div className={`${ui.modal} max-w-md`}>
+            <div className="px-5 py-5">
+              <h3 id="bom-delete-title" className="text-base font-semibold">
+                Remove {productPendingDelete.name}?
+              </h3>
+              <p className="mt-2 text-sm text-stone-600">
+                The base product {productPendingDelete.code} will be deleted. This can&apos;t be undone.
+              </p>
             </div>
-            <p className="text-sm text-gray-700 mb-6">
-              Are you sure you want to remove <span className="font-semibold">{productPendingDelete.code} - {productPendingDelete.name}</span>?
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeDeleteProductConfirm}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
+            <div className={ui.modalFoot}>
+              <button type="button" onClick={closeDeleteProductConfirm} className={ui.secondary}>
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleDeleteProduct}
                 disabled={deletingProductId === productPendingDelete.id}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50"
               >
-                {deletingProductId === productPendingDelete.id ? 'Removing...' : 'Confirm Remove'}
+                {deletingProductId === productPendingDelete.id ? 'Removing…' : 'Remove product'}
               </button>
             </div>
           </div>
         </div>
       )}
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{productionBomWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
 
+      {viewingProduct && (
+        <ProductDetailsModal
+          product={viewingProduct}
+          recipes={boms}
+          materials={rawMaterials}
+          onClose={() => setViewingProduct(null)}
+          onNewRecipe={() => {
+            setBomProductId(viewingProduct.id);
+            setActiveStep('step3');
+            setViewingProduct(null);
+          }}
+          onCalculate={(recipeId) => {
+            setSelectedBomId(recipeId);
+            setCalculation(null);
+            setActiveStep('step5');
+            setViewingProduct(null);
+          }}
+          onRemove={() => {
+            const p = viewingProduct;
+            setViewingProduct(null);
+            openDeleteProductConfirm(p);
+          }}
+          onDeleteRecipe={(id) => {
+            const r = boms.find((b) => b.id === id);
+            if (r) setRecipeToDelete(r);
+          }}
+        />
+      )}
+
+      {recipeToDelete && (
+        <div className={`${ui.overlay} z-[70]`} role="alertdialog" aria-modal="true" aria-labelledby="recipe-delete-title">
+          <div className={`${ui.modal} max-w-md`}>
+            <div className="px-5 py-5">
+              <h3 id="recipe-delete-title" className="text-base font-semibold">
+                Delete {recipeToDelete.product?.name || 'this product'} version {recipeToDelete.version}?
+              </h3>
+              {Number(recipeToDelete.production_orders_count || 0) > 0 ? (
+                <p className="mt-2 text-sm text-stone-600">
+                  It will be removed from your recipes and can&apos;t be picked for new plans. It was used for {recipeToDelete.production_orders_count} production run
+                  {recipeToDelete.production_orders_count === 1 ? '' : 's'}, so those records keep showing the ingredients they were made with.
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-stone-600">
+                  The recipe and its {recipeToDelete.items?.length || 0} ingredient{(recipeToDelete.items?.length || 0) === 1 ? '' : 's'} will be deleted. This can&apos;t be undone.
+                </p>
+              )}
+              {Number(recipeToDelete.plans_count || 0) > 0 && Number(recipeToDelete.production_orders_count || 0) === 0 && (
+                <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  {recipeToDelete.plans_count} plan{recipeToDelete.plans_count === 1 ? ' names' : 's name'} this recipe. {recipeToDelete.plans_count === 1 ? 'It' : 'They'} will use the newest recipe for the product instead.
+                </p>
+              )}
+            </div>
+            <div className={ui.modalFoot}>
+              <button type="button" onClick={() => setRecipeToDelete(null)} disabled={deletingRecipeId !== null} className={ui.secondary}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteRecipe(recipeToDelete)}
+                disabled={deletingRecipeId !== null}
+                className="inline-flex items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-50"
+              >
+                {deletingRecipeId === recipeToDelete.id ? 'Deleting…' : 'Delete recipe'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ResultModal
+        success={message}
+        error={errorMessage}
+        onClose={() => {
+          setMessage('');
+          setErrorMessage('');
+        }}
+      />
+
+      {showSuperAdminConfirmModal && (
+        <SuperAdminModal
+          mode={superAdminModalMode}
+          email={superAdminEmail}
+          password={superAdminPassword}
+          onEmail={setSuperAdminEmail}
+          onPassword={setSuperAdminPassword}
+          loading={superAdminConfirmLoading}
+          hiddenItems={productionBomWidgetItems.filter((item) => widgetVisibility[item.id] === false)}
+          showList={restoreWidgetListVisible}
+          restoringKey={restoreWidgetLoadingKey}
+          onRestoreOne={restoreHiddenWidgetOneByOne}
+          onShowList={showRestoreWidgetList}
+          onCancel={rollbackPendingWidgetChanges}
+          onConfirm={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
+        />
+      )}
     </div>
   );
 }

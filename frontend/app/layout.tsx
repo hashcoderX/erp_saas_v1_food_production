@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "BMS - Business Management System",
   description: "Modern Business Management System with HRM",
   manifest: "/manifest.webmanifest",
-  applicationName: "Pabasara ERP",
+  applicationName: "Ceylone ERP",
   icons: {
     shortcut: [{ url: "/favicon.ico" }],
     icon: [
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Pabasara ERP",
+    title: "Ceylone ERP",
   },
   formatDetection: {
     telephone: false,

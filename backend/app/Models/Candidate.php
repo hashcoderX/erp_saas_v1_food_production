@@ -106,7 +106,7 @@ class Candidate extends Model
         if (!$this->photo_path) {
             return null;
         }
-        // Use a public route to serve the photo to avoid symlink issues
-        return route('candidate.photo', ['candidate' => $this->id]);
+        // A short-lived signed link: the photo is private (W-11).
+        return \App\Support\PrivateFile::url($this->photo_path);
     }
 }

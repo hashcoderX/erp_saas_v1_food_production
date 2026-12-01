@@ -486,72 +486,48 @@ export default function DistributionDiscountReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-green-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Discount Report Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Distribution <span className="bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">Discount Report</span>
-          </h1>
-          <p className="text-gray-600">Preview sold items and quantity totals grouped by discount percentage.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Distribution <span>Discount Report</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Preview sold items and quantity totals grouped by discount percentage.</p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Item code, item name, discount"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Discount %</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Discount %</label>
               <select
                 value={discountFilter}
                 onChange={(e) => setDiscountFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 {discountOptions.map((discountValue) => (
@@ -563,11 +539,11 @@ export default function DistributionDiscountReportPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Delivery</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Delivery</label>
               <select
                 value={deliveryFilter}
                 onChange={(e) => setDeliveryFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 {deliveryOptions.map((deliveryOption) => (
@@ -577,22 +553,22 @@ export default function DistributionDiscountReportPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
@@ -601,7 +577,7 @@ export default function DistributionDiscountReportPage() {
                 type="button"
                 onClick={() => fetchRows()}
                 disabled={loading}
-                className="px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-green-700 hover:to-teal-700 disabled:opacity-60"
+                className="px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -612,34 +588,34 @@ export default function DistributionDiscountReportPage() {
             <button
               type="button"
               onClick={downloadPdf}
-              className="px-4 py-2 rounded-md text-sm font-medium border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100"
+              className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
             >
               Download PDF
             </button>
             <button
               type="button"
               onClick={exportCsv}
-              className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+              className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
             >
               Download CSV (Excel)
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-green-50 to-teal-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Rows: <strong>{summary.totalRows}</strong></span>
             <span>Unique Items: <strong>{summary.uniqueItems}</strong></span>
             <span>Total Sold Qty: <strong>{formatQty(summary.totalSoldQty)}</strong></span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th rowSpan={2} className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Item Name</th>
-                  <th rowSpan={2} className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Item Code</th>
-                  <th colSpan={Math.max(discountRangeKeys.length, 1)} className="px-4 py-3 text-center text-xs font-semibold text-gray-700 uppercase">
+                  <th rowSpan={2} className="px-4 py-3 text-left text-xs font-medium text-stone-600">Item Name</th>
+                  <th rowSpan={2} className="px-4 py-3 text-left text-xs font-medium text-stone-600">Item Code</th>
+                  <th colSpan={Math.max(discountRangeKeys.length, 1)} className="px-4 py-3 text-center text-xs font-semibold text-stone-700">
                     <div className="flex items-center justify-center gap-2">
                       <span>Discount Range</span>
                       <div className="inline-flex rounded-full border border-teal-200 bg-white p-0.5 text-[11px] normal-case tracking-normal">
@@ -660,16 +636,16 @@ export default function DistributionDiscountReportPage() {
                       </div>
                     </div>
                   </th>
-                  <th rowSpan={2} className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">
+                  <th rowSpan={2} className="px-4 py-3 text-right text-xs font-medium text-stone-600">
                     {discountViewMode === 'amount' ? 'Total Discount Amount' : 'Total Sold Qty'}
                   </th>
                 </tr>
                 <tr>
                   {discountRangeKeys.length === 0 ? (
-                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-600 uppercase">-</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-600">-</th>
                   ) : (
                     discountRangeKeys.map((rangeKey, idx) => (
-                      <th key={rangeKey} className="px-4 py-2 text-right text-xs font-medium text-gray-600 uppercase">
+                      <th key={rangeKey} className="px-4 py-2 text-right text-xs font-medium text-stone-600">
                         <div>{formatPercent(Number(rangeKey))}</div>
                         <div className="text-[10px] normal-case tracking-normal text-teal-700">{visibleRangeHeaders[idx]}</div>
                       </th>
@@ -678,24 +654,24 @@ export default function DistributionDiscountReportPage() {
                 </tr>
               </thead>
 
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {matrixRows.length === 0 ? (
                   <tr>
-                    <td colSpan={Math.max(discountRangeKeys.length, 1) + 3} className="px-4 py-10 text-center text-sm text-gray-500">No discount-based item sales found.</td>
+                    <td colSpan={Math.max(discountRangeKeys.length, 1) + 3} className="px-4 py-10 text-center text-sm text-stone-500">No discount-based item sales found.</td>
                   </tr>
                 ) : (
                   matrixRows.map((row, idx) => (
-                    <tr key={`${row.itemCode}-${row.itemName}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">{row.itemName}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.itemCode}</td>
+                    <tr key={`${row.itemCode}-${row.itemName}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-medium">{row.itemName}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.itemCode}</td>
                       {discountRangeKeys.map((rangeKey) => (
-                        <td key={`${row.itemCode}-${row.itemName}-${rangeKey}`} className="px-4 py-3 text-sm text-right text-gray-700">
+                        <td key={`${row.itemCode}-${row.itemName}-${rangeKey}`} className="px-4 py-3 text-sm text-right text-stone-700">
                           {discountViewMode === 'amount'
                             ? formatMoney(row.amountByRange[rangeKey] || 0)
                             : formatQty(row.qtyByRange[rangeKey] || 0)}
                         </td>
                       ))}
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">
                         {discountViewMode === 'amount' ? formatMoney(row.totalDiscountAmount) : formatQty(row.totalSoldQty)}
                       </td>
                     </tr>
@@ -706,7 +682,7 @@ export default function DistributionDiscountReportPage() {
               {matrixRows.length > 0 && (
                 <tfoot className="bg-teal-50/70 border-t border-teal-100">
                   <tr>
-                    <td colSpan={2} className="px-4 py-3 text-sm font-semibold text-teal-700 uppercase">Total</td>
+                    <td colSpan={2} className="px-4 py-3 text-sm font-semibold text-teal-700">Total</td>
                     {discountRangeKeys.map((rangeKey) => (
                       <td key={`total-${rangeKey}`} className="px-4 py-3 text-sm text-right font-semibold text-teal-700">
                         {discountViewMode === 'amount'

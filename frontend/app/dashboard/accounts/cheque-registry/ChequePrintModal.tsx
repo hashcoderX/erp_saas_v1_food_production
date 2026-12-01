@@ -187,9 +187,9 @@ const emptyFormatForm = (): FormatForm => ({
 });
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100';
+  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100';
 const smallInputClass =
-  'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none';
+  'w-full rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-900 focus:border-emerald-500 focus:outline-none';
 
 export default function ChequePrintModal({ open, api, prefill, onClose }: Props) {
   const [tab, setTab] = useState<'print' | 'formats'>('print');
@@ -562,27 +562,27 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   };
 
   return (
-    <div className="fixed inset-0 z-[90] overflow-y-auto bg-slate-900/50 p-3 backdrop-blur-sm sm:p-6">
-      <div className="mx-auto w-full max-w-6xl rounded-2xl bg-white shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+    <div className="fixed inset-0 z-[90] overflow-y-auto bg-stone-900/50 p-3 sm:p-6">
+      <div className="mx-auto w-full max-w-6xl rounded-lg bg-white shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Print Cheque</h2>
-            <p className="text-xs text-slate-500">Type the amount as a number, it is written in words automatically and printed in the right places.</p>
+            <h2 className="text-lg font-bold text-stone-900">Print Cheque</h2>
+            <p className="text-xs text-stone-500">Type the amount as a number, it is written in words automatically and printed in the right places.</p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+            <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-1">
               {(['print', 'formats'] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => { setTab(value); setMessage(null); }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${tab === value ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-white'}`}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${tab === value ? 'bg-emerald-600 text-white shadow' : 'text-stone-600 hover:bg-white'}`}
                 >
                   {value === 'print' ? 'Print' : 'Cheque Formats'}
                 </button>
               ))}
             </div>
-            <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={onClose} className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-50">
               Close
             </button>
           </div>
@@ -599,7 +599,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             {/* ---- form ---- */}
             <div className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Cheque format</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">Cheque format</label>
                 <div className="flex gap-2">
                   <select
                     value={selectedFormatId}
@@ -614,24 +614,24 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                       </option>
                     ))}
                   </select>
-                  <button type="button" onClick={() => { setTab('formats'); setMessage(null); }} className="shrink-0 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={() => { setTab('formats'); setMessage(null); }} className="shrink-0 rounded-lg border border-stone-300 px-3 text-xs font-semibold text-stone-700 hover:bg-stone-50">
                     Upload
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Pay (payee name)</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">Pay (payee name)</label>
                 <input value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="Supplier or person name" className={inputClass} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Cheque date</label>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">Cheque date</label>
                   <input type="date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} className={inputClass} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Amount (Rs.)</label>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">Amount (Rs.)</label>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -647,13 +647,13 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-700">Amount in words</label>
+                  <label className="block text-xs font-semibold text-stone-700">Amount in words</label>
                   {wordsOverride !== null ? (
                     <button type="button" onClick={() => setWordsOverride(null)} className="text-[11px] font-semibold text-emerald-700 hover:underline">
                       Reset to automatic
                     </button>
                   ) : (
-                    <span className="text-[11px] text-slate-400">Automatic, you can edit</span>
+                    <span className="text-[11px] text-stone-400">Automatic, you can edit</span>
                   )}
                 </div>
                 <textarea
@@ -663,24 +663,24 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                   placeholder="Type an amount above"
                   className={`${inputClass} resize-none`}
                 />
-                {figures ? <p className="mt-1 text-xs text-slate-500">Figures: <span className="font-semibold text-slate-800">{figures}</span></p> : null}
+                {figures ? <p className="mt-1 text-xs text-stone-500">Figures: <span className="font-semibold text-stone-800">{figures}</span></p> : null}
               </div>
 
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+              <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
+                <label className="flex items-center gap-2 text-sm text-stone-700">
                   <input type="checkbox" checked={layout.fields.ac_payee.enabled} onChange={(e) => updateField('ac_payee', { enabled: e.target.checked })} className="h-4 w-4 accent-emerald-600" />
                   Print &quot;A/C Payee Only&quot; crossing
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <label className="flex items-center gap-2 text-sm text-stone-700">
                   <input type="checkbox" checked={printBackground} onChange={(e) => setPrintBackground(e.target.checked)} disabled={!selectedFormat?.sample_image} className="h-4 w-4 accent-emerald-600" />
                   Test print on plain paper (include sample image)
                 </label>
-                <div className="flex items-center gap-2 text-sm text-slate-700">
+                <div className="flex items-center gap-2 text-sm text-stone-700">
                   <span>Date style</span>
                   <select
                     value={layout.date_format}
                     onChange={(e) => { setLayout((prev) => ({ ...prev, date_format: e.target.value as DateFormat })); setLayoutDirty(true); }}
-                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                    className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-900"
                   >
                     <option value="DDMMYYYY">D D M M Y Y Y Y (boxes)</option>
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
@@ -692,11 +692,11 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
               <button
                 type="button"
                 onClick={printCheque}
-                className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-200 transition hover:from-emerald-700 hover:to-teal-700"
+                className="w-full rounded-xl bg-stone-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-stone-700"
               >
                 Print Cheque
               </button>
-              <p className="text-[11px] leading-4 text-slate-500">
+              <p className="text-[11px] leading-4 text-stone-500">
                 In the print dialog choose your cheque printer, scale 100% (Actual size) and turn off headers and footers.
               </p>
             </div>
@@ -704,7 +704,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             {/* ---- preview ---- */}
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold text-stone-500">
                   Preview · {widthMm} × {heightMm} mm
                 </p>
                 <div className="flex items-center gap-2">
@@ -721,7 +721,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                   <button
                     type="button"
                     onClick={() => setEditPositions((prev) => !prev)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${editPositions ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${editPositions ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-stone-300 text-stone-700 hover:bg-stone-50'}`}
                   >
                     {editPositions ? 'Done adjusting' : 'Adjust positions'}
                   </button>
@@ -730,7 +730,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
               <div ref={previewRef} className="w-full">
                 <div
-                  className="relative overflow-hidden rounded-lg border border-slate-300 bg-white shadow-inner"
+                  className="relative overflow-hidden rounded-lg border border-stone-300 bg-white shadow-inner"
                   style={{
                     width: previewWidthPx,
                     height: heightMm * scale,
@@ -755,7 +755,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                         onPointerUp={onFieldPointerUp}
                         onPointerCancel={onFieldPointerUp}
                         title={editPositions ? `Drag to move ${FIELD_LABELS[key]}` : undefined}
-                        className={`select-none text-black ${editPositions ? 'cursor-move rounded-sm bg-amber-200/40 outline outline-1 outline-dashed outline-amber-500' : ''} ${isPlaceholder ? 'italic text-slate-400' : ''}`}
+                        className={`select-none text-black ${editPositions ? 'cursor-move rounded-sm bg-amber-200/40 outline outline-1 outline-dashed outline-amber-500' : ''} ${isPlaceholder ? 'italic text-stone-400' : ''}`}
                         style={{
                           ...style,
                           fontWeight: key === 'amount_figures' || key === 'ac_payee' ? 700 : 600,
@@ -787,15 +787,15 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
               </div>
 
               {!selectedFormat?.sample_image ? (
-                <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-500">
                   Tip: upload a scanned sample of your bank&apos;s cheque under <b>Cheque Formats</b>, then use <b>Adjust positions</b> to drag each field onto its box.
                 </p>
               ) : null}
 
               {editPositions ? (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <div className="overflow-x-auto rounded-xl border border-stone-200">
                   <table className="min-w-full text-xs">
-                    <thead className="bg-slate-50 text-left text-[11px] uppercase text-slate-500">
+                    <thead className="bg-stone-50 text-left text-[11px] text-stone-500">
                       <tr>
                         <th className="px-3 py-2">Field</th>
                         <th className="px-2 py-2">Show</th>
@@ -805,14 +805,14 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                         <th className="px-2 py-2">Width / pitch (mm)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-stone-100">
                       {FIELD_ORDER.map((key) => {
                         const field = layout.fields[key];
                         const sizeKey: keyof FieldLayout | null =
                           key === 'date' ? 'digit_pitch' : key === 'amount_words' || key === 'payee' ? 'width' : null;
                         return (
                           <tr key={key}>
-                            <td className="px-3 py-1.5 font-medium text-slate-700">{FIELD_LABELS[key]}</td>
+                            <td className="px-3 py-1.5 font-medium text-stone-700">{FIELD_LABELS[key]}</td>
                             <td className="px-2 py-1.5">
                               <input type="checkbox" checked={field.enabled} onChange={(e) => updateField(key, { enabled: e.target.checked })} className="h-4 w-4 accent-emerald-600" />
                             </td>
@@ -836,13 +836,13 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                                   onChange={(e) => updateField(key, { [sizeKey]: Number(e.target.value) || 0 })}
                                   className={smallInputClass}
                                 />
-                              ) : <span className="text-slate-300">-</span>}
+                              ) : <span className="text-stone-300">-</span>}
                             </td>
                           </tr>
                         );
                       })}
-                      <tr className="bg-slate-50/60">
-                        <td className="px-3 py-1.5 font-medium text-slate-700">Printer offset</td>
+                      <tr className="bg-stone-50/60">
+                        <td className="px-3 py-1.5 font-medium text-stone-700">Printer offset</td>
                         <td />
                         <td className="px-2 py-1.5">
                           <input type="number" step="0.5" value={layout.offset_x} onChange={(e) => { setLayout((p) => ({ ...p, offset_x: Number(e.target.value) || 0 })); setLayoutDirty(true); }} className={smallInputClass} />
@@ -850,12 +850,12 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                         <td className="px-2 py-1.5">
                           <input type="number" step="0.5" value={layout.offset_y} onChange={(e) => { setLayout((p) => ({ ...p, offset_y: Number(e.target.value) || 0 })); setLayoutDirty(true); }} className={smallInputClass} />
                         </td>
-                        <td colSpan={2} className="px-2 py-1.5 text-[11px] text-slate-500">Shift everything if the printer prints slightly off.</td>
+                        <td colSpan={2} className="px-2 py-1.5 text-[11px] text-stone-500">Shift everything if the printer prints slightly off.</td>
                       </tr>
                     </tbody>
                   </table>
                   {!selectedFormat ? (
-                    <p className="border-t border-slate-100 px-3 py-2 text-[11px] text-amber-700">Create a cheque format to save these positions permanently.</p>
+                    <p className="border-t border-stone-100 px-3 py-2 text-[11px] text-amber-700">Create a cheque format to save these positions permanently.</p>
                   ) : null}
                 </div>
               ) : null}
@@ -865,37 +865,37 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           /* ---- formats tab ---- */
           <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-[1fr_380px]">
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">Saved cheque formats</h3>
+              <h3 className="text-sm font-semibold text-stone-900">Saved cheque formats</h3>
               {formatsLoading ? (
                 <div className="space-y-2">
-                  {[0, 1].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}
+                  {[0, 1].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-stone-100" />)}
                 </div>
               ) : formats.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-8 text-center text-sm text-stone-500">
                   No cheque formats yet. Upload a sample cheque on the right.
                 </div>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {formats.map((format) => (
-                    <li key={format.id} className={`overflow-hidden rounded-xl border bg-white shadow-sm ${format.id === formatForm.id ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200'}`}>
-                      <div className="aspect-[2/1] bg-slate-100">
+                    <li key={format.id} className={`overflow-hidden rounded-xl border bg-white shadow-sm ${format.id === formatForm.id ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-stone-200'}`}>
+                      <div className="aspect-[2/1] bg-stone-100">
                         {format.sample_image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={format.sample_image} alt={`${format.name} sample`} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="flex h-full items-center justify-center text-xs text-slate-400">No sample image</div>
+                          <div className="flex h-full items-center justify-center text-xs text-stone-400">No sample image</div>
                         )}
                       </div>
                       <div className="flex items-start justify-between gap-2 p-3">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">
+                          <p className="truncate text-sm font-semibold text-stone-900">
                             {format.name}
                             {format.is_default ? <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">DEFAULT</span> : null}
                           </p>
-                          <p className="truncate text-xs text-slate-500">{format.bank_name || 'Any bank'} · {format.width_mm} × {format.height_mm} mm</p>
+                          <p className="truncate text-xs text-stone-500">{format.bank_name || 'Any bank'} · {format.width_mm} × {format.height_mm} mm</p>
                         </div>
                         <div className="flex shrink-0 gap-1">
-                          <button type="button" onClick={() => editFormat(format)} className="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
+                          <button type="button" onClick={() => editFormat(format)} className="rounded-md border border-stone-200 px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50">Edit</button>
                           <button type="button" onClick={() => deleteFormat(format)} disabled={busy} className="rounded-md border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">Delete</button>
                         </div>
                       </div>
@@ -905,18 +905,18 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
               )}
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="text-sm font-semibold text-slate-900">{formatForm.id ? 'Edit cheque format' : 'Upload sample cheque format'}</h3>
+            <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <h3 className="text-sm font-semibold text-stone-900">{formatForm.id ? 'Edit cheque format' : 'Upload sample cheque format'}</h3>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-white p-3 text-center hover:border-emerald-400">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-stone-300 bg-white p-3 text-center hover:border-emerald-400">
                 {formatForm.imagePreview && !formatForm.removeImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={formatForm.imagePreview} alt="Sample cheque preview" className="max-h-40 w-full rounded object-contain" />
                 ) : (
                   <>
                     <span className="text-2xl">🧾</span>
-                    <span className="text-xs font-semibold text-slate-700">Click to upload a scanned cheque</span>
-                    <span className="text-[11px] text-slate-500">PNG, JPG or WEBP up to 4 MB. Crop to the cheque edges.</span>
+                    <span className="text-xs font-semibold text-stone-700">Click to upload a scanned cheque</span>
+                    <span className="text-[11px] text-stone-500">PNG, JPG or WEBP up to 4 MB. Crop to the cheque edges.</span>
                   </>
                 )}
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { onImageSelected(e.target.files?.[0] || null); e.target.value = ''; }} />
@@ -928,32 +928,32 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
               ) : null}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Format name</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">Format name</label>
                 <input value={formatForm.name} onChange={(e) => setFormatForm((p) => ({ ...p, name: e.target.value }))} placeholder="e.g. BOC current account" className={inputClass} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Bank (optional)</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-700">Bank (optional)</label>
                 <input value={formatForm.bankName} onChange={(e) => setFormatForm((p) => ({ ...p, bankName: e.target.value }))} placeholder="Bank name" className={inputClass} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Width (mm)</label>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">Width (mm)</label>
                   <input type="number" step="0.5" value={formatForm.widthMm} onChange={(e) => setFormatForm((p) => ({ ...p, widthMm: e.target.value }))} className={inputClass} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Height (mm)</label>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">Height (mm)</label>
                   <input type="number" step="0.5" value={formatForm.heightMm} onChange={(e) => setFormatForm((p) => ({ ...p, heightMm: e.target.value }))} className={inputClass} />
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500">Measure your real cheque with a ruler. Height is filled from the image proportions when you upload.</p>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <p className="text-[11px] text-stone-500">Measure your real cheque with a ruler. Height is filled from the image proportions when you upload.</p>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
                 <input type="checkbox" checked={formatForm.isDefault} onChange={(e) => setFormatForm((p) => ({ ...p, isDefault: e.target.checked }))} className="h-4 w-4 accent-emerald-600" />
                 Use as default format
               </label>
 
               <div className="flex gap-2 pt-1">
                 {formatForm.id ? (
-                  <button type="button" onClick={() => setFormatForm(emptyFormatForm())} className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={() => setFormatForm(emptyFormatForm())} className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">
                     Cancel
                   </button>
                 ) : null}

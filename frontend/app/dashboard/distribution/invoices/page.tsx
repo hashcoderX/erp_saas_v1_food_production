@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { askReason } from '@/lib/askReason';
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
@@ -371,6 +372,9 @@ export default function DistributionInvoicesPage() {
   const [showModal, setShowModal] = useState(false);
   const [createDocumentMode, setCreateDocumentMode] = useState<'invoice' | 'dispatch_order'>('invoice');
   const [customers, setCustomers] = useState<Customer[]>([]);
+  // The customer actually chosen on the form. Search results are replaced on every keystroke or refresh,
+  // so the selection is kept here to stop it dropping out of the route check.
+  const [pickedCustomer, setPickedCustomer] = useState<Customer | null>(null);
   const [serverAllocatedRouteIds, setServerAllocatedRouteIds] = useState<string[] | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
@@ -1875,14 +1879,19 @@ export default function DistributionInvoicesPage() {
       })
     );
   };
+  const customerPool = useMemo(
+    () => (pickedCustomer && !customers.some((c) => c.id === pickedCustomer.id) ? [...customers, pickedCustomer] : customers),
+    [customers, pickedCustomer]
+  );
+
   const scopedCustomers = useMemo(() => {
-    if (isAdmin) return customers;
+    if (isAdmin) return customerPool;
     const routeIds = serverAllocatedRouteIds ?? assignedRouteIds;
     if (routeIds.length === 0) return [];
 
     const routeIdSet = new Set(routeIds);
-    return customers.filter((customer) => routeIdSet.has(String(customer.route_id || '')));
-  }, [customers, assignedRouteIds, isAdmin, serverAllocatedRouteIds]);
+    return customerPool.filter((customer) => routeIdSet.has(String(customer.route_id || '')));
+  }, [customerPool, assignedRouteIds, isAdmin, serverAllocatedRouteIds]);
 
   const isSalesRefWithoutAllocatedRoute = isSalesRefUser && assignedRouteIds.length === 0;
 
@@ -2239,6 +2248,7 @@ export default function DistributionInvoicesPage() {
     setInvoiceSourceDo(null);
     setInvoiceNumber(generateInvoiceNumber());
     setCustomerId('');
+    setPickedCustomer(null);
     setInvoiceDate(new Date().toISOString().split('T')[0]);
     setDueDate('');
     setDiscountType('amount');
@@ -2301,7 +2311,7 @@ export default function DistributionInvoicesPage() {
         load_id?: number | string | null;
         discount?: number | string | null;
         notes?: string | null;
-        customer?: { shop_name?: string | null; customer_code?: string | null } | null;
+        customer?: { shop_name?: string | null; customer_code?: string | null; route_id?: number | null } | null;
         items?: Array<{
           inventory_item_id?: number | string | null;
           item_code?: string | null;
@@ -2323,6 +2333,11 @@ export default function DistributionInvoicesPage() {
       if (isAdmin && loadId) setSelectedLoadFilter(String(loadId));
 
       setCustomerId(String(Number(detail.customer_id || 0) || ''));
+      setPickedCustomer(
+        detail.customer
+          ? { id: Number(detail.customer_id || 0), shop_name: detail.customer.shop_name || '', customer_code: detail.customer.customer_code || '', route_id: detail.customer.route_id ?? null }
+          : null
+      );
       setCustomerPickerSearch(`${detail.customer?.shop_name || ''}${detail.customer?.customer_code ? ` (${detail.customer.customer_code})` : ''}`);
       setLines(detail.items.map((item, index) => {
         const quantity = Number(item.quantity || 0);
@@ -2442,6 +2457,11 @@ export default function DistributionInvoicesPage() {
 
     setInvoiceNumber(invoice.invoice_number);
     setCustomerId(String(invoice.customer_id));
+    setPickedCustomer(
+      invoice.customer
+        ? { id: Number(invoice.customer_id), shop_name: invoice.customer.shop_name || '', customer_code: invoice.customer.customer_code || '', route_id: invoice.customer.route_id ?? null }
+        : null
+    );
     setSelectedLoadItemId('');
     const editShopName = String(invoice.customer?.shop_name || '').trim();
     const editShopCode = String(invoice.customer?.customer_code || '').trim();
@@ -2579,11 +2599,18 @@ export default function DistributionInvoicesPage() {
   const confirmDeleteInvoice = async () => {
     if (!deleteConfirmInvoice) return;
 
+    const reason = await askReason({
+      title: `Delete invoice ${deleteConfirmInvoice.invoice_number || ''}?`.replace(' ?', '?'),
+      message: 'Its stock is returned. Only an administrator can delete invoices.',
+    });
+    if (!reason) return;
+
     try {
       const restoreLoadId = Number(activeLoadId || 0);
       await axios.delete(`/api/distribution/invoices/${deleteConfirmInvoice.id}`, {
         headers: { Authorization: `Bearer ${token}` },
         params: restoreLoadId > 0 ? { restore_load_id: restoreLoadId } : undefined,
+        data: { reason },
       });
 
       setDeleteConfirmInvoice(null);
@@ -2601,6 +2628,7 @@ export default function DistributionInvoicesPage() {
     if (assignedRouteIds.length > 0 && scopedCustomers.length === 1) {
       setCustomerId(String(scopedCustomers[0].id));
       const onlyCustomer = scopedCustomers[0];
+      setPickedCustomer(onlyCustomer);
       setCustomerPickerSearch(`${onlyCustomer.shop_name} (${onlyCustomer.customer_code})`);
     }
     setShowModal(true);
@@ -4169,6 +4197,7 @@ export default function DistributionInvoicesPage() {
                                 const picked = customerSuggestions[pickedIndex];
                                 if (picked) {
                                   setCustomerId(String(picked.id));
+                                  setPickedCustomer(picked);
                                   setCustomerPickerSearch(`${picked.shop_name} (${picked.customer_code})`);
                                   setShowCustomerPicker(false);
                                   setHighlightedCustomerIndex(-1);
@@ -4198,6 +4227,7 @@ export default function DistributionInvoicesPage() {
                                   onMouseDown={(e) => {
                                     e.preventDefault();
                                     setCustomerId(String(customer.id));
+                                    setPickedCustomer(customer);
                                     setCustomerPickerSearch(`${customer.shop_name} (${customer.customer_code})`);
                                     setShowCustomerPicker(false);
                                     setHighlightedCustomerIndex(-1);

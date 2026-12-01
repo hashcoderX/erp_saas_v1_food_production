@@ -17,7 +17,8 @@ class SystemMaintenanceController extends Controller
             return false;
         }
 
-        if (!$user->employee_id) {
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -82,7 +83,7 @@ class SystemMaintenanceController extends Controller
         } catch (Throwable $exception) {
             return response()->json([
                 'message' => 'System maintenance failed.',
-                'error' => $exception->getMessage(),
+                'error' => \App\Support\SafeError::message($exception),
             ], 500);
         }
     }

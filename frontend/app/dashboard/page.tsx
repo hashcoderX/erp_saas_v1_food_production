@@ -3,8 +3,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { createApiClient } from '@/lib/apiClient';
-import { clearOfflineSession, readOfflineSession } from '@/lib/offlineSession';
+import { clearOfflineSession } from '@/lib/offlineSession';
 import { syncDistributionOfflineQueues } from '@/lib/distributionSync';
+import CompanySetupModal from './_components/CompanySetupModal';
 
 type DashboardModule = {
   id: string;
@@ -72,18 +73,6 @@ type UiAlertModalState = {
   title: string;
   message: string;
 };
-
-const backgroundParticles = [
-  { left: '6%', top: '14%', size: 10, delay: '0s', duration: '10s' },
-  { left: '18%', top: '72%', size: 8, delay: '1.5s', duration: '11s' },
-  { left: '31%', top: '24%', size: 7, delay: '0.8s', duration: '9s' },
-  { left: '42%', top: '82%', size: 9, delay: '2.2s', duration: '12s' },
-  { left: '55%', top: '18%', size: 6, delay: '1.1s', duration: '9.5s' },
-  { left: '66%', top: '68%', size: 10, delay: '0.2s', duration: '13s' },
-  { left: '74%', top: '30%', size: 8, delay: '2.8s', duration: '10.5s' },
-  { left: '83%', top: '78%', size: 7, delay: '1.9s', duration: '11.5s' },
-  { left: '90%', top: '20%', size: 9, delay: '0.6s', duration: '12.5s' },
-];
 
 const DASHBOARD_RECENT_ROUTES_KEY = 'dashboard_recent_routes_v1';
 const DASHBOARD_RECENT_ROUTES_MAX = 8;
@@ -207,21 +196,23 @@ export default function Dashboard() {
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
     if (!storedToken) {
-      const offlineSession = readOfflineSession();
-      if (offlineSession?.token) {
-        localStorage.setItem('token', offlineSession.token);
-        setToken(offlineSession.token);
-        if (offlineSession.user?.name) setLoggedUserName(String(offlineSession.user.name));
-        if (offlineSession.user?.id) setLoggedUserId(String(offlineSession.user.id));
-      } else {
-        router.push('/');
-      }
+      // No silent sign-in from the offline snapshot (W-02): offline sign-in needs the password on the sign-in page.
+      router.push('/');
     } else {
       setToken(storedToken);
     }
   }, [router]);
 
-  const handleLogout = () => {
+  // Ends the session on the server too, so a copied token stops working (W-20).
+  const handleLogout = async (everywhere = false) => {
+    const current = token || localStorage.getItem('token') || '';
+    if (current) {
+      try {
+        await createApiClient(current).post(everywhere ? '/logout-all' : '/logout');
+      } catch {
+        // Offline or already expired: the local sign-in is cleared below either way.
+      }
+    }
     localStorage.removeItem('token');
     clearOfflineSession();
     router.push('/');
@@ -560,7 +551,7 @@ export default function Dashboard() {
     {
       id: 'hrm',
       name: 'HRM (Human Resource Management)',
-      icon: '👥',
+      icon: '/icons/modules/hrm.png',
       color: 'from-red-500 to-pink-500',
       bgColor: 'from-red-50 to-pink-50',
       path: '/dashboard/hrm',
@@ -569,7 +560,7 @@ export default function Dashboard() {
     {
       id: 'reports',
       name: 'Reports',
-      icon: '📈',
+      icon: '/icons/modules/reports.png',
       color: 'from-rose-500 to-red-500',
       bgColor: 'from-rose-50 to-red-50',
       path: '/dashboard/reports',
@@ -578,7 +569,7 @@ export default function Dashboard() {
     {
       id: 'production',
       name: 'Production',
-      icon: '🏭',
+      icon: '/icons/modules/production.png',
       color: 'from-emerald-500 to-teal-500',
       bgColor: 'from-emerald-50 to-teal-50',
       path: '/dashboard/production',
@@ -587,7 +578,7 @@ export default function Dashboard() {
     {
       id: 'purchasing',
       name: 'Purchasing / Procurement',
-      icon: '🛒',
+      icon: '/icons/modules/purchasing.png',
       color: 'from-cyan-500 to-blue-500',
       bgColor: 'from-cyan-50 to-blue-50',
       path: '/dashboard/purchasing',
@@ -596,7 +587,7 @@ export default function Dashboard() {
     {
       id: 'outlets',
       name: 'Outlets',
-      icon: '🏪',
+      icon: '/icons/modules/outlets.png',
       color: 'from-violet-500 to-purple-500',
       bgColor: 'from-violet-50 to-purple-50',
       path: '/dashboard/outlets',
@@ -605,7 +596,7 @@ export default function Dashboard() {
     {
       id: 'stock',
       name: 'Manage Stock',
-      icon: '📦',
+      icon: '/icons/modules/manage-stock.png',
       color: 'from-orange-500 to-red-500',
       bgColor: 'from-orange-50 to-red-50',
       path: '/dashboard/stock',
@@ -614,7 +605,7 @@ export default function Dashboard() {
     {
       id: 'vehicle-loading',
       name: 'Vehicle Loading',
-      icon: '🚛',
+      icon: '/icons/modules/vehicle-loading.png',
       color: 'from-blue-500 to-indigo-500',
       bgColor: 'from-blue-50 to-indigo-50',
       path: '/dashboard/vehicle-loading',
@@ -623,7 +614,7 @@ export default function Dashboard() {
     {
       id: 'distribution',
       name: 'Distribution',
-      icon: '🚚',
+      icon: '/icons/modules/distribution.png',
       color: 'from-green-500 to-teal-500',
       bgColor: 'from-green-50 to-teal-50',
       path: '/dashboard/distribution',
@@ -632,11 +623,20 @@ export default function Dashboard() {
     {
       id: 'accounts',
       name: 'Accounts',
-      icon: '💼',
+      icon: '/icons/modules/accounts.png',
       color: 'from-emerald-500 to-cyan-500',
       bgColor: 'from-emerald-50 to-cyan-50',
       path: '/dashboard/accounts',
       accessKeywords: ['account', 'accounts', 'ledger', 'cash', 'petty', 'finance'],
+    },
+    {
+      id: 'assets',
+      name: 'Assets & Liabilities',
+      icon: '/icons/modules/assets-liabilities.png',
+      color: 'from-stone-500 to-stone-700',
+      bgColor: 'from-stone-50 to-stone-100',
+      path: '/dashboard/assets/overview',
+      accessKeywords: ['asset', 'assets', 'liability', 'liabilities', 'account', 'accounts', 'finance'],
     },
   ];
 
@@ -644,7 +644,7 @@ export default function Dashboard() {
     {
       id: 'company-settings',
       name: 'Company Settings',
-      icon: '🏢',
+      icon: '/icons/settings/company-settings.png',
       color: 'from-blue-500 to-cyan-500',
       bgColor: 'from-blue-50 to-cyan-50',
       path: '/dashboard/company-settings',
@@ -655,7 +655,7 @@ export default function Dashboard() {
     {
       id: 'user-management',
       name: 'User Management',
-      icon: '👥',
+      icon: '/icons/settings/user-management.png',
       color: 'from-green-500 to-emerald-500',
       bgColor: 'from-green-50 to-emerald-50',
       path: '/dashboard/hrm/roles',
@@ -666,7 +666,7 @@ export default function Dashboard() {
     {
       id: 'system-settings',
       name: 'System Settings',
-      icon: '⚙️',
+      icon: '/icons/settings/system-settings.png',
       color: 'from-purple-500 to-indigo-500',
       bgColor: 'from-purple-50 to-indigo-50',
       path: '/dashboard/system-settings',
@@ -677,7 +677,7 @@ export default function Dashboard() {
     {
       id: 'security-settings',
       name: 'Security Settings',
-      icon: '🔒',
+      icon: '/icons/settings/security-settings.png',
       color: 'from-red-500 to-pink-500',
       bgColor: 'from-red-50 to-pink-50',
       path: '/dashboard/security-settings',
@@ -688,7 +688,7 @@ export default function Dashboard() {
     {
       id: 'backup-restore',
       name: 'Backup & Restore',
-      icon: '💾',
+      icon: '/icons/settings/backup-restore.png',
       color: 'from-teal-500 to-green-500',
       bgColor: 'from-teal-50 to-green-50',
       path: '/dashboard/backup-restore',
@@ -1142,530 +1142,430 @@ export default function Dashboard() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-purple-50 px-3 sm:px-4 lg:px-6 py-8">
-        <div className="mx-auto w-full space-y-6 animate-pulse">
-          <div className="h-16 rounded-2xl border border-white/60 bg-white/70" />
-          <div className="h-40 rounded-2xl border border-white/60 bg-white/70" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="h-48 rounded-2xl border border-white/60 bg-white/70" />
-            <div className="h-48 rounded-2xl border border-white/60 bg-white/70" />
-            <div className="h-48 rounded-2xl border border-white/60 bg-white/70" />
-            <div className="h-48 rounded-2xl border border-white/60 bg-white/70" />
+      <div className="min-h-screen bg-stone-50 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="w-full animate-pulse space-y-6">
+          <div className="h-12 w-72 rounded-md bg-stone-200/70" />
+          <div className="h-36 rounded-lg bg-stone-200/70" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="h-40 rounded-lg bg-stone-200/70" />
+            <div className="h-40 rounded-lg bg-stone-200/70" />
+            <div className="h-40 rounded-lg bg-stone-200/70" />
+            <div className="h-40 rounded-lg bg-stone-200/70" />
           </div>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-purple-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-red-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {backgroundParticles.map((particle, index) => (
-          <span
-            key={`bg-particle-${index}`}
-            className="absolute rounded-full bg-white/40 shadow-[0_0_18px_rgba(236,72,153,0.22)]"
-            style={{
-              left: particle.left,
-              top: particle.top,
-              width: `${particle.size}px`,
-              height: `${particle.size}px`,
-              animationName: 'dashboardFloat',
-              animationDuration: particle.duration,
-              animationDelay: particle.delay,
-              animationIterationCount: 'infinite',
-              animationTimingFunction: 'ease-in-out',
-            }}
-          />
-        ))}
-      </div>
+  // ---- Presentation helpers (restrained, light UI) ----
+  const fmt = (value: number) =>
+    value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = (value: number) => Math.max(0, Math.min(100, value));
+  const hideBtn =
+    'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const HideIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+      <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+  const toolbarBtn =
+    'rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const moduleBlurb = (module: { id: string; name: string }) => {
+    switch (module.name) {
+      case 'HRM (Human Resource Management)':
+        return 'Employees, attendance, leave and payroll';
+      case 'Manage Stock':
+        return 'Inventory levels and item balances';
+      case 'Vehicle Loading':
+        return 'Plan and complete vehicle loads';
+      case 'Production':
+        return 'Recipes, batches and the production floor';
+      case 'Outlets':
+        return 'Retail outlets and point of sale';
+      case 'Distribution':
+        return 'Customers, invoices, returns and payments';
+      case 'Accounts':
+        return 'Company books, cash accounts and balances';
+      case 'Assets & Liabilities':
+        return 'Fixed assets, loans, payables and repayments';
+      case 'Reports':
+        return 'Business reports and insights';
+      default:
+        return module.id === 'purchasing' ? 'Purchase orders, suppliers and GRN' : 'Open module';
+    }
+  };
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900">
       {navigatingPath && (
-        <div className="fixed inset-0 z-[85] bg-white/75 backdrop-blur-[2px]">
-          <div className="h-full w-full px-3 sm:px-4 lg:px-6 py-8">
-            <div className="mx-auto w-full space-y-5 animate-pulse">
-              <div className="h-10 w-52 rounded-lg bg-slate-200" />
-              <div className="h-6 w-80 max-w-full rounded bg-slate-200" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="h-36 rounded-xl bg-slate-200" />
-                <div className="h-36 rounded-xl bg-slate-200" />
-                <div className="h-36 rounded-xl bg-slate-200" />
-              </div>
-            </div>
-          </div>
+        <div className="fixed inset-x-0 top-0 z-[85] h-0.5 overflow-hidden bg-emerald-100" role="progressbar" aria-label="Opening module">
+          <div className="h-full w-1/3 animate-pulse bg-emerald-600" />
         </div>
       )}
 
-      {/* Modern Navigation */}
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:h-16 h-auto py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <div className="flex-shrink-0 flex items-center space-x-3">
-                <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-pink-500 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">BMS</span>
-                </div>
-                <div>
-                  <h1 className="text-gray-900 text-lg sm:text-xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent">
-                    Ceylon-ERP
-                  </h1>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                    Welcome to {companyDisplayName}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between sm:justify-end space-x-3 sm:space-x-4">
-              <div className="hidden md:flex items-center gap-4 text-sm text-gray-600">
-                <div className="flex items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 shadow-sm">
-                  <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                  <span className="font-medium text-slate-700">{loggedUserName}</span>
-                  <span className="text-slate-500">ID: {loggedUserId}</span>
-                </div>
-                <div className={`flex items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 shadow-sm ${networkLabel.textClass}`}>
-                  <div className={`w-2 h-2 rounded-full ${networkLabel.dotClass} `}></div>
-                  <span className="font-medium">{networkLabel.label}</span>
-                </div>
-              </div>
-              <div className="md:hidden flex items-center">
-                <span className={`text-xs font-semibold ${networkLabel.textClass}`}>{networkLabel.label}</span>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
-              >
-                Logout
-              </button>
-            </div>
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        {/* Page header */}
+        <header className="page-enter flex flex-col gap-4 border-b border-stone-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-sm text-stone-500" suppressHydrationWarning>{today}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-900">
+              {companyDisplayName ? `Welcome to ${companyDisplayName}` : 'Dashboard'}
+            </h1>
           </div>
-        </div>
-      </nav>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-end gap-2">
-          {!widgetControlsLocked && hiddenWidgetCount > 0 && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <span className="text-stone-600">
+              {loggedUserName}
+              <span className="ml-1.5 text-stone-400">#{loggedUserId}</span>
+            </span>
+            <span className={`inline-flex items-center gap-1.5 ${networkLabel.textClass}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${networkLabel.dotClass}`} />
+              {networkLabel.label}
+            </span>
             <button
               type="button"
-              onClick={restoreAllHiddenWidgets}
-              className="rounded-full border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+              onClick={() => setShowLockedWidgetControlsModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              title="Widget controls"
             >
-              Restore Hidden Widgets ({hiddenWidgetCount})
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.5 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.5 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.7-.5-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Widgets
             </button>
-          )}
-          {!widgetControlsLocked && (
+            <button
+              type="button"
+              onClick={() => void handleLogout(true)}
+              title="Sign out on every computer and phone where you are signed in"
+              className="rounded-md px-2 py-1.5 text-xs font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              Log out everywhere
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              Log out
+            </button>
+          </div>
+        </header>
+
+        {/* Widget edit toolbar (only while controls are unlocked) */}
+        {!widgetControlsLocked && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span className="mr-auto">Layout editing is on. Use × to hide a widget.</span>
+            {hiddenWidgetCount > 0 && (
+              <button type="button" onClick={restoreAllHiddenWidgets} className={toolbarBtn}>
+                Restore hidden ({hiddenWidgetCount})
+              </button>
+            )}
+            {pendingWidgetChanges.length > 0 && (
+              <>
+                <button type="button" onClick={rollbackPendingWidgetChanges} className={toolbarBtn}>
+                  Discard changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openSuperAdminConfirmation(pendingWidgetChanges)}
+                  className={toolbarBtn}
+                >
+                  Save changes ({pendingWidgetChanges.length})
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={openLockWidgetsAfterUnlock}
-              className="rounded-full border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+              className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
             >
-              Lock Widgets
+              Lock layout
             </button>
-          )}
-          {!widgetControlsLocked && pendingWidgetChanges.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={() => openSuperAdminConfirmation(pendingWidgetChanges)}
-                className="rounded-full border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
-              >
-                Fix Widget ({pendingWidgetChanges.length})
-              </button>
-              <button
-                type="button"
-                onClick={rollbackPendingWidgetChanges}
-                className="rounded-full border border-gray-300 bg-gray-50 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
-              >
-                Cancel Widget Changes
-              </button>
-            </>
-          )}
-        </div>
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={() => setShowLockedWidgetControlsModal(true)}
-          className="fixed right-5 top-1/2 z-[70] inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-300 bg-white text-lg font-semibold text-emerald-700 shadow-lg transition hover:bg-emerald-50"
-          title="Open widget controls"
-          aria-label="Open widget controls"
-          style={{ animation: 'widgetControlPulse 1.8s ease-in-out infinite' }}
-        >
-          ⚙️
-        </button>
-
-        {/* Module Cards */}
+        {/* Sales targets */}
         {isSalesTargetWidgetVisible && (
-          <section className="relative mb-10 rounded-2xl border border-white/30 bg-white/80 p-5 shadow-xl backdrop-blur-sm">
-            {!widgetControlsLocked && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setMyWidgetVisibility('sales-target-preview', false);
-                }}
-                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                title="Disable this widget"
-                aria-label="Disable Sales Target Preview"
-              >
-                ×
-              </button>
-            )}
-          <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Sales Target Preview</h3>
-              <p className="text-sm text-gray-600">Quick view of total targets vs achieved values after login.</p>
-            </div>
-            {isSalesTargetActionsVisible && (
-              <div className="relative flex flex-wrap items-center gap-2 pr-10">
+          <section aria-labelledby="targets-heading" className="page-enter mt-6 rounded-lg border border-stone-200 bg-white" style={{ '--enter-delay': '60ms' } as React.CSSProperties}>
+            <div className="flex flex-col gap-3 border-b border-stone-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 id="targets-heading" className="text-base font-semibold text-stone-900">Sales targets</h2>
+                <p className="mt-0.5 text-sm text-stone-500">Total achieved against target, across all reps.</p>
+              </div>
+              <div className="flex items-center gap-1">
+                {isSalesTargetActionsVisible && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => navigateFast('/dashboard/reports/distribution/sales')}
+                      className="rounded-md px-2.5 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    >
+                      Team performance
+                    </button>
+                    {!isSalesRefUser && (
+                      <button
+                        type="button"
+                        onClick={() => navigateFast('/dashboard/hrm/sales-targets')}
+                        className="rounded-md px-2.5 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      >
+                        Manage targets
+                      </button>
+                    )}
+                    {!widgetControlsLocked && (
+                      <button
+                        type="button"
+                        onClick={() => setMyWidgetVisibility('sales-target-actions', false)}
+                        className={hideBtn}
+                        aria-label="Hide sales target actions"
+                        title="Hide actions"
+                      >
+                        <HideIcon />
+                      </button>
+                    )}
+                  </>
+                )}
                 {!widgetControlsLocked && (
                   <button
                     type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setMyWidgetVisibility('sales-target-actions', false);
-                    }}
-                    className="absolute right-0 top-0 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                    title="Disable this widget"
-                    aria-label="Disable Sales Target Actions"
+                    onClick={() => setMyWidgetVisibility('sales-target-preview', false)}
+                    className={hideBtn}
+                    aria-label="Hide sales targets"
+                    title="Hide section"
                   >
-                    ×
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigateFast('/dashboard/reports/distribution/sales')}
-                  className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm font-semibold text-cyan-700 transition hover:bg-cyan-100"
-                >
-                  <span className="mr-2 text-base leading-none" aria-hidden="true">
-                    📈
-                  </span>
-                  <span>View Team Performance</span>
-                </button>
-                {!isSalesRefUser && (
-                  <button
-                    type="button"
-                    onClick={() => navigateFast('/dashboard/hrm/sales-targets')}
-                    className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
-                  >
-                    <span className="mr-2 text-base leading-none" aria-hidden="true">
-                      🎯
-                    </span>
-                    <span>Open Sales Targets</span>
+                    <HideIcon />
                   </button>
                 )}
               </div>
+            </div>
+
+            {targetsLoading ? (
+              <div className="grid grid-cols-1 gap-px bg-stone-100 md:grid-cols-2">
+                <div className="h-28 animate-pulse bg-white" />
+                <div className="h-28 animate-pulse bg-white" />
+              </div>
+            ) : salesTargets.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-stone-500">No sales targets have been set yet.</p>
+            ) : (
+              <>
+                {(isSalesTargetAmountCardVisible || isSalesTargetQuantityCardVisible) && (
+                  <div className="grid grid-cols-1 divide-y divide-stone-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+                    {[
+                      isSalesTargetAmountCardVisible && {
+                        key: 'sales-target-amount-card',
+                        label: 'Amount',
+                        progress: targetsSummary.amountProgress,
+                        achieved: fmt(targetsSummary.totalAchievedAmount),
+                        target: fmt(targetsSummary.totalTargetAmount),
+                        bar: 'bg-emerald-600',
+                      },
+                      isSalesTargetQuantityCardVisible && {
+                        key: 'sales-target-quantity-card',
+                        label: 'Quantity',
+                        progress: targetsSummary.qtyProgress,
+                        achieved: fmt(targetsSummary.totalAchievedQty),
+                        target: fmt(targetsSummary.totalTargetQty),
+                        bar: 'bg-sky-600',
+                      },
+                    ]
+                      .filter(Boolean)
+                      .map((stat) => {
+                        const s = stat as { key: string; label: string; progress: number; achieved: string; target: string; bar: string };
+                        return (
+                          <div key={s.key} className="px-5 py-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-sm text-stone-500">{s.label}</p>
+                              {!widgetControlsLocked && (
+                                <button
+                                  type="button"
+                                  onClick={() => setMyWidgetVisibility(s.key, false)}
+                                  className={`${hideBtn} -mr-1.5 -mt-1`}
+                                  aria-label={`Hide ${s.label.toLowerCase()} progress`}
+                                  title="Hide"
+                                >
+                                  <HideIcon />
+                                </button>
+                              )}
+                            </div>
+                            <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">
+                              {s.progress.toFixed(1)}
+                              <span className="ml-0.5 text-lg font-normal text-stone-400">%</span>
+                            </p>
+                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                              <div className={`h-full rounded-full ${s.bar} transition-[width] duration-700`} style={{ width: `${pct(s.progress)}%` }} />
+                            </div>
+                            <p className="mt-2 text-xs tabular-nums text-stone-500">
+                              {s.achieved} <span className="text-stone-400">of</span> {s.target}
+                            </p>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {isSalesTargetVsAchievedCardVisible && (
+                  <div className="border-t border-stone-100 px-5 py-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-medium text-stone-700">Target vs achieved</h3>
+                      {!widgetControlsLocked && (
+                        <button
+                          type="button"
+                          onClick={() => setMyWidgetVisibility('sales-target-vs-achieved-card', false)}
+                          className={hideBtn}
+                          aria-label="Hide target vs achieved"
+                          title="Hide"
+                        >
+                          <HideIcon />
+                        </button>
+                      )}
+                    </div>
+                    <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                      {[
+                        { label: 'Amount', a: targetsSummary.totalAchievedAmount, t: targetsSummary.totalTargetAmount, p: targetsSummary.amountProgress, bar: 'bg-emerald-600' },
+                        { label: 'Quantity', a: targetsSummary.totalAchievedQty, t: targetsSummary.totalTargetQty, p: targetsSummary.qtyProgress, bar: 'bg-sky-600' },
+                      ].map((row) => (
+                        <div key={row.label}>
+                          <div className="flex items-baseline justify-between">
+                            <dt className="text-stone-500">{row.label}</dt>
+                            <dd className="tabular-nums text-stone-700">
+                              {fmt(row.a)} / {fmt(row.t)}
+                            </dd>
+                          </div>
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                            <div className={`h-full rounded-full ${row.bar}`} style={{ width: `${pct(row.p)}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+              </>
             )}
-          </div>
-
-          {targetsLoading ? (
-            <div className="rounded-xl border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-700">
-              Loading target preview...
-            </div>
-          ) : salesTargets.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-600">
-              No sales targets available yet.
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {isSalesTargetAmountCardVisible && (
-                  <div className="relative rounded-xl border border-red-100 bg-gradient-to-br from-red-50 to-white p-4">
-                    {!widgetControlsLocked && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setMyWidgetVisibility('sales-target-amount-card', false);
-                        }}
-                        className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                        title="Disable this widget"
-                        aria-label="Disable Sales Target Amount Progress"
-                      >
-                        ×
-                      </button>
-                    )}
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-red-500">Amount Progress</p>
-                  <div className="mt-2 flex items-end justify-between">
-                    <p className="text-2xl font-bold text-gray-900">{targetsSummary.amountProgress.toFixed(1)}%</p>
-                    <p className="text-xs text-gray-600">Target {targetsSummary.totalTargetAmount.toFixed(2)}</p>
-                  </div>
-                  <div className="mt-3 h-3 rounded-full bg-red-100">
-                    <div className="h-3 rounded-full bg-gradient-to-r from-red-500 to-pink-500 transition-all" style={{ width: `${targetsSummary.amountProgress}%` }} />
-                  </div>
-                  <p className="mt-2 text-xs text-gray-700">Achieved {targetsSummary.totalAchievedAmount.toFixed(2)}</p>
-                  </div>
-                )}
-
-                {isSalesTargetQuantityCardVisible && (
-                  <div className="relative rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50 to-white p-4">
-                    {!widgetControlsLocked && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setMyWidgetVisibility('sales-target-quantity-card', false);
-                        }}
-                        className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                        title="Disable this widget"
-                        aria-label="Disable Sales Target Quantity Progress"
-                      >
-                        ×
-                      </button>
-                    )}
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-cyan-600">Quantity Progress</p>
-                  <div className="mt-2 flex items-end justify-between">
-                    <p className="text-2xl font-bold text-gray-900">{targetsSummary.qtyProgress.toFixed(1)}%</p>
-                    <p className="text-xs text-gray-600">Target {targetsSummary.totalTargetQty.toFixed(2)}</p>
-                  </div>
-                  <div className="mt-3 h-3 rounded-full bg-cyan-100">
-                    <div className="h-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all" style={{ width: `${targetsSummary.qtyProgress}%` }} />
-                  </div>
-                  <p className="mt-2 text-xs text-gray-700">Achieved {targetsSummary.totalAchievedQty.toFixed(2)}</p>
-                  </div>
-                )}
-              </div>
-
-              {isSalesTargetVsAchievedCardVisible && (
-                <div className="relative rounded-xl border border-gray-200 bg-white p-4">
-                  {!widgetControlsLocked && (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setMyWidgetVisibility('sales-target-vs-achieved-card', false);
-                      }}
-                      className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                      title="Disable this widget"
-                      aria-label="Disable Sales Target vs Achieved"
-                    >
-                      ×
-                    </button>
-                  )}
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Target vs Achieved</p>
-                <div className="space-y-3">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-sm text-gray-700">
-                      <span>Amount</span>
-                      <span>{targetsSummary.totalAchievedAmount.toFixed(2)} / {targetsSummary.totalTargetAmount.toFixed(2)}</span>
-                    </div>
-                    <div className="h-4 rounded-full bg-gray-100 p-0.5">
-                      <div className="h-3 rounded-full bg-gradient-to-r from-red-500 to-pink-500" style={{ width: `${targetsSummary.amountProgress}%` }} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-sm text-gray-700">
-                      <span>Quantity</span>
-                      <span>{targetsSummary.totalAchievedQty.toFixed(2)} / {targetsSummary.totalTargetQty.toFixed(2)}</span>
-                    </div>
-                    <div className="h-4 rounded-full bg-gray-100 p-0.5">
-                      <div className="h-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${targetsSummary.qtyProgress}%` }} />
-                    </div>
-                  </div>
-                </div>
-                </div>
-              )}
-            </div>
-          )}
           </section>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-16">
-          {visibleModules.map((module, index) => (
-            <div
-              key={index}
-              onClick={() => handleModuleClick(module)}
-              className={`group relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 cursor-pointer border border-white/20 overflow-hidden transform hover:-translate-y-2 hover:scale-105 ${
-                module.name === 'HRM (Human Resource Management)' ? 'ring-2 ring-red-500/50' : ''
-              } ${
-                navigatingPath && module.path === navigatingPath ? 'opacity-80 pointer-events-none' : ''
-              }`}
-            >
+        {/* Modules */}
+        <section aria-labelledby="modules-heading" className="mt-8">
+          <h2 id="modules-heading" className="text-sm font-medium text-stone-500">Modules</h2>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {visibleModules.map((module, index) => {
+              const opening = Boolean(navigatingPath && module.path === navigatingPath);
+              return (
+                <div
+                  key={module.id ?? index}
+                  style={{ '--enter-delay': `${100 + index * 40}ms` } as React.CSSProperties}
+                  className={`page-enter group relative flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 ${
+                    opening ? 'pointer-events-none opacity-70' : ''
+                  }`}
+                >
+                  {/* Stretched button: whole card is clickable; hide button sits above it. */}
+                  <button
+                    type="button"
+                    onClick={() => handleModuleClick(module)}
+                    className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    aria-label={`Open ${module.name}`}
+                  />
+                  <img src={module.icon} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 object-contain" draggable={false} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-semibold leading-snug text-stone-900">{module.name}</h3>
+                    <p className="mt-0.5 text-sm leading-snug text-stone-500">
+                      {opening ? 'Opening…' : moduleBlurb(module)}
+                    </p>
+                  </div>
+                  {!widgetControlsLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => setMyWidgetVisibility(module.id, false)}
+                      className={`${hideBtn} -mr-1.5 -mt-1`}
+                      aria-label={`Hide ${module.name}`}
+                      title="Hide"
+                    >
+                      <HideIcon />
+                    </button>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-500">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {visibleModules.length === 0 && (
+            <p className="mt-3 rounded-md border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+              No modules are assigned to your role yet. Ask an administrator to grant view permissions.
+            </p>
+          )}
+        </section>
+
+        {/* Settings */}
+        {isAdminUser && isSettingsConfigurationVisible && (
+          <section aria-labelledby="settings-heading" className="mt-10 mb-12">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 id="settings-heading" className="text-sm font-medium text-stone-500">Settings</h2>
+              </div>
               {!widgetControlsLocked && (
                 <button
                   type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setMyWidgetVisibility(module.id, false);
-                  }}
-                  className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                  title="Disable this widget"
-                  aria-label={`Disable ${module.name}`}
+                  onClick={() => setMyWidgetVisibility('settings-configuration', false)}
+                  className={hideBtn}
+                  aria-label="Hide settings section"
+                  title="Hide section"
                 >
-                  ×
+                  <HideIcon />
                 </button>
               )}
-
-              {/* Gradient Background */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${module.bgColor} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-
-              {/* Content */}
-              <div className="relative p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`w-14 h-14 bg-gradient-to-r ${module.color} rounded-xl flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    {module.icon}
-                  </div>
-                  <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-gray-800 transition-colors duration-300">
-                    {module.name}
-                  </h3>
-                  {navigatingPath && module.path === navigatingPath && (
-                    <div className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700">
-                      Opening...
-                    </div>
-                  )}
-                  <p className="text-sm text-gray-600 group-hover:text-gray-700 transition-colors duration-300">
-                    {module.name === 'HRM (Human Resource Management)'
-                      ? 'Manage your workforce efficiently'
-                      : module.name === 'Manage Stock'
-                      ? 'Monitor and manage inventory levels'
-                      : module.name === 'Vehicle Loading'
-                      ? 'Manage vehicle loading operations'
-                      : module.name === 'Production'
-                      ? 'Oversee production processes and workflows'
-                      : module.id === 'purchasing'
-                      ? 'Handle procurement and supplier management'
-                      : module.name === 'Outlets'
-                      ? 'Manage retail outlets and sales points'
-                      : module.name === 'Distribution'
-                      ? 'Manage customers, invoices, returns and payments'
-                      : module.name === 'Accounts'
-                      ? 'Handle company books, cash accounts and balances'
-                      : 'Access comprehensive management tools'
-                    }
-                  </p>
-                </div>
-
-                {/* Hover Effect Line */}
-                <div className="absolute bottom-0 left-0 w-0 h-1 bg-gradient-to-r from-red-500 to-pink-500 group-hover:w-full transition-all duration-500"></div>
-              </div>
-
-              {/* Floating Particles Effect */}
-              <div className="absolute top-4 right-4 w-2 h-2 bg-white/30 rounded-full opacity-0 group-hover:opacity-100 animate-ping"></div>
-              <div className="absolute top-8 right-6 w-1 h-1 bg-white/20 rounded-full opacity-0 group-hover:opacity-100 animate-ping animation-delay-300"></div>
-            </div>
-          ))}
-        </div>
-
-        {visibleModules.length === 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 mb-8">
-            No feature modules are currently assigned to your role. Contact an administrator to grant view permissions.
-          </div>
-        )}
-
-        {/* Settings & Configuration Section */}
-        {isAdminUser && isSettingsConfigurationVisible && (
-          <div className="relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 overflow-hidden">
-            {!widgetControlsLocked && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setMyWidgetVisibility('settings-configuration', false);
-                }}
-                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                title="Disable this widget"
-                aria-label="Disable Settings & System Configuration"
-              >
-                ×
-              </button>
-            )}
-            <div className="bg-gradient-to-r from-red-500 to-pink-500 p-6">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
-                  ⚙️
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white">Settings & System Configuration</h3>
-                  <p className="text-white/80">Configure and customize your system preferences</p>
-                </div>
-              </div>
             </div>
 
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {visibleAdminSettingCards.map((setting, index) => (
-                  <div
-                    key={index}
+            <ul className="mt-3 grid grid-cols-1 overflow-hidden rounded-lg border border-stone-200 bg-white sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-stone-100 [&>li]:border-b sm:[&>li]:border-r">
+              {visibleAdminSettingCards.map((setting, index) => (
+                <li key={setting.id ?? index} className="group relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-stone-50">
+                  <button
+                    type="button"
                     onClick={() => {
-                      if (setting.path) {
-                        navigateFast(setting.path);
-                        return;
-                      }
-
-                      
+                      if (setting.path) navigateFast(setting.path);
                     }}
-                    className="group relative bg-white/50 hover:bg-white/80 rounded-xl p-4 border border-white/30 hover:border-white/50 transition-all duration-300 cursor-pointer transform hover:scale-105"
-                  >
-                    {!widgetControlsLocked && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setMyWidgetVisibility(setting.id, false);
-                        }}
-                        className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                        title="Disable this widget"
-                        aria-label={`Disable ${setting.name}`}
-                      >
-                        ×
-                      </button>
-                    )}
-
-                    <div className="flex items-center space-x-3">
-                      <div className={`w-12 h-12 bg-gradient-to-r ${setting.color} rounded-lg flex items-center justify-center text-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                        {setting.icon}
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-gray-900 group-hover:text-gray-800 transition-colors duration-300">
-                          {setting.name}
-                        </h4>
-                        <p className="text-sm text-gray-600 group-hover:text-gray-700 transition-colors duration-300">
-                          {setting.description || 'System setting card'}
-                        </p>
-                      </div>
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    </div>
+                    className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600"
+                    aria-label={`Open ${setting.name}`}
+                  />
+                  <img src={setting.icon} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-stone-900">{setting.name}</p>
+                    <p className="truncate text-[13px] text-stone-500">{setting.description || 'System setting'}</p>
                   </div>
-                ))}
-              </div>
-
-              {isSettingsConfigurationNoteVisible && (
-                <div className="relative mt-4 rounded-xl border border-cyan-100 bg-cyan-50/70 p-3 pr-12 text-xs text-cyan-800">
                   {!widgetControlsLocked && (
                     <button
                       type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setMyWidgetVisibility('settings-configuration-note', false);
-                      }}
-                      className="absolute right-3 top-2 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                      title="Disable this widget"
-                      aria-label="Disable Settings Configuration Help Note"
+                      onClick={() => setMyWidgetVisibility(setting.id, false)}
+                      className={hideBtn}
+                      aria-label={`Hide ${setting.name}`}
+                      title="Hide"
                     >
-                      ×
+                      <HideIcon />
                     </button>
                   )}
-                  Widget hide/restore actions require Super Admin email and password confirmation.
-                </div>
-              )}
-            </div>
-          </div>
+                </li>
+              ))}
+            </ul>
+
+            {isSettingsConfigurationNoteVisible && (
+              <p className="mt-3 flex items-center gap-2 text-xs text-stone-500">
+                Hiding or restoring widgets asks for Super Admin email and password.
+                {!widgetControlsLocked && (
+                  <button
+                    type="button"
+                    onClick={() => setMyWidgetVisibility('settings-configuration-note', false)}
+                    className="rounded px-1 text-stone-400 underline-offset-2 hover:text-stone-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  >
+                    Dismiss
+                  </button>
+                )}
+              </p>
+            )}
+          </section>
         )}
 
         {showSuperAdminConfirmModal && (
@@ -1772,7 +1672,7 @@ export default function Dashboard() {
                     type="button"
                     disabled={superAdminConfirmLoading}
                     onClick={applyWidgetVisibilityChanges}
-                    className="rounded-xl bg-gradient-to-r from-red-600 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:from-red-700 hover:to-pink-700 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     {superAdminConfirmLoading ? 'Confirming...' : 'Confirm & Apply'}
                   </button>
@@ -1781,7 +1681,7 @@ export default function Dashboard() {
                     type="button"
                     disabled={superAdminConfirmLoading || restoreWidgetListVisible}
                     onClick={showRestoreWidgetList}
-                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-700 hover:to-blue-700 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     Show Hidden Widgets
                   </button>
@@ -1790,7 +1690,7 @@ export default function Dashboard() {
                     type="button"
                     disabled={superAdminConfirmLoading}
                     onClick={unlockWidgetControls}
-                    className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-sm font-semibold text-white hover:from-amber-600 hover:to-orange-600 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                   </button>
@@ -1885,7 +1785,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={closeUiAlertModal}
-                  className="rounded-xl bg-gradient-to-r from-red-600 to-pink-600 px-4 py-2 text-sm font-semibold text-white hover:from-red-700 hover:to-pink-700"
+                  className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
                 >
                   OK
                 </button>
@@ -1893,37 +1793,8 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+        {accessReady && token && <CompanySetupModal token={token} isAdmin={isAdminUser} />}
       </main>
-      <style jsx>{`
-        @keyframes dashboardFloat {
-          0% {
-            transform: translate3d(0, 0, 0) scale(0.9);
-            opacity: 0.2;
-          }
-          50% {
-            transform: translate3d(0, -14px, 0) scale(1);
-            opacity: 0.55;
-          }
-          100% {
-            transform: translate3d(0, 0, 0) scale(0.9);
-            opacity: 0.2;
-          }
-        }
-        @keyframes widgetControlPulse {
-          0% {
-            transform: translateY(-50%) scale(1);
-            box-shadow: 0 8px 18px rgba(16, 185, 129, 0.18);
-          }
-          50% {
-            transform: translateY(-50%) scale(1.06);
-            box-shadow: 0 12px 24px rgba(16, 185, 129, 0.3);
-          }
-          100% {
-            transform: translateY(-50%) scale(1);
-            box-shadow: 0 8px 18px rgba(16, 185, 129, 0.18);
-          }
-        }
-      `}</style>
     </div>
   );
 }

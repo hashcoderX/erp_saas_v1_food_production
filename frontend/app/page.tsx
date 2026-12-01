@@ -7,6 +7,8 @@ import { useSearchParams } from 'next/navigation';
 import { createApiClient } from '@/lib/apiClient';
 import {
   canUseOfflineSession,
+  makePasswordProof,
+  OFFLINE_MAX_HOURS,
   writeOfflineSession,
 } from '@/lib/offlineSession';
 import { isAxiosError } from '@/lib/http';
@@ -35,6 +37,9 @@ function HomeContent() {
     setNoticeMessage('');
   };
 
+  // Sent here by the session-expiry handler when a sign-in timed out or was revoked.
+  const expired = params.get('expired') === '1';
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -62,9 +67,11 @@ function HomeContent() {
           .filter(Boolean);
 
         const isOutletUser = roleNames.some((role) => role.includes('outlet_user'));
-        const nextPath = params.get('next');
+        // Only same-site paths: "//other-site" would be an open redirect.
+        const rawNext = params.get('next');
+        const nextPath = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\') ? rawNext : null;
         const preferredPath = isOutletUser
-          ? (nextPath && nextPath.startsWith('/') ? nextPath : '/outlet-pos')
+          ? (nextPath ? nextPath : '/outlet-pos')
           : (nextPath && nextPath.startsWith('/dashboard') ? nextPath : '/dashboard');
 
         writeOfflineSession({
@@ -79,6 +86,8 @@ function HomeContent() {
           isOutletUser,
           preferredPath,
           savedAt: Date.now(),
+          // Salted hash of the password, so offline sign-in can check it (W-02). Never the password itself.
+          proof: await makePasswordProof(password),
         });
 
         if (isOutletUser) {
@@ -97,12 +106,12 @@ function HomeContent() {
       router.push('/dashboard');
     } catch (error) {
       if (isAxiosError(error) && !error.response) {
-        const offlineSession = canUseOfflineSession(email);
+        const offlineSession = await canUseOfflineSession(email, password);
         if (offlineSession) {
           localStorage.setItem('token', offlineSession.token);
           showNotice(
             'Offline Login',
-            'Internet is not available. Signed in using your last verified session.',
+            `Internet is not available. Signed in offline with your last verified session (works for up to ${OFFLINE_MAX_HOURS} hours after your last online sign-in).`,
           );
           router.push(offlineSession.preferredPath || '/dashboard');
           return;
@@ -173,9 +182,9 @@ function HomeContent() {
             <div className="login-blob absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-emerald-400/25 blur-3xl" style={{ animationDelay: '-9s' }} aria-hidden="true" />
             <div className="relative my-auto w-full">
               <div className="flex items-center gap-3">
-                <img src="/icon-192.png" alt="Pabasara Sweets" className="h-12 w-12 rounded-xl bg-white/90 p-1 shadow-lg" />
+                <img src="/icon-192.png" alt="Ceylone ERP" className="h-12 w-12 rounded-xl bg-white/90 p-1 shadow-lg" />
                 <div>
-                  <p className="text-lg font-bold leading-tight">Pabasara Sweets</p>
+                  <p className="text-lg font-bold leading-tight">Ceylone ERP</p>
                   <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">Business Management System</p>
                 </div>
               </div>
@@ -216,8 +225,8 @@ function HomeContent() {
           <section className="bg-white/80 p-6 sm:p-10 xl:p-14">
             <div className="mx-auto w-full max-w-md">
               <div className="mb-8 flex items-center gap-3 lg:hidden">
-                <img src="/icon-192.png" alt="Pabasara Sweets" className="h-11 w-11 rounded-xl shadow" />
-                <p className="text-lg font-bold text-slate-900">Pabasara Sweets</p>
+                <img src="/icon-192.png" alt="Ceylone ERP" className="h-11 w-11 rounded-xl shadow" />
+                <p className="text-lg font-bold text-slate-900">Ceylone ERP</p>
               </div>
 
               <p className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
@@ -227,6 +236,11 @@ function HomeContent() {
               <p className="mt-2 text-sm text-slate-500">Enter your credentials to access your dashboard and modules.</p>
 
               <form className="mt-8 space-y-5" onSubmit={handleLogin}>
+                {expired && (
+                  <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Your session ended because it was idle for too long or was signed out. Please sign in again.
+                  </p>
+                )}
                 <div>
                   <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">Email address</label>
                   <div className="relative">

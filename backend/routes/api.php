@@ -54,15 +54,17 @@ Route::get('/user', function (Request $request) {
     return $user;
 })->middleware('auth:sanctum');
 
-Route::get('/users', function () {
-    return User::all();
-});
-
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+// Public sign-up and the public user list were removed for production: accounts are created by
+// administrators (HRM › Employees, outlet users), and user lists are served only to signed-in admins.
+// Login is limited per IP address on top of the per-account lockout in AuthController.
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-api'])->group(function () {
+    // W-20: end every session of the signed-in user (all devices). W-19: admins can lift a sign-in lockout.
+    Route::post('logout-all', [AuthController::class, 'logoutAll']);
+    Route::post('security/unlock-account', [AuthController::class, 'unlockAccount']);
+
     Route::apiResource('companies', CompanyController::class);
     Route::post('companies/{company}/bank-accounts', [CompanyController::class, 'storeBankAccount']);
     Route::apiResource('sales-targets', \App\Http\Controllers\SalesTargetController::class);
@@ -84,6 +86,68 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('delivery-completion-cash-transfers/pending', [\App\Http\Controllers\MainCashTransactionController::class, 'pendingDeliveryCompletionCashTransfers']);
     Route::post('delivery-completion-cash-transfers/{id}/accept', [\App\Http\Controllers\MainCashTransactionController::class, 'acceptDeliveryCompletionCashTransfer']);
     Route::post('delivery-completion-cash-transfers/{id}/reject', [\App\Http\Controllers\MainCashTransactionController::class, 'rejectDeliveryCompletionCashTransfer']);
+    // Asset management
+    Route::get('assets/meta', [\App\Http\Controllers\AssetController::class, 'meta']);
+    Route::get('assets/lookup', [\App\Http\Controllers\AssetController::class, 'lookup']);
+    Route::get('assets/events', [\App\Http\Controllers\AssetController::class, 'events']);
+    Route::get('assets/summary', [\App\Http\Controllers\AssetController::class, 'summary']);
+    Route::get('assets/depreciation/preview', [\App\Http\Controllers\AssetController::class, 'depreciationPreview']);
+    Route::post('assets/depreciation/run', [\App\Http\Controllers\AssetController::class, 'runDepreciation']);
+    Route::get('assets', [\App\Http\Controllers\AssetController::class, 'index']);
+    Route::post('assets', [\App\Http\Controllers\AssetController::class, 'store']);
+    Route::get('assets/{asset}', [\App\Http\Controllers\AssetController::class, 'show']);
+    Route::put('assets/{asset}', [\App\Http\Controllers\AssetController::class, 'update']);
+    Route::delete('assets/{asset}', [\App\Http\Controllers\AssetController::class, 'destroy']);
+    Route::post('assets/{asset}/attachments', [\App\Http\Controllers\AssetController::class, 'uploadAttachments']);
+    Route::get('assets/{asset}/attachments/{attachment}', [\App\Http\Controllers\AssetController::class, 'downloadAttachment']);
+    Route::delete('assets/{asset}/attachments/{attachment}', [\App\Http\Controllers\AssetController::class, 'deleteAttachment']);
+    Route::post('assets/{asset}/revalue', [\App\Http\Controllers\AssetController::class, 'revalue']);
+    Route::post('assets/{asset}/impair', [\App\Http\Controllers\AssetController::class, 'impair']);
+    Route::post('assets/{asset}/transfer', [\App\Http\Controllers\AssetController::class, 'transfer']);
+    Route::post('assets/{asset}/maintenance', [\App\Http\Controllers\AssetController::class, 'maintenance']);
+    Route::post('assets/{asset}/dispose', [\App\Http\Controllers\AssetController::class, 'dispose']);
+    Route::post('assets/{asset}/verify', [\App\Http\Controllers\AssetController::class, 'verify']);
+
+    // Branch performance snapshot
+    Route::get('companies/{company}/snapshot', [\App\Http\Controllers\BranchSnapshotController::class, 'show'])->whereNumber('company');
+
+    // Terms of use agreement (per user, per version)
+    Route::get('terms/acceptance', [\App\Http\Controllers\TermsAcceptanceController::class, 'show']);
+    Route::post('terms/acceptance', [\App\Http\Controllers\TermsAcceptanceController::class, 'accept']);
+
+    // Management summary reports (hrm, purchasing, production, stock, vehicle-loading, distribution)
+    Route::get('reports/summary/{module}', [\App\Http\Controllers\SummaryReportController::class, 'show'])
+        ->where('module', 'hrm|purchasing|production|stock|vehicle-loading|distribution');
+
+    // Company valuation (permission checks and branch isolation live in the controller)
+    Route::get('valuation', [\App\Http\Controllers\ValuationController::class, 'show']);
+    Route::get('valuation/charts', [\App\Http\Controllers\ValuationController::class, 'charts']);
+    Route::get('valuation/report', [\App\Http\Controllers\ValuationController::class, 'report']);
+    Route::get('valuation/audit-logs', [\App\Http\Controllers\ValuationController::class, 'auditLogs']);
+    Route::get('valuation/adjustments', [\App\Http\Controllers\ValuationController::class, 'adjustments']);
+    Route::post('valuation/adjustments', [\App\Http\Controllers\ValuationController::class, 'storeAdjustment']);
+    Route::post('valuation/adjustments/{adjustment}/review', [\App\Http\Controllers\ValuationController::class, 'reviewAdjustment']);
+    Route::post('valuation/adjustments/{adjustment}/withdraw', [\App\Http\Controllers\ValuationController::class, 'withdrawAdjustment']);
+    Route::get('valuation/snapshots/compare', [\App\Http\Controllers\ValuationController::class, 'compareSnapshots']);
+    Route::get('valuation/snapshots', [\App\Http\Controllers\ValuationController::class, 'snapshots']);
+    Route::post('valuation/snapshots', [\App\Http\Controllers\ValuationController::class, 'storeSnapshot']);
+    Route::get('valuation/snapshots/{snapshot}', [\App\Http\Controllers\ValuationController::class, 'showSnapshot']);
+
+    // Liability management
+    Route::get('liabilities/meta', [\App\Http\Controllers\LiabilityController::class, 'meta']);
+    Route::get('liabilities/alerts', [\App\Http\Controllers\LiabilityController::class, 'alerts']);
+    Route::get('liabilities/summary', [\App\Http\Controllers\LiabilityController::class, 'summary']);
+    Route::get('liabilities/payments', [\App\Http\Controllers\LiabilityController::class, 'payments']);
+    Route::post('liabilities/schedule-preview', [\App\Http\Controllers\LiabilityController::class, 'previewSchedule']);
+    Route::get('liabilities', [\App\Http\Controllers\LiabilityController::class, 'index']);
+    Route::post('liabilities', [\App\Http\Controllers\LiabilityController::class, 'store']);
+    Route::get('liabilities/{liability}', [\App\Http\Controllers\LiabilityController::class, 'show']);
+    Route::put('liabilities/{liability}', [\App\Http\Controllers\LiabilityController::class, 'update']);
+    Route::delete('liabilities/{liability}', [\App\Http\Controllers\LiabilityController::class, 'destroy']);
+    Route::post('liabilities/{liability}/payments', [\App\Http\Controllers\LiabilityController::class, 'storePayment']);
+    Route::delete('liabilities/{liability}/payments/{payment}', [\App\Http\Controllers\LiabilityController::class, 'destroyPayment']);
+    Route::post('liabilities/{liability}/write-off', [\App\Http\Controllers\LiabilityController::class, 'writeOff']);
+
     Route::get('advance-payments', [\App\Http\Controllers\AdvancePaymentController::class, 'index']);
     Route::post('advance-payments', [\App\Http\Controllers\AdvancePaymentController::class, 'store']);
     Route::delete('advance-payments/{id}', [\App\Http\Controllers\AdvancePaymentController::class, 'destroy']);
@@ -106,6 +170,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('database-backup/download', [\App\Http\Controllers\DatabaseBackupController::class, 'download']);
     Route::post('system/maintenance', [SystemMaintenanceController::class, 'run']);
     Route::post('system/reset', [SystemResetController::class, 'reset']);
+    Route::get('system/reset/sections', [SystemResetController::class, 'sections']);
+    Route::post('system/reset/sections/plan', [SystemResetController::class, 'sectionsPlan']);
+    Route::post('system/reset/sections', [SystemResetController::class, 'resetSections']);
 
     // HRM Routes
     Route::prefix('hr')->group(function () {
@@ -116,6 +183,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('employees/{employee}/resign', [EmployeeController::class, 'resign']);
         Route::post('employees/{employee}/reset-password', [EmployeeController::class, 'resetPassword']);
         Route::post('employees/{employee}/wallet', [EmployeeController::class, 'createWallet']);
+        Route::get('employees/{employee}/attendance-calendar', [\App\Http\Controllers\Api\HR\EmployeeCalendarController::class, 'show']);
+        Route::get('employees/{employee}/photo', [\App\Http\Controllers\Api\HR\EmployeePhotoController::class, 'show']);
+        Route::post('employees/{employee}/photo', [\App\Http\Controllers\Api\HR\EmployeePhotoController::class, 'store']);
+        Route::delete('employees/{employee}/photo', [\App\Http\Controllers\Api\HR\EmployeePhotoController::class, 'destroy']);
         Route::apiResource('candidates', CandidateController::class);
         // Candidate nested resources
         Route::get('candidates/{candidate}/documents', [CandidateDocumentController::class, 'index']);
@@ -189,10 +260,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('payrolls', PayrollController::class);
         Route::post('payrolls/generate', [PayrollController::class, 'generate']);
         Route::post('payrolls/recalculate', [PayrollController::class, 'recalculate']);
+        Route::post('payrolls/payslips/print', [PayrollController::class, 'bulkPayslips']);
         Route::get('payrolls/{payroll}/payslip', [PayrollController::class, 'payslip']);
     });
 
     // Role and Permission Management Routes
+    Route::post('roles/save-default-list', [\App\Http\Controllers\RoleController::class, 'storeDefaultList']);
     Route::apiResource('roles', \App\Http\Controllers\RoleController::class);
     Route::apiResource('permissions', \App\Http\Controllers\PermissionController::class);
     Route::get('permissions-modules', [\App\Http\Controllers\PermissionController::class, 'modules']);
@@ -206,7 +279,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('users/{userId}/roles', [\App\Http\Controllers\RoleController::class, 'getUserRoles']);
 
     // Stock Management Routes
+    Route::get('stock/suppliers/{supplier}/summary', [\App\Http\Controllers\SupplierController::class, 'summary']);
     Route::apiResource('stock/suppliers', \App\Http\Controllers\SupplierController::class);
+    // Goods in: the store keeper accepts GRNs into stock or sends them back to purchasing.
+    Route::get('stock/goods-in', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'index']);
+    Route::post('stock/goods-in/{grn}/accept', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'accept']);
+    Route::post('stock/goods-in/{grn}/reject', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'reject']);
     Route::apiResource('stock/inventory', \App\Http\Controllers\InventoryController::class);
     Route::get('stock/inventory-categories', [\App\Http\Controllers\InventoryCategoryController::class, 'index']);
     Route::post('stock/inventory-categories', [\App\Http\Controllers\InventoryCategoryController::class, 'store']);
@@ -243,8 +321,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Purchasing Routes
     // Route::apiResource('purchasing/purchase-orders', PurchaseOrderController::class);
+    Route::get('purchasing/purchase-orders/{purchaseOrder}/print', [\App\Http\Controllers\Api\Purchasing\PurchaseOrderController::class, 'printPdf']);
     Route::apiResource('purchasing/purchase-orders', \App\Http\Controllers\Api\Purchasing\PurchaseOrderController::class);
     Route::post('purchasing/grn/{grn}/payment', [GRNController::class, 'recordPayment']);
+    // GRN payments wait here until the main account approves them; money leaves only on approval.
+    Route::get('accounts/grn-payment-approvals', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'index']);
+    Route::post('accounts/grn-payment-approvals/{grnPayment}/approve', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'approve']);
+    Route::post('accounts/grn-payment-approvals/{grnPayment}/reject', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'reject']);
     Route::apiResource('purchasing/grn', \App\Http\Controllers\Api\Purchasing\GRNController::class);
 
     // Production - Formula Management (BOM)
@@ -257,6 +340,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('production/boms', [\App\Http\Controllers\Production\BomController::class, 'boms']);
     Route::post('production/boms', [\App\Http\Controllers\Production\BomController::class, 'storeBom']);
     Route::get('production/boms/{bomId}', [\App\Http\Controllers\Production\BomController::class, 'showBom']);
+    Route::delete('production/boms/{bomId}', [\App\Http\Controllers\Production\BomController::class, 'destroyBom'])->whereNumber('bomId');
     Route::post('production/boms/calculate-materials', [\App\Http\Controllers\Production\BomController::class, 'calculateMaterials']);
     Route::post('production/orders/start', [\App\Http\Controllers\Production\BomController::class, 'startProduction']);
     Route::get('production/plans', [\App\Http\Controllers\Production\ProductionPlanningController::class, 'index']);

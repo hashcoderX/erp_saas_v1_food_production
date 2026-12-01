@@ -357,7 +357,7 @@ export default function AccountsPage() {
     {
       title: 'GRN Payment Control',
       widgetKey: 'accounts-module-grn-card',
-      icon: '🧮',
+      icon: '/icons/hrm/payslip.png',
       href: '/dashboard/accounts/grn-payments',
       desc: 'Settle GRN net amounts and track unpaid or partial supplier payments.',
       balance: grnPayableBalance,
@@ -366,7 +366,7 @@ export default function AccountsPage() {
     {
       title: 'Company Main Accounts',
       widgetKey: 'accounts-module-main-card',
-      icon: '🏦',
+      icon: '/icons/modules/accounts.png',
       href: '/dashboard/accounts/main-account',
       desc: 'Live company balances (cash, bank, and cheque) from profile accounting data.',
       balance: companySummary.grandTotal,
@@ -375,7 +375,7 @@ export default function AccountsPage() {
     {
       title: 'Cheque Registry',
       widgetKey: 'accounts-module-cheque-card',
-      icon: '🧾',
+      icon: '/icons/hrm/certificate.png',
       href: '/dashboard/accounts/cheque-registry',
       desc: 'Register received cheques, deposit, track distribution cheques, and issue supplier cheques.',
       balance: companySummary.totalCheque,
@@ -384,7 +384,7 @@ export default function AccountsPage() {
     {
       title: 'Advance Payments',
       widgetKey: 'accounts-module-advance-card',
-      icon: '💸',
+      icon: '/icons/hrm/salary-envelope.png',
       href: '/dashboard/accounts/advance-payments',
       desc: 'Manage supplier, employee, travel, contractor, rent, insurance, utility, and customer advances.',
       balance: advanceNetBalance,
@@ -394,7 +394,7 @@ export default function AccountsPage() {
     {
       title: 'Petty Cash Account',
       widgetKey: 'accounts-module-petty-card',
-      icon: '🧾',
+      icon: '/icons/hrm/employee-funds.png',
       href: '/dashboard/accounts/petty-cash',
       desc: 'Small expense accounting and petty cash replenishment.',
       balance: pettyBalance,
@@ -403,7 +403,7 @@ export default function AccountsPage() {
     {
       title: 'Delivery Cash Account',
       widgetKey: 'accounts-module-delivery-card',
-      icon: '🚚',
+      icon: '/icons/modules/vehicle-loading.png',
       href: '/dashboard/accounts/delivery-cash',
       desc: 'Track delivery collections and settlement entries.',
       balance: deliveryBalance,
@@ -413,69 +413,105 @@ export default function AccountsPage() {
 
   if (!token || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
+  const fmt = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const balances = [
+    { label: 'Total balance', value: companySummary.grandTotal, strong: true },
+    { label: 'Cash', value: companySummary.totalCash },
+    { label: 'Bank', value: companySummary.totalBank },
+    { label: 'Cheques in hand', value: companySummary.totalCheque },
+  ];
+  const hideBtn =
+    'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50">
-      {isWidgetVisible('accounts-nav-bar') && <nav className="bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              <Link href="/dashboard" className="flex items-center space-x-2 text-gray-700 hover:text-emerald-600">
-                <span>←</span>
-                <span className="font-medium text-sm sm:text-base">Back to Dashboard</span>
-              </Link>
-            </div>
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-              <span>Accounts Active</span>
-            </div>
+    <div className="space-y-8">
+      {isWidgetVisible('accounts-hero-card') && (
+        <section aria-label="Company balances" className="page-enter">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-sm text-stone-500">Live balances across all company accounts.</p>
+            {!widgetControlsLocked && (
+              <button type="button" onClick={() => stageWidgetVisibilityChange('accounts-hero-card', false)} className={hideBtn} aria-label="Hide balances" title="Hide">
+                ×
+              </button>
+            )}
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="max-w-7xl mx-auto px-4 pb-3 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('accounts-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
-
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-8">
-        {isWidgetVisible('accounts-hero-card') && <div className="text-center">
-          <div className="inline-block p-1 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mb-4">
-            <div className="bg-white rounded-full p-4 text-4xl">💼</div>
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900">Accounts Management</h1>
-          <p className="text-sm sm:text-base md:text-lg text-gray-600 mt-2 px-2">Manage company account books, petty cash, and delivery collections.</p>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-            <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-            Live backend table data
-          </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('accounts-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </div>}
-
-        {isWidgetVisible('accounts-modules-grid') && <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {modules.map((module) => {
-            if (!isWidgetVisible(module.widgetKey)) return null;
-            return (
-            <Link
-              key={module.title}
-              href={module.href}
-              className="group bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl border border-white/30 p-6 transition-all hover:-translate-y-1"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${module.color} text-white text-2xl flex items-center justify-center`}>{module.icon}</div>
-                {!widgetControlsLocked && <button type="button" onClick={(e) => { e.preventDefault(); stageWidgetVisibilityChange(module.widgetKey, false); }} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+          <dl className="grid grid-cols-2 rounded-lg border border-stone-200 bg-white lg:grid-cols-4 [&>div]:border-stone-100 max-lg:[&>div:nth-child(-n+2)]:border-b max-lg:[&>div:nth-child(odd)]:border-r lg:[&>div:not(:last-child)]:border-r">
+            {balances.map((b) => (
+              <div key={b.label} className="px-5 py-4">
+                <dt className="text-sm text-stone-500">{b.label}</dt>
+                <dd className={`mt-1 tabular-nums tracking-tight ${b.strong ? 'text-3xl font-semibold' : 'text-2xl font-medium'} ${b.value < 0 ? 'text-rose-700' : 'text-stone-900'}`}>
+                  {fmt(b.value)}
+                </dd>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">{module.title}</h3>
-              <p className="text-sm text-gray-600 mt-1">{module.desc}</p>
-            </Link>
-            );
-          })}
-          {!widgetControlsLocked && <div className="md:col-span-2"><button type="button" onClick={() => stageWidgetVisibilityChange('accounts-modules-grid', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </div>}
+            ))}
+          </dl>
+        </section>
+      )}
 
-      </main>
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{accountsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {isWidgetVisible('accounts-modules-grid') && (
+        <section aria-labelledby="accounts-sections-heading">
+          <div className="flex items-center justify-between">
+            <h2 id="accounts-sections-heading" className="text-sm font-medium text-stone-500">Books</h2>
+            {!widgetControlsLocked && (
+              <button type="button" onClick={() => stageWidgetVisibilityChange('accounts-modules-grid', false)} className={hideBtn} aria-label="Hide books" title="Hide">
+                ×
+              </button>
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {modules.map((module, index) => {
+              if (!isWidgetVisible(module.widgetKey)) return null;
+              return (
+                <div
+                  key={module.title}
+                  style={{ '--enter-delay': `${60 + index * 40}ms` } as React.CSSProperties}
+                  className="page-enter group relative flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300"
+                >
+                  <Link
+                    href={module.href}
+                    className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    aria-label={`Open ${module.title}`}
+                  />
+                  <img src={module.icon} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" draggable={false} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-semibold leading-snug text-stone-900">{module.title}</h3>
+                    <p className="mt-0.5 text-sm leading-snug text-stone-500">{module.desc}</p>
+                  </div>
+                  {!widgetControlsLocked && (
+                    <button
+                      type="button"
+                      onClick={() => stageWidgetVisibilityChange(module.widgetKey, false)}
+                      className={`${hideBtn} -mr-1.5 -mt-1`}
+                      aria-label={`Hide ${module.title}`}
+                      title="Hide"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <Link
+              href="/dashboard/accounts/cash-book"
+              className="page-enter group flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <img src="/icons/modules/reports.png" alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" draggable={false} />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[15px] font-semibold leading-snug text-stone-900">Cash Book</h3>
+                <p className="mt-0.5 text-sm leading-snug text-stone-500">Transfer and withdrawal journal with debit and credit postings.</p>
+              </div>
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{accountsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

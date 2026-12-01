@@ -758,10 +758,10 @@ export default function Inventory() {
     }
   };
 
-  const modalLabelClass = 'block text-xs font-semibold uppercase tracking-wide text-gray-600';
-  const modalInputClass = 'mt-1.5 block w-full rounded-xl border border-orange-100 bg-gradient-to-b from-white to-orange-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder:text-gray-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 focus:outline-none';
-  const modalSelectClass = 'mt-1.5 block w-full rounded-xl border border-orange-100 bg-gradient-to-b from-white to-orange-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 focus:outline-none';
-  const modalTextareaClass = 'mt-1.5 block w-full rounded-xl border border-orange-100 bg-gradient-to-b from-white to-orange-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder:text-gray-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100 focus:outline-none';
+  const modalLabelClass = 'block text-xs font-semibold text-stone-600';
+  const modalInputClass = 'mt-1.5 block w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm transition-all duration-200 placeholder:text-stone-400 focus:border-stone-500 focus:ring-4 focus:ring-emerald-600/20 focus:outline-none';
+  const modalSelectClass = 'mt-1.5 block w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm transition-all duration-200 focus:border-stone-500 focus:ring-4 focus:ring-emerald-600/20 focus:outline-none';
+  const modalTextareaClass = 'mt-1.5 block w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm transition-all duration-200 placeholder:text-stone-400 focus:border-stone-500 focus:ring-4 focus:ring-emerald-600/20 focus:outline-none';
   const uniqueStockItems = activeTab === 'raw_material'
     ? Array.from(new Map(items.map((item) => [item.inventory_item_id || item.id, item])).values())
     : items;
@@ -832,117 +832,103 @@ export default function Inventory() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen space-y-6 bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_23%),radial-gradient(circle_at_top_right,_rgba(245,158,11,0.14),_transparent_25%),linear-gradient(180deg,_#fffaf5_0%,_#fff7ed_42%,_#fff3e4_100%)] p-4 sm:p-6 lg:p-8">
+    <div className="space-y-6">
       {/* Header */}
-      {isWidgetVisible('stock-inventory-hero-card') && <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/75 shadow-[0_26px_90px_-45px_rgba(194,65,12,0.5)] backdrop-blur-xl">
-        <div className="grid gap-8 px-5 py-6 sm:px-6 lg:grid-cols-[1.3fr_1fr] lg:px-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-sm font-semibold text-orange-700">
-              <span className="h-2 w-2 rounded-full bg-orange-500"></span>
-              Inventory command center
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Inventory Management
-              </h3>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-                Manage raw materials and finished goods with richer visibility, cleaner records, and faster item-level decisions.
-              </p>
-            </div>
+      {isWidgetVisible('stock-inventory-hero-card') && <div className="page-enter space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-stone-900">Inventory Management</h2>
+            <p className="mt-0.5 max-w-2xl text-sm text-stone-500">Manage raw materials and finished goods with richer visibility, cleaner records, and faster item-level decisions.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {isWidgetVisible('stock-inventory-add-button') && <button
               onClick={openAddModal}
-              className="inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-300/50 transition hover:scale-[1.02] hover:from-orange-600 hover:to-yellow-500"
+              className="inline-flex items-center rounded-md bg-stone-900 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-stone-700"
             >
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
               Add Item
             </button>}
-            {!widgetControlsLocked && isWidgetVisible('stock-inventory-add-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-add-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-500 to-amber-500 p-5 text-white shadow-lg shadow-orange-300/45">
-              <p className="text-xs uppercase tracking-[0.24em] text-white/80">Total Items</p>
-              <p className="mt-2 text-3xl font-bold">{uniqueStockItems.length}</p>
-              <p className="mt-2 text-sm text-white/85">LKR {totalStockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} inventory value</p>
-            </div>
-            <div className="rounded-3xl border border-red-200 bg-white p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-[0.24em] text-red-500">Low Stock</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{lowStockItems}</p>
-              <p className="mt-2 text-sm text-slate-500">Need replenishment attention</p>
-            </div>
-            <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-600">Healthy Stock</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{inStockItems}</p>
-              <p className="mt-2 text-sm text-slate-500">Above minimum stock threshold</p>
-            </div>
+            {!widgetControlsLocked && isWidgetVisible('stock-inventory-add-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-add-button', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-hero-card', false)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700" aria-label="Hide header" title="Hide">×</button>}
           </div>
         </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        <dl className="grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Total Items</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{uniqueStockItems.length}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">LKR {totalStockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} inventory value</dd>
+          </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Low Stock</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{lowStockItems}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Need replenishment attention</dd>
+          </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Healthy Stock</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{inStockItems}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Above minimum stock threshold</dd>
+          </div>
+        </dl>
       </div>}
 
       {/* Store Tabs */}
-      {isWidgetVisible('stock-inventory-tabs-card') && <div className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-[0_18px_65px_-35px_rgba(194,65,12,0.42)]">
-        <div className="border-b border-orange-100 bg-gradient-to-r from-white via-orange-50/70 to-amber-50/70">
+      {isWidgetVisible('stock-inventory-tabs-card') && <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="border-b border-stone-200 bg-white">
           <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
             {isWidgetVisible('stock-inventory-tab-raw-button') && <>
               <button
                 onClick={() => setActiveTab('raw_material')}
                 className={`py-4 px-1 border-b-2 font-medium text-sm ${
                   activeTab === 'raw_material'
-                    ? 'border-orange-500 text-orange-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-orange-200'
+                    ? 'border-stone-900 text-stone-900'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-200'
                 }`}
               >
                 Raw Material Store
               </button>
-              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tab-raw-button', false)} className="my-3 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tab-raw-button', false)} className="my-3 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
             </>}
             {isWidgetVisible('stock-inventory-tab-finished-button') && <>
               <button
                 onClick={() => setActiveTab('finished_good')}
                 className={`py-4 px-1 border-b-2 font-medium text-sm ${
                   activeTab === 'finished_good'
-                    ? 'border-orange-500 text-orange-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-orange-200'
+                    ? 'border-stone-900 text-stone-900'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-200'
                 }`}
               >
                 Finished Goods Store
               </button>
-              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tab-finished-button', false)} className="my-3 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tab-finished-button', false)} className="my-3 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
             </>}
           </nav>
         </div>
 
         <div className="p-6">
           {/* Stats Cards */}
-          <div className="mb-2 flex items-center justify-between rounded-2xl border border-orange-100 bg-orange-50/60 px-4 py-2.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">Inventory Snapshot</p>
-            <p className="text-xs text-orange-700">Tip: click any row to view full item details</p>
+          <div className="mb-2 flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 px-4 py-2.5">
+            <p className="text-xs font-semibold text-stone-700">Inventory Snapshot</p>
+            <p className="text-xs text-stone-800">Tip: click any row to view full item details</p>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-            <div className="overflow-hidden rounded-2xl border border-orange-100 bg-gradient-to-br from-orange-50 to-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
               <div className="p-5">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-orange-500 rounded-md flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">📦</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
+                  <div className="w-0 flex-1">
                     <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">
+                      <dt className="text-sm font-medium text-stone-500 truncate">
                         Total Items
                       </dt>
-                      <dd className="text-lg font-medium text-gray-900">
+                      <dd className="text-lg font-medium text-stone-900">
                         {uniqueStockItems.length}
                       </dd>
                     </dl>
@@ -951,20 +937,15 @@ export default function Inventory() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-red-100 bg-gradient-to-br from-red-50 to-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
               <div className="p-5">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-red-500 rounded-md flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">⚠️</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
+                  <div className="w-0 flex-1">
                     <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">
+                      <dt className="text-sm font-medium text-stone-500 truncate">
                         Low Stock Items
                       </dt>
-                      <dd className="text-lg font-medium text-gray-900">
+                      <dd className="text-lg font-medium text-stone-900">
                         {lowStockItems}
                       </dd>
                     </dl>
@@ -973,20 +954,15 @@ export default function Inventory() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
               <div className="p-5">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-green-500 rounded-md flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">✅</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
+                  <div className="w-0 flex-1">
                     <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">
+                      <dt className="text-sm font-medium text-stone-500 truncate">
                         In Stock Items
                       </dt>
-                      <dd className="text-lg font-medium text-gray-900">
+                      <dd className="text-lg font-medium text-stone-900">
                         {inStockItems}
                       </dd>
                     </dl>
@@ -995,20 +971,15 @@ export default function Inventory() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
               <div className="p-5">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-blue-500 rounded-md flex items-center justify-center">
-                      <span className="text-white text-sm font-bold">💰</span>
-                    </div>
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
+                  <div className="w-0 flex-1">
                     <dl>
-                      <dt className="text-sm font-medium text-gray-500 truncate">
+                      <dt className="text-sm font-medium text-stone-500 truncate">
                         Total Value
                       </dt>
-                      <dd className="text-lg font-medium text-gray-900">
+                      <dd className="text-lg font-medium text-stone-900">
                         LKR {totalStockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </dd>
                     </dl>
@@ -1018,9 +989,9 @@ export default function Inventory() {
             </div>
           </div>
 
-          <div className="mb-4 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
+          <div className="mb-4 rounded-lg border border-stone-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-orange-600">Filter Items</p>
+              <p className="text-xs font-semibold text-stone-700">Filter Items</p>
               {isWidgetVisible('stock-inventory-filter-reset-button') && <button
                 type="button"
                 onClick={() => {
@@ -1030,30 +1001,30 @@ export default function Inventory() {
                   setRawQualityFilter('all');
                   setRawPackagingFilter('all');
                 }}
-                className="text-xs font-semibold text-slate-600 underline hover:text-slate-800"
+                className="text-xs font-semibold text-stone-600 underline hover:text-stone-800"
               >
                 Reset Filters
               </button>}
-              {!widgetControlsLocked && isWidgetVisible('stock-inventory-filter-reset-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-filter-reset-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && isWidgetVisible('stock-inventory-filter-reset-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-filter-reset-button', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
             </div>
             <div className={`grid grid-cols-1 gap-3 ${activeTab === 'raw_material' ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Search</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Search</label>
                 <input
                   type="text"
                   value={itemFilterQuery}
                   onChange={(e) => setItemFilterQuery(e.target.value)}
                   placeholder="Name, code, or category"
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100"
+                  className="w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Stock Status</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Stock Status</label>
                 <select
                   value={stockFilter}
                   onChange={(e) => setStockFilter(e.target.value as 'all' | 'in_stock' | 'low_stock' | 'out_stock')}
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100"
+                  className="w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 >
                   <option value="all">All</option>
                   <option value="in_stock">In Stock</option>
@@ -1063,11 +1034,11 @@ export default function Inventory() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Record Status</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Record Status</label>
                 <select
                   value={recordStatusFilter}
                   onChange={(e) => setRecordStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100"
+                  className="w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 >
                   <option value="all">All</option>
                   <option value="active">Active</option>
@@ -1077,11 +1048,11 @@ export default function Inventory() {
 
               {activeTab === 'raw_material' && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Batch Quality</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Batch Quality</label>
                   <select
                     value={rawQualityFilter}
                     onChange={(e) => setRawQualityFilter(e.target.value as 'all' | 'pending' | 'accepted' | 'rejected' | 'partial')}
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100"
+                    className="w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                   >
                     <option value="all">All</option>
                     <option value="accepted">Accepted</option>
@@ -1094,11 +1065,11 @@ export default function Inventory() {
 
               {activeTab === 'raw_material' && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Packaging Use</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Packaging Use</label>
                   <select
                     value={rawPackagingFilter}
                     onChange={(e) => setRawPackagingFilter(e.target.value as 'all' | 'packaging' | 'non_packaging')}
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100"
+                    className="w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                   >
                     <option value="all">All</option>
                     <option value="packaging">Packaging Materials</option>
@@ -1107,7 +1078,7 @@ export default function Inventory() {
                 </div>
               )}
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-stone-500">
               Showing {filteredVisibleItems.length === 0 ? 0 : tableStartIndex + 1} to {tableEndIndex} of {filteredVisibleItems.length} filtered item(s) • {visibleItems.length} total visible item(s)
             </p>
           </div>
@@ -1119,67 +1090,67 @@ export default function Inventory() {
             </div>
           ) : filteredVisibleItems.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-gray-400 text-sm">No items found in this store</div>
+              <div className="text-stone-400 text-sm">No items found in this store</div>
               {isWidgetVisible('stock-inventory-empty-add-button') && <button
                 onClick={openAddModal}
-                className="mt-4 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200"
+                className="mt-4 bg-stone-900 hover:bg-stone-900 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200"
               >
                 Add First Item
               </button>}
-              {!widgetControlsLocked && isWidgetVisible('stock-inventory-empty-add-button') && <div className="mt-2"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-empty-add-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+              {!widgetControlsLocked && isWidgetVisible('stock-inventory-empty-add-button') && <div className="mt-2"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-empty-add-button', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-[0_16px_55px_-35px_rgba(194,65,12,0.45)]">
-              <div className="border-b border-orange-100 bg-gradient-to-r from-slate-900 via-orange-900 to-amber-800 px-5 py-3.5">
-                <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-100">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+              <div className="border-b border-stone-100 px-5 py-3.5">
+                <h4 className="text-base font-semibold text-stone-900">
                   {activeTab === 'raw_material' ? 'Raw Material Inventory (Batch View)' : 'Finished Goods Inventory'}
                 </h4>
               </div>
               <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200">
-                {isWidgetVisible('stock-inventory-table-headings') && <thead className="bg-slate-100/80">
+              <table className="min-w-full divide-y divide-stone-200">
+                {isWidgetVisible('stock-inventory-table-headings') && <thead className="bg-stone-100/80">
                   <tr>
-                    {isWidgetVisible('stock-inventory-column-item') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-item') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>Item</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-item', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-item', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
-                    {isWidgetVisible('stock-inventory-column-stock') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-stock') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>{activeTab === 'raw_material' ? 'Batch Qty' : 'Stock Info'}</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-stock', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-stock', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
-                    {isWidgetVisible('stock-inventory-column-batch') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-batch') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>Batch</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-batch', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-batch', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
-                    {isWidgetVisible('stock-inventory-column-price') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-price') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>Price</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-price', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-price', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
-                    {isWidgetVisible('stock-inventory-column-status') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-status') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>Status</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-status', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-status', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
-                    {isWidgetVisible('stock-inventory-column-actions') && <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    {isWidgetVisible('stock-inventory-column-actions') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
                         <span>Actions</span>
-                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-actions', false)} className="rounded border border-slate-300 bg-white px-1 py-0 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                        {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-actions', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                         {!widgetControlsLocked && isWidgetVisible('stock-inventory-row-edit-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-row-edit-button', false)} className="rounded border border-indigo-300 bg-white px-1 py-0 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-50">✕</button>}
                         {!widgetControlsLocked && isWidgetVisible('stock-inventory-row-delete-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-row-delete-button', false)} className="rounded border border-red-300 bg-white px-1 py-0 text-[10px] font-semibold text-red-700 hover:bg-red-50">✕</button>}
                       </div>
                     </th>}
                   </tr>
                 </thead>}
-                <tbody className="bg-white divide-y divide-slate-200">
+                <tbody className="bg-white divide-y divide-stone-200">
                   {paginatedVisibleItems.map((item) => {
                     const stockStatus = getStockStatus(item);
                     const resolvedPrice = resolveItemPrice(item);
@@ -1204,22 +1175,22 @@ export default function Inventory() {
                       <tr
                         key={`${baseItemId}-${item.grn_item_id ?? item.id}`}
                         onClick={() => openItemDetails(item)}
-                        className="cursor-pointer transition hover:bg-orange-50/45"
+                        className="cursor-pointer transition hover:bg-stone-50"
                       >
                         {isWidgetVisible('stock-inventory-column-item') && <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
-                              <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center">
-                                <span className="text-orange-600 font-medium text-sm">
+                              <div className="h-10 w-10 rounded-full bg-stone-100 flex items-center justify-center">
+                                <span className="text-stone-700 font-medium text-sm">
                                   {item.name.charAt(0).toUpperCase()}
                                 </span>
                               </div>
                             </div>
                             <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">
+                              <div className="text-sm font-medium text-stone-900">
                                 {item.name}
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-stone-500">
                                 {item.code} • {item.category || 'Uncategorized'}
                               </div>
                             </div>
@@ -1228,10 +1199,10 @@ export default function Inventory() {
                         {isWidgetVisible('stock-inventory-column-stock') && <td className="px-6 py-4 whitespace-nowrap">
                           {activeTab === 'raw_material' ? (
                             <>
-                              <div className="text-sm font-semibold text-gray-900">
+                              <div className="text-sm font-semibold text-stone-900">
                                 {toSafeNumber(item.batch_accepted_quantity ?? item.batch_received_quantity ?? 0).toFixed(2)} {item.unit}
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-stone-500">
                                 Total Item Stock: {toSafeNumber(item.current_stock).toFixed(2)} {item.unit}
                               </div>
                               {isPackagingMaterialItem(item) && (
@@ -1241,37 +1212,37 @@ export default function Inventory() {
                                   </span>
                                 </div>
                               )}
-                              <div className="text-xs text-gray-500">
+                              <div className="text-xs text-stone-500">
                                 Min: {toSafeNumber(item.minimum_stock).toFixed(2)} {item.unit}
                               </div>
                             </>
                           ) : (
                             <>
-                              <div className="text-sm text-gray-900">
+                              <div className="text-sm text-stone-900">
                                 {item.current_stock} {item.unit}
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-stone-500">
                                 Min: {item.minimum_stock} {item.unit}
                               </div>
                             </>
                           )}
                           {item.location && (
-                            <div className="text-xs text-gray-400">
+                            <div className="text-xs text-stone-400">
                               {item.location}
                             </div>
                           )}
                         </td>}
                         {isWidgetVisible('stock-inventory-column-batch') && <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
+                          <div className="text-sm text-stone-900">
                             {batchNo || labelCode || (packagingBatchId ? `Batch #${packagingBatchId}` : '-')}
                           </div>
                           {activeTab === 'raw_material' && item.batch_received_date && (
-                            <div className="text-xs text-gray-500 mt-1">
+                            <div className="text-xs text-stone-500 mt-1">
                               Received: {new Date(item.batch_received_date).toLocaleDateString()}
                             </div>
                           )}
                           {activeTab === 'raw_material' && (
-                            <div className="text-xs text-gray-600 mt-1">
+                            <div className="text-xs text-stone-600 mt-1">
                               Qty: {toSafeNumber(item.batch_accepted_quantity ?? item.batch_received_quantity ?? 0).toFixed(2)} {item.unit}
                             </div>
                           )}
@@ -1293,7 +1264,7 @@ export default function Inventory() {
                             )}
                           </div>
                           {packagingBatchId && (
-                            <div className="text-xs text-gray-500 mt-1">
+                            <div className="text-xs text-stone-500 mt-1">
                               Batch #{packagingBatchId}
                             </div>
                           )}
@@ -1301,7 +1272,7 @@ export default function Inventory() {
                             <div className="text-xs text-amber-600 mt-1">Not synced from packaging yet</div>
                           )}
                         </td>}
-                        {isWidgetVisible('stock-inventory-column-price') && <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">
+                        {isWidgetVisible('stock-inventory-column-price') && <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-800">
                           LKR {displayPrice.toFixed(2)}
                         </td>}
                         {isWidgetVisible('stock-inventory-column-status') && <td className="px-6 py-4 whitespace-nowrap">
@@ -1319,7 +1290,7 @@ export default function Inventory() {
                             className={`mr-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                               isPackagingMaterialItem(item)
                                 ? 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
                             }`}
                           >
                             {packagingMarkingId === baseItemId
@@ -1353,16 +1324,16 @@ export default function Inventory() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-3 border-t border-orange-100 bg-orange-50/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-stone-200 bg-stone-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Rows</label>
+                <label className="text-xs font-semibold text-stone-500">Rows</label>
                 <select
                   value={tablePageSize}
                   onChange={(e) => {
                     setTablePageSize(Number(e.target.value));
                     setTablePage(1);
                   }}
-                  className="rounded-lg border border-orange-200 bg-white px-2 py-1.5 text-sm text-slate-700"
+                  className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-sm text-stone-700"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
@@ -1374,39 +1345,39 @@ export default function Inventory() {
                 {isWidgetVisible('stock-inventory-pagination-previous-button') && <button
                   onClick={() => setTablePage((prev) => Math.max(1, prev - 1))}
                   disabled={safeTablePage <= 1}
-                  className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>}
-                {!widgetControlsLocked && isWidgetVisible('stock-inventory-pagination-previous-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-pagination-previous-button', false)} className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-                <span className="text-sm font-semibold text-slate-700">
+                {!widgetControlsLocked && isWidgetVisible('stock-inventory-pagination-previous-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-pagination-previous-button', false)} className="rounded border border-stone-300 bg-white px-1.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
+                <span className="text-sm font-semibold text-stone-700">
                   Page {safeTablePage} of {totalTablePages}
                 </span>
                 {isWidgetVisible('stock-inventory-pagination-next-button') && <button
                   onClick={() => setTablePage((prev) => Math.min(totalTablePages, prev + 1))}
                   disabled={safeTablePage >= totalTablePages}
-                  className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>}
-                {!widgetControlsLocked && isWidgetVisible('stock-inventory-pagination-next-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-pagination-next-button', false)} className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                {!widgetControlsLocked && isWidgetVisible('stock-inventory-pagination-next-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-pagination-next-button', false)} className="rounded border border-stone-300 bg-white px-1.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
               </div>
             </div>
             </div>
           )}
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tabs-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-tabs-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>
       </div>}
 
       {/* Item Details Modal */}
       {isWidgetVisible('stock-inventory-item-details-modal-pane') && showItemDetailsModal && selectedItemDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-5xl overflow-hidden rounded-[30px] border border-white/20 bg-white shadow-[0_34px_120px_-40px_rgba(194,65,12,0.58)]">
-            <div className="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.36),_transparent_45%),linear-gradient(125deg,_rgba(154,52,18,0.95)_0%,_rgba(234,88,12,0.94)_45%,_rgba(249,115,22,0.9)_100%)]"></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4">
+          <div className="relative w-full max-w-5xl overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <div className="absolute inset-x-0 top-0 h-40 bg-stone-900"></div>
             <div className="relative max-h-[90vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
                 <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
+                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg border border-stone-200 bg-white/15 text-2xl">
                     🔎
                   </div>
                   <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Item Details</h3>
@@ -1416,7 +1387,7 @@ export default function Inventory() {
                 </div>
                 <button
                   onClick={() => setShowItemDetailsModal(false)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 bg-white/10 text-white transition hover:bg-white/20"
                 >
                   <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1426,57 +1397,57 @@ export default function Inventory() {
 
               <div className="space-y-5 px-6 pb-6 sm:px-8 sm:pb-8">
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-500">Identity</p>
-                    <div className="mt-3 space-y-2 text-sm text-slate-700">
-                      <p><span className="font-semibold text-slate-900">Name:</span> {selectedItemDetails.name}</p>
-                      <p><span className="font-semibold text-slate-900">Code:</span> {selectedItemDetails.code}</p>
-                      <p><span className="font-semibold text-slate-900">Category:</span> {selectedItemDetails.category || 'Uncategorized'}</p>
-                      <p><span className="font-semibold text-slate-900">Type:</span> {selectedItemDetails.type === 'raw_material' ? 'Raw Material' : 'Finished Good'}</p>
-                      <p><span className="font-semibold text-slate-900">Unit:</span> {selectedItemDetails.unit}</p>
+                  <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-600">Identity</p>
+                    <div className="mt-3 space-y-2 text-sm text-stone-700">
+                      <p><span className="font-semibold text-stone-900">Name:</span> {selectedItemDetails.name}</p>
+                      <p><span className="font-semibold text-stone-900">Code:</span> {selectedItemDetails.code}</p>
+                      <p><span className="font-semibold text-stone-900">Category:</span> {selectedItemDetails.category || 'Uncategorized'}</p>
+                      <p><span className="font-semibold text-stone-900">Type:</span> {selectedItemDetails.type === 'raw_material' ? 'Raw Material' : 'Finished Good'}</p>
+                      <p><span className="font-semibold text-stone-900">Unit:</span> {selectedItemDetails.unit}</p>
                     </div>
                   </section>
 
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-500">Stock and Commercial</p>
-                    <div className="mt-3 space-y-2 text-sm text-slate-700">
-                      <p><span className="font-semibold text-slate-900">Current Stock:</span> {selectedItemDetails.current_stock} {selectedItemDetails.unit}</p>
-                      <p><span className="font-semibold text-slate-900">Minimum Stock:</span> {selectedItemDetails.minimum_stock} {selectedItemDetails.unit}</p>
-                      <p><span className="font-semibold text-slate-900">Maximum Stock:</span> {selectedItemDetails.maximum_stock || 0} {selectedItemDetails.unit}</p>
-                      <p><span className="font-semibold text-slate-900">Unit Price:</span> LKR {resolveItemPrice(selectedItemDetails).toFixed(2)}</p>
+                  <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-600">Stock and Commercial</p>
+                    <div className="mt-3 space-y-2 text-sm text-stone-700">
+                      <p><span className="font-semibold text-stone-900">Current Stock:</span> {selectedItemDetails.current_stock} {selectedItemDetails.unit}</p>
+                      <p><span className="font-semibold text-stone-900">Minimum Stock:</span> {selectedItemDetails.minimum_stock} {selectedItemDetails.unit}</p>
+                      <p><span className="font-semibold text-stone-900">Maximum Stock:</span> {selectedItemDetails.maximum_stock || 0} {selectedItemDetails.unit}</p>
+                      <p><span className="font-semibold text-stone-900">Unit Price:</span> LKR {resolveItemPrice(selectedItemDetails).toFixed(2)}</p>
                       {selectedItemDetails.purchase_price !== undefined && (
-                        <p><span className="font-semibold text-slate-900">Purchase Price:</span> LKR {toSafeNumber(selectedItemDetails.purchase_price).toFixed(2)}</p>
+                        <p><span className="font-semibold text-stone-900">Purchase Price:</span> LKR {toSafeNumber(selectedItemDetails.purchase_price).toFixed(2)}</p>
                       )}
                       {selectedItemDetails.sell_price !== undefined && (
-                        <p><span className="font-semibold text-slate-900">Sell Price:</span> LKR {toSafeNumber(selectedItemDetails.sell_price).toFixed(2)}</p>
+                        <p><span className="font-semibold text-stone-900">Sell Price:</span> LKR {toSafeNumber(selectedItemDetails.sell_price).toFixed(2)}</p>
                       )}
                     </div>
                   </section>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-500">Supplier and Location</p>
-                    <div className="mt-3 space-y-2 text-sm text-slate-700">
-                      <p><span className="font-semibold text-slate-900">Supplier:</span> {selectedItemDetails.supplier_name || selectedItemDetails.supplier?.name || 'Not assigned'}</p>
-                      <p><span className="font-semibold text-slate-900">Location:</span> {selectedItemDetails.location || 'Not set'}</p>
-                      <p><span className="font-semibold text-slate-900">Expiry Date:</span> {selectedItemDetails.expiry_date ? new Date(selectedItemDetails.expiry_date).toLocaleDateString() : 'Not specified'}</p>
-                      <p><span className="font-semibold text-slate-900">Status:</span> {selectedItemDetails.status}</p>
+                  <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-600">Supplier and Location</p>
+                    <div className="mt-3 space-y-2 text-sm text-stone-700">
+                      <p><span className="font-semibold text-stone-900">Supplier:</span> {selectedItemDetails.supplier_name || selectedItemDetails.supplier?.name || 'Not assigned'}</p>
+                      <p><span className="font-semibold text-stone-900">Location:</span> {selectedItemDetails.location || 'Not set'}</p>
+                      <p><span className="font-semibold text-stone-900">Expiry Date:</span> {selectedItemDetails.expiry_date ? new Date(selectedItemDetails.expiry_date).toLocaleDateString() : 'Not specified'}</p>
+                      <p><span className="font-semibold text-stone-900">Status:</span> {selectedItemDetails.status}</p>
                     </div>
                   </section>
 
-                  <section className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-orange-600">Description</p>
-                    <p className="mt-3 text-sm leading-6 text-slate-700">
+                  <section className="rounded-lg border border-amber-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-700">Description</p>
+                    <p className="mt-3 text-sm leading-6 text-stone-700">
                       {selectedItemDetails.description || 'No description provided for this item.'}
                     </p>
                   </section>
                 </div>
 
-                <div className="sticky bottom-0 -mx-6 border-t border-orange-100 bg-white/95 px-6 py-4 text-right sm:-mx-8 sm:px-8">
+                <div className="sticky bottom-0 -mx-6 border-t border-stone-200 bg-white px-6 py-4 text-right sm:-mx-8 sm:px-8">
                   <button
                     onClick={() => setShowItemDetailsModal(false)}
-                    className="rounded-full border border-orange-200 bg-orange-50 px-5 py-2.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+                    className="rounded-full border border-stone-200 bg-stone-50 px-5 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
                   >
                     Close Details
                   </button>
@@ -1489,13 +1460,13 @@ export default function Inventory() {
 
       {/* Add/Edit Modal */}
       {isWidgetVisible('stock-inventory-form-modal-pane') && showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-5xl overflow-hidden rounded-[30px] border border-white/20 bg-white shadow-[0_34px_120px_-40px_rgba(234,88,12,0.55)]">
-            <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.36),_transparent_45%),linear-gradient(125deg,_rgba(194,65,12,0.95)_0%,_rgba(234,88,12,0.94)_45%,_rgba(249,115,22,0.9)_100%)]"></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4">
+          <div className="relative w-full max-w-5xl overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <div className="absolute inset-x-0 top-0 h-44 bg-stone-900"></div>
             <div className="relative max-h-[90vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
                 <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
+                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg border border-stone-200 bg-white/15 text-2xl">
                     {editingItem ? '✎' : '📦'}
                   </div>
                   <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -1507,7 +1478,7 @@ export default function Inventory() {
                 </div>
                 <button
                   onClick={() => setShowModal(false)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 bg-white/10 text-white transition hover:bg-white/20"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1517,10 +1488,10 @@ export default function Inventory() {
 
               <form onSubmit={handleSubmit} className="px-6 pb-6 sm:px-8 sm:pb-8">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Item Identity</p>
-                    <h4 className="mt-2 text-lg font-semibold text-gray-900">Core information</h4>
-                    <p className="mt-1 text-sm text-gray-500">Define item identity and classification for better store-level visibility.</p>
+                  <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-600">Item Identity</p>
+                    <h4 className="mt-2 text-lg font-semibold text-stone-900">Core information</h4>
+                    <p className="mt-1 text-sm text-stone-500">Define item identity and classification for better store-level visibility.</p>
 
                     <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
@@ -1570,7 +1541,7 @@ export default function Inventory() {
                             type="button"
                             onClick={addCategorySuggestion}
                             disabled={savingCategory}
-                            className="mt-2 inline-flex items-center rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="mt-2 inline-flex items-center rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {savingCategory ? 'Saving...' : 'Add Category'}
                           </button>
@@ -1612,9 +1583,9 @@ export default function Inventory() {
                   </section>
 
                   <div className="space-y-6">
-                    <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Stock Controls</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Quantities and status</h4>
+                    <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold text-stone-600">Stock Controls</p>
+                      <h4 className="mt-2 text-lg font-semibold text-stone-900">Quantities and status</h4>
                       <div className="mt-5 grid grid-cols-1 gap-4">
                         <div>
                           <label className={modalLabelClass}>Current Stock *</label>
@@ -1668,9 +1639,9 @@ export default function Inventory() {
                       </div>
                     </section>
 
-                    <section className="rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 via-amber-50 to-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Commercial Details</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Pricing and supply</h4>
+                    <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold text-stone-600">Commercial Details</p>
+                      <h4 className="mt-2 text-lg font-semibold text-stone-900">Pricing and supply</h4>
                       <div className="mt-5 grid grid-cols-1 gap-4">
                         <div>
                           <label className={modalLabelClass}>Unit Price (LKR) *</label>
@@ -1741,18 +1712,18 @@ export default function Inventory() {
                   </div>
                 </div>
 
-                <div className="sticky bottom-0 -mx-6 mt-6 flex justify-end space-x-3 border-t border-orange-100 bg-white/95 px-6 py-4 sm:-mx-8 sm:px-8">
+                <div className="sticky bottom-0 -mx-6 mt-6 flex justify-end space-x-3 border-t border-stone-200 bg-white px-6 py-4 sm:-mx-8 sm:px-8">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="rounded-full border border-orange-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+                    className="rounded-full border border-stone-200 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:ring-offset-2"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-orange-600 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-full bg-stone-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {saving ? 'Saving...' : (editingItem ? 'Update Item' : 'Add Item')}
                   </button>
@@ -1765,7 +1736,7 @@ export default function Inventory() {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div className="fixed inset-0 bg-stone-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
           <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
             <div className="mt-3 text-center">
               <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
@@ -1773,16 +1744,16 @@ export default function Inventory() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mt-4">
+              <h3 className="text-lg font-medium text-stone-900 mt-4">
                 Delete Item
               </h3>
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-sm text-stone-500 mt-2">
                 Are you sure you want to delete this item? This action cannot be undone.
               </p>
               <div className="flex justify-center space-x-3 mt-6">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="bg-white py-2 px-4 border border-stone-300 rounded-md shadow-sm text-sm font-medium text-stone-700 hover:bg-stone-50"
                 >
                   Cancel
                 </button>
@@ -1798,7 +1769,7 @@ export default function Inventory() {
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{stockInventoryWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{stockInventoryWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

@@ -102,6 +102,7 @@ class InventoryController extends Controller
             'grn.purchaseOrder.supplier',
             'purchaseOrderItem:id,inventory_item_id,unit_price',
         ])
+            ->whereHas('grn', fn ($q) => $q->where('store_status', 'accepted'))
             ->whereHas('purchaseOrderItem', function ($q) use ($inventoryItemIds) {
                 $q->whereIn('inventory_item_id', $inventoryItemIds);
             })
@@ -253,7 +254,7 @@ class InventoryController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to create inventory item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -354,7 +355,7 @@ class InventoryController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to update inventory item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -387,7 +388,7 @@ class InventoryController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete inventory item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }

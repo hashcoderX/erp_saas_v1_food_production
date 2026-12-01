@@ -385,29 +385,29 @@ export default function ProductionPerformanceReportsPage() {
     colSpan: number,
     emptyText: string
   ) => (
-    <section className="rounded-2xl border border-white/70 bg-white/90 shadow-lg overflow-hidden">
-      <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-cyan-50">
-        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+    <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+      <div className="px-4 py-3 border-b border-stone-100 bg-stone-50">
+        <h2 className="text-sm font-semibold text-stone-900">{title}</h2>
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-stone-200">
+          <thead className="bg-stone-50">
             <tr>
               {columns.map((col) => (
-                <th key={col} className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">{col}</th>
+                <th key={col} className="px-4 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">{col}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-100">
+          <tbody className="bg-white divide-y divide-stone-100">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-6 text-center text-sm text-gray-500">{emptyText}</td>
+                <td colSpan={colSpan} className="px-4 py-6 text-center text-sm text-stone-500">{emptyText}</td>
               </tr>
             ) : (
               rows.map((row, index) => (
                 <tr key={`${title}-${index}`} className="hover:bg-emerald-50/35">
                   {row.map((cell, cellIndex) => (
-                    <td key={`${title}-${index}-${cellIndex}`} className="px-4 py-2.5 text-sm text-gray-700">{cell}</td>
+                    <td key={`${title}-${index}-${cellIndex}`} className="px-4 py-2.5 text-sm text-stone-700">{cell}</td>
                   ))}
                 </tr>
               ))
@@ -420,57 +420,32 @@ export default function ProductionPerformanceReportsPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-teal-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-teal-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 h-72 w-72 rounded-full bg-emerald-200 blur-xl"></div>
-        <div className="absolute top-40 right-20 h-72 w-72 rounded-full bg-cyan-200 blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6 py-3">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-            <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-emerald-600 transition-colors">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="font-medium">Back to Reports</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => fetchData()}
-              disabled={loading}
-              className="rounded-full bg-gradient-to-r from-emerald-600 to-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:from-emerald-700 hover:to-cyan-700 disabled:opacity-60"
-            >
-              {loading ? 'Refreshing...' : 'Refresh Data'}
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
+      <main className="w-full space-y-6">
         <div className="text-center">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900">Production Performance Reports</h1>
-          <p className="mt-2 text-gray-600">Output analysis by day, machine, operator, line, product, shift and hour.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">Production Performance Reports</h2>
+          <p className="mt-2 text-stone-600">Output analysis by day, machine, operator, line, product, shift and hour.</p>
         </div>
 
-        {errorMessage && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
+        {errorMessage && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-lg">
+        <section className="rounded-lg border border-stone-200 bg-white p-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
-              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-2 py-2 text-sm text-black" />
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
+              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-full rounded-md border border-stone-300 px-2 py-2 text-sm text-stone-900" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
-              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-full rounded-md border border-gray-300 px-2 py-2 text-sm text-black" />
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
+              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-full rounded-md border border-stone-300 px-2 py-2 text-sm text-stone-900" />
             </div>
             <div className="flex items-end">
               <button
@@ -480,7 +455,7 @@ export default function ProductionPerformanceReportsPage() {
                   setFromDate(toDateInput(new Date(now.getFullYear(), now.getMonth(), 1)));
                   setToDate(toDateInput(now));
                 }}
-                className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                className="w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
               >
                 Reset to Current Month
               </button>
@@ -489,21 +464,21 @@ export default function ProductionPerformanceReportsPage() {
         </section>
 
         <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Planned Quantity</p>
-            <p className="mt-2 text-2xl font-bold text-emerald-900">{qty(productionAchievement.planned)}</p>
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-emerald-700">Planned Quantity</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{qty(productionAchievement.planned)}</p>
           </div>
-          <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-700">Actual Quantity</p>
-            <p className="mt-2 text-2xl font-bold text-cyan-900">{qty(productionAchievement.actual)}</p>
+          <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-cyan-700">Actual Quantity</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{qty(productionAchievement.actual)}</p>
           </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">Variance</p>
-            <p className="mt-2 text-2xl font-bold text-amber-900">{qty(productionAchievement.variance)}</p>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-amber-700">Variance</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{qty(productionAchievement.variance)}</p>
           </div>
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Production Achievement</p>
-            <p className="mt-2 text-2xl font-bold text-indigo-900">{productionAchievement.achievement.toFixed(2)}%</p>
+          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+            <p className="text-xs font-semibold tracking-[0.16em] text-indigo-700">Production Achievement</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{productionAchievement.achievement.toFixed(2)}%</p>
           </div>
         </section>
 
@@ -571,27 +546,27 @@ export default function ProductionPerformanceReportsPage() {
           )}
         </div>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow-lg p-4">
-          <h2 className="text-base font-semibold text-gray-900 mb-3">Production Plan Status Snapshot</h2>
+        <section className="rounded-lg border border-stone-200 bg-white p-4">
+          <h2 className="text-base font-semibold text-stone-900 mb-3">Production Plan Status Snapshot</h2>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Draft</p>
-              <p className="mt-1 text-xl font-bold text-slate-900">{statusSummary.draft}</p>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+              <p className="text-xs tracking-[0.14em] text-stone-600">Draft</p>
+              <p className="mt-1 text-xl font-bold text-stone-900">{statusSummary.draft}</p>
             </div>
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-blue-600">Planned</p>
+            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
+              <p className="text-xs tracking-[0.14em] text-blue-600">Planned</p>
               <p className="mt-1 text-xl font-bold text-blue-900">{statusSummary.planned}</p>
             </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-amber-600">In Progress</p>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs tracking-[0.14em] text-amber-600">In Progress</p>
               <p className="mt-1 text-xl font-bold text-amber-900">{statusSummary.in_progress}</p>
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-emerald-600">Completed</p>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+              <p className="text-xs tracking-[0.14em] text-emerald-600">Completed</p>
               <p className="mt-1 text-xl font-bold text-emerald-900">{statusSummary.completed}</p>
             </div>
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-              <p className="text-xs uppercase tracking-[0.14em] text-rose-600">Cancelled</p>
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3">
+              <p className="text-xs tracking-[0.14em] text-rose-600">Cancelled</p>
               <p className="mt-1 text-xl font-bold text-rose-900">{statusSummary.cancelled}</p>
             </div>
           </div>

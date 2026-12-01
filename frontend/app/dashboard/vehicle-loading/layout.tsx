@@ -3,60 +3,48 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export default function VehicleLoadingLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
+const tabs = [
+  { name: 'Overview', href: '/dashboard/vehicle-loading', exact: true },
+  { name: 'Loads', href: '/dashboard/vehicle-loading/loads' },
+  { name: 'Load items', href: '/dashboard/vehicle-loading/load-items' },
+  { name: 'Vehicles', href: '/dashboard/vehicle-loading/vehicles' },
+  { name: 'Routes', href: '/dashboard/vehicle-loading/routes' },
+  { name: 'Drivers', href: '/dashboard/vehicle-loading/drivers' },
+];
 
-  const navigation = [
-    { name: 'Loads', href: '/dashboard/vehicle-loading/loads', icon: '📦' },
-    { name: 'Load Items', href: '/dashboard/vehicle-loading/load-items', icon: '📋' },
-    { name: 'Vehicles', href: '/dashboard/vehicle-loading/vehicles', icon: '🚛' },
-    { name: 'Routes', href: '/dashboard/vehicle-loading/routes', icon: '🗺️' },
-    { name: 'Drivers', href: '/dashboard/vehicle-loading/drivers', icon: '👨‍🚗' },
-  ];
+export default function VehicleLoadingLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isActive = (tab: (typeof tabs)[number]) =>
+    tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Vehicle Loading Navigation */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-8">
-              <h1 className="text-2xl font-bold text-gray-900">Vehicle Loading</h1>
-              <nav className="flex space-x-6">
-                {navigation.map((item) => (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                      pathname === item.href
-                        ? 'bg-green-100 text-green-700'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                    }`}
-                  >
-                    <span className="mr-2">{item.icon}</span>
-                    {item.name}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-            <Link
-              href="/dashboard"
-              className="text-gray-600 hover:text-gray-900 text-sm font-medium"
-            >
-              ← Back to Dashboard
-            </Link>
-          </div>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <div className="border-b border-stone-200 bg-white">
+        <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Vehicle loading</h1>
+          <nav aria-label="Vehicle loading sections" className="-mb-px mt-4 flex gap-6 overflow-x-auto">
+            {tabs.map((tab) => {
+              const active = isActive(tab);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`whitespace-nowrap border-b-2 pb-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    active
+                      ? 'border-stone-900 font-medium text-stone-900'
+                      : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-800'
+                  }`}
+                >
+                  {tab.name}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="w-full px-3 sm:px-4 lg:px-6 py-8">
-        {children}
-      </div>
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );
 }

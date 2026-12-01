@@ -13,3 +13,9 @@
 
 # Local editor/project metadata
 .vscode/
+
+# Database dumps and backups contain business data and password hashes: never commit them
+*.sql
+*.sql.gz
+backend/backups/
+backend/storage/app/backups/

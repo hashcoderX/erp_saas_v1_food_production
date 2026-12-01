@@ -73,8 +73,11 @@ class PettyCashTransactionController extends Controller
         ], 201);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'a petty cash entry')) {
+            return $denied;
+        }
         $transaction = PettyCashTransaction::find($id);
 
         if (!$transaction) {
@@ -84,6 +87,7 @@ class PettyCashTransactionController extends Controller
             ], 404);
         }
 
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $transaction, 'petty cash entry');
         $transaction->delete();
 
         return response()->json([

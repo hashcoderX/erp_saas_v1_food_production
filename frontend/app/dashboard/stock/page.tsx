@@ -38,56 +38,12 @@ const stockWidgetItems = [
 ];
 
 const quickActions = [
-  {
-    key: 'stock-dashboard-quick-action-inventory',
-    href: '/dashboard/stock/inventory',
-    icon: '📦',
-    title: 'View Inventory',
-    subtitle: 'Items, pricing, batches',
-    className: 'border-orange-200 bg-orange-50 hover:bg-orange-100',
-    titleClassName: 'text-orange-900',
-    subtitleClassName: 'text-orange-700',
-  },
-  {
-    key: 'stock-dashboard-quick-action-suppliers',
-    href: '/dashboard/stock/suppliers',
-    icon: '🚚',
-    title: 'Manage Suppliers',
-    subtitle: 'Partners and sourcing',
-    className: 'border-sky-200 bg-sky-50 hover:bg-sky-100',
-    titleClassName: 'text-sky-900',
-    subtitleClassName: 'text-sky-700',
-  },
-  {
-    key: 'stock-dashboard-quick-action-levels',
-    href: '/dashboard/stock/levels',
-    icon: '📊',
-    title: 'Stock Levels',
-    subtitle: 'Monitor thresholds',
-    className: 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100',
-    titleClassName: 'text-emerald-900',
-    subtitleClassName: 'text-emerald-700',
-  },
-  {
-    key: 'stock-dashboard-quick-action-reports',
-    href: '/dashboard/stock/reports',
-    icon: '📈',
-    title: 'Reports',
-    subtitle: 'Usage and valuation',
-    className: 'border-violet-200 bg-violet-50 hover:bg-violet-100',
-    titleClassName: 'text-violet-900',
-    subtitleClassName: 'text-violet-700',
-  },
-  {
-    key: 'stock-dashboard-quick-action-transfers',
-    href: '/dashboard/stock/transfers',
-    icon: '🔄',
-    title: 'Transfer to Outlets',
-    subtitle: 'Internal distribution',
-    className: 'border-indigo-200 bg-indigo-50 hover:bg-indigo-100',
-    titleClassName: 'text-indigo-900',
-    subtitleClassName: 'text-indigo-700',
-  },
+  { key: 'stock-dashboard-quick-action-goods-in', href: '/dashboard/stock/goods-in', icon: '/icons/modules/manage-stock.png', title: 'Goods in', subtitle: 'Accept deliveries into stock' },
+  { key: 'stock-dashboard-quick-action-inventory', href: '/dashboard/stock/inventory', icon: '/icons/modules/manage-stock.png', title: 'Inventory', subtitle: 'Items, pricing and batches' },
+  { key: 'stock-dashboard-quick-action-suppliers', href: '/dashboard/stock/suppliers', icon: '/icons/modules/vehicle-loading.png', title: 'Suppliers', subtitle: 'Partners and sourcing' },
+  { key: 'stock-dashboard-quick-action-levels', href: '/dashboard/stock/levels', icon: '/icons/hrm/sales-targets.png', title: 'Stock levels', subtitle: 'Watch reorder thresholds' },
+  { key: 'stock-dashboard-quick-action-reports', href: '/dashboard/stock/reports', icon: '/icons/modules/reports.png', title: 'Reports', subtitle: 'Usage and valuation' },
+  { key: 'stock-dashboard-quick-action-transfers', href: '/dashboard/stock/transfers', icon: '/icons/modules/distribution.png', title: 'Transfers', subtitle: 'Send stock to outlets' },
 ];
 
 export default function StockManagement() {
@@ -114,38 +70,10 @@ export default function StockManagement() {
   const hiddenWidgetCount = stockWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
 
   const statCards = useMemo(() => ([
-    {
-      key: 'stock-dashboard-stat-total-items',
-      title: 'Total Items',
-      value: totalItems.toLocaleString(),
-      icon: '📦',
-      tone: 'from-orange-500 to-amber-500',
-      panel: 'from-orange-50 to-amber-50 border-orange-200',
-    },
-    {
-      key: 'stock-dashboard-stat-low-stock-items',
-      title: 'Low Stock Items',
-      value: lowStockItems.toLocaleString(),
-      icon: '⚠️',
-      tone: 'from-red-500 to-rose-500',
-      panel: 'from-red-50 to-rose-50 border-red-200',
-    },
-    {
-      key: 'stock-dashboard-stat-total-suppliers',
-      title: 'Total Suppliers',
-      value: totalSuppliers.toLocaleString(),
-      icon: '🚚',
-      tone: 'from-sky-500 to-cyan-500',
-      panel: 'from-sky-50 to-cyan-50 border-sky-200',
-    },
-    {
-      key: 'stock-dashboard-stat-out-of-stock-items',
-      title: 'Out of Stock',
-      value: outOfStockItems.toLocaleString(),
-      icon: '❌',
-      tone: 'from-slate-500 to-slate-600',
-      panel: 'from-slate-50 to-gray-100 border-slate-200',
-    },
+    { key: 'stock-dashboard-stat-total-items', title: 'Items', raw: totalItems, value: totalItems.toLocaleString(), alert: '' },
+    { key: 'stock-dashboard-stat-low-stock-items', title: 'Low stock', raw: lowStockItems, value: lowStockItems.toLocaleString(), alert: 'text-amber-700' },
+    { key: 'stock-dashboard-stat-total-suppliers', title: 'Suppliers', raw: totalSuppliers, value: totalSuppliers.toLocaleString(), alert: '' },
+    { key: 'stock-dashboard-stat-out-of-stock-items', title: 'Out of stock', raw: outOfStockItems, value: outOfStockItems.toLocaleString(), alert: 'text-rose-700' },
   ]), [totalItems, lowStockItems, totalSuppliers, outOfStockItems]);
 
   const readDashboardSummaryCache = (): DashboardSummarySnapshot | null => {
@@ -382,126 +310,154 @@ export default function StockManagement() {
     }
   }, [token, fetchDashboardData, fetchWidgetVisibility]);
 
-  if (!token) {
+  if (!token || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-100 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-100 flex items-center justify-center">
-        <PageSkeleton />
-      </div>
+  const hideBtnClass =
+    'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const HideButton = ({ widgetKey, label, className = '' }: { widgetKey: string; label: string; className?: string }) =>
+    widgetControlsLocked ? null : (
+      <button
+        type="button"
+        onClick={() => stageWidgetVisibilityChange(widgetKey, false)}
+        className={`${hideBtnClass} ${className}`}
+        aria-label={`Hide ${label}`}
+        title="Hide"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+          <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     );
-  }
+  const toolbarBtn =
+    'rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50';
+
+  const visibleStats = statCards.filter((stat) => isWidgetVisible(stat.key));
+  const visibleActions = quickActions.filter((action) => isWidgetVisible(action.key));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-100 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-orange-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-28 right-10 w-80 h-80 bg-amber-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-16 left-1/3 w-80 h-80 bg-yellow-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
-
-      <div className="relative z-10 space-y-8 w-full px-3 sm:px-4 lg:px-6 py-8">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-              <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-              <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-              <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-            </div>
-          </div>
-        </section>
-
-        {isWidgetVisible('stock-dashboard-hero-card') && <section className="rounded-3xl border border-white/60 bg-white/75 backdrop-blur-xl shadow-xl p-6 sm:p-8">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-            <div>
-              <p className="inline-flex items-center rounded-full bg-orange-100 border border-orange-200 px-3 py-1 text-xs font-semibold text-orange-700 uppercase tracking-wide">
-                Warehouse Intelligence
-              </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-slate-900">Stock Management Dashboard</h2>
-              <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-2xl">
-                Track inventory health, supplier coverage, and stock risks with one operational cockpit.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {isWidgetVisible('stock-dashboard-hero-action-button') && <Link
-                href="/dashboard/stock/inventory"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-200/70 hover:from-orange-600 hover:to-amber-600 transition"
-              >
-                <span>Open Inventory</span>
-                <span>→</span>
-              </Link>}
-              {!widgetControlsLocked && isWidgetVisible('stock-dashboard-hero-action-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-dashboard-hero-action-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-            </div>
-          </div>
-          {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-dashboard-hero-card', false)} className="mt-4 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-        </section>}
-
-        {isWidgetVisible('stock-dashboard-stats-section') && <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {statCards.filter((stat) => isWidgetVisible(stat.key)).map((stat) => (
-            <article key={stat.key} className={`relative rounded-2xl border bg-gradient-to-br ${stat.panel} p-5 shadow-md hover:shadow-lg transition`}>
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-slate-600">{stat.title}</p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">{stat.value}</p>
-                </div>
-                <div className={`h-11 w-11 rounded-xl bg-gradient-to-br ${stat.tone} text-white flex items-center justify-center text-lg shadow`}>
-                  {stat.icon}
-                </div>
-              </div>
-              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange(stat.key, false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-            </article>
-          ))}
-          {!widgetControlsLocked && <div className="sm:col-span-2 xl:col-span-4">
-            <button type="button" onClick={() => stageWidgetVisibilityChange('stock-dashboard-stats-section', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>
-          </div>}
-        </section>}
-
-        {isWidgetVisible('stock-dashboard-quick-actions-card') && <section className="rounded-3xl border border-white/60 bg-white/80 backdrop-blur-xl shadow-xl p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xl font-semibold text-slate-900">Quick Actions</h3>
-              <p className="text-sm text-slate-600 mt-1">Jump directly into day-to-day stock operations.</p>
-            </div>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-dashboard-quick-actions-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-          </div>
-
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-            {quickActions.filter((action) => isWidgetVisible(action.key)).map((action) => (
-              <div key={action.key} className="relative">
-                <Link href={action.href} className={`group block rounded-xl border p-4 transition ${action.className}`}>
-                  <div className="text-2xl">{action.icon}</div>
-                  <div className={`mt-2 text-sm font-semibold ${action.titleClassName}`}>{action.title}</div>
-                  <div className={`text-xs mt-1 ${action.subtitleClassName}`}>{action.subtitle}</div>
+    <div className="space-y-8">
+      {/* Intro + primary action */}
+      {isWidgetVisible('stock-dashboard-hero-card') && (
+        <div className="page-enter flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-2xl text-sm text-stone-500">
+            Inventory health, supplier coverage and items that need attention.
+          </p>
+          <div className="flex items-center gap-1">
+            {isWidgetVisible('stock-dashboard-hero-action-button') && (
+              <>
+                <Link
+                  href="/dashboard/stock/inventory"
+                  className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+                >
+                  Open inventory
                 </Link>
-                {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange(action.key, false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                <HideButton widgetKey="stock-dashboard-hero-action-button" label="open inventory button" />
+              </>
+            )}
+            <HideButton widgetKey="stock-dashboard-hero-card" label="intro" />
+          </div>
+        </div>
+      )}
+
+      {/* Stats */}
+      {isWidgetVisible('stock-dashboard-stats-section') && visibleStats.length > 0 && (
+        <section aria-label="Stock summary">
+          <div className="mb-2 flex justify-end">
+            <HideButton widgetKey="stock-dashboard-stats-section" label="stock summary" />
+          </div>
+          <dl
+            className="page-enter grid grid-cols-2 rounded-lg border border-stone-200 bg-white xl:grid-cols-4 [&>div]:border-stone-100 max-xl:[&>div:nth-child(-n+2)]:border-b max-xl:[&>div:nth-child(odd)]:border-r xl:[&>div:not(:last-child)]:border-r"
+            style={{ '--enter-delay': '40ms' } as React.CSSProperties}
+          >
+            {visibleStats.map((stat) => (
+              <div key={stat.key} className="flex items-start justify-between gap-2 px-5 py-4">
+                <div>
+                  <dt className="text-sm text-stone-500">{stat.title}</dt>
+                  <dd className={`mt-1 text-3xl font-semibold tabular-nums tracking-tight ${stat.alert && stat.raw > 0 ? stat.alert : 'text-stone-900'}`}>
+                    {stat.value}
+                  </dd>
+                </div>
+                <HideButton widgetKey={stat.key} label={stat.title} className="-mr-1.5 -mt-1" />
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {/* Quick actions */}
+      {isWidgetVisible('stock-dashboard-quick-actions-card') && (
+        <section aria-labelledby="stock-actions-heading">
+          <div className="flex items-center justify-between">
+            <h2 id="stock-actions-heading" className="text-sm font-medium text-stone-500">Go to</h2>
+            <HideButton widgetKey="stock-dashboard-quick-actions-card" label="shortcuts" />
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            {visibleActions.map((action, index) => (
+              <div
+                key={action.key}
+                style={{ '--enter-delay': `${80 + index * 40}ms` } as React.CSSProperties}
+                className="page-enter group relative flex items-start gap-3 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300"
+              >
+                <Link
+                  href={action.href}
+                  className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  aria-label={action.title}
+                />
+                <img src={action.icon} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-stone-900">{action.title}</h3>
+                  <p className="mt-0.5 text-[13px] text-stone-500">{action.subtitle}</p>
+                </div>
+                <HideButton widgetKey={action.key} label={action.title} className="-mr-1.5 -mt-1" />
               </div>
             ))}
           </div>
-        </section>}
+        </section>
+      )}
 
-        {isWidgetVisible('stock-dashboard-recent-activity-card') && <section className="rounded-3xl border border-white/60 bg-white/80 backdrop-blur-xl shadow-xl p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xl font-semibold text-slate-900">Recent Activity</h3>
-            <div className="flex items-center gap-2">
-              <span className="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Coming Soon</span>
-              {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-dashboard-recent-activity-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-            </div>
+      {/* Recent activity */}
+      {isWidgetVisible('stock-dashboard-recent-activity-card') && (
+        <section aria-labelledby="stock-activity-heading" className="rounded-lg border border-stone-200 bg-white">
+          <div className="flex items-center justify-between border-b border-stone-100 px-5 py-3.5">
+            <h2 id="stock-activity-heading" className="text-base font-semibold text-stone-900">Recent activity</h2>
+            <HideButton widgetKey="stock-dashboard-recent-activity-card" label="recent activity" />
           </div>
-          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
-            <p className="text-sm text-slate-500">Recent stock activities will appear here once event tracking is enabled.</p>
-          </div>
-        </section>}
-      </div>
+          <p className="px-5 py-10 text-center text-sm text-stone-500">
+            Stock movements will show here once activity tracking is switched on.
+          </p>
+        </section>
+      )}
+
+      {/* Widget controls (admin) */}
+      <section aria-label="Widget controls" className="flex flex-wrap items-center gap-2 border-t border-stone-200 pt-4 text-xs text-stone-500">
+        <span className="mr-auto">
+          {widgetControlsLocked ? 'Layout is locked.' : 'Layout editing is on. Use × to hide a widget.'}
+          {pendingWidgetChanges.length > 0 && ` ${pendingWidgetChanges.length} unsaved change${pendingWidgetChanges.length === 1 ? '' : 's'}.`}
+        </span>
+        <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className={toolbarBtn}>
+          Restore hidden ({hiddenWidgetCount})
+        </button>
+        {widgetControlsLocked ? (
+          <button type="button" onClick={openUnlockWidgetsAfterFix} className={toolbarBtn}>
+            Unlock layout
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')}
+            disabled={pendingWidgetChanges.length === 0}
+            className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Save layout
+          </button>
+        )}
+      </section>
 
       {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{stockWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>

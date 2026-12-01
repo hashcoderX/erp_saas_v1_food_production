@@ -759,7 +759,7 @@ export default function LoadItemsPage() {
       case 'cancelled':
         return 'border border-rose-200 bg-rose-100 text-rose-700';
       default:
-        return 'border border-slate-200 bg-slate-100 text-slate-700';
+        return 'border border-stone-200 bg-stone-100 text-stone-700';
     }
   };
 
@@ -769,9 +769,9 @@ export default function LoadItemsPage() {
       : 'border border-cyan-200 bg-cyan-100 text-cyan-700';
   };
 
-  const inputClass = 'w-full rounded-xl border border-emerald-200 bg-white/90 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100';
-  const sectionCardClass = 'rounded-2xl border border-white/60 bg-white/90 shadow-[0_18px_65px_-35px_rgba(16,185,129,0.45)] backdrop-blur-lg';
-  const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500';
+  const inputClass = 'w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100';
+  const sectionCardClass = 'rounded-lg border border-stone-200 bg-white  ';
+  const labelClass = 'mb-1.5 block text-xs font-semibold text-stone-500';
 
   const filteredInventoryItems = inventoryItems
     .filter((item) => {
@@ -864,7 +864,7 @@ export default function LoadItemsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -872,67 +872,66 @@ export default function LoadItemsPage() {
 
   return (
     <div className="relative min-h-screen p-6">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_26%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_55%,_#f8fafc_100%)]" />
       <div className="w-full">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm mb-6">
+        <section className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm mb-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-              <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
+              <h3 className="text-sm font-semibold text-stone-900">Widget Controls</h3>
+              <p className="text-xs text-stone-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-              <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-              <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
+              <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40">Save layout</button>
+              <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-40">Restore hidden ({hiddenWidgetCount})</button>
+              <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 disabled:opacity-40">Unlock layout</button>
             </div>
           </div>
         </section>
 
         {/* Header */}
-        {isWidgetVisible('vehicle-loading-load-items-hero-card') && <div className="rounded-[28px] border border-white/70 bg-white/85 p-6 mb-6 shadow-[0_26px_90px_-45px_rgba(16,185,129,0.5)] backdrop-blur-xl">
+        {isWidgetVisible('vehicle-loading-load-items-hero-card') && <div className="page-enter mb-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900">Load Items Management</h1>
-              <p className="text-slate-600 mt-2">Manage item-wise loading with quick search, editing, and export tools.</p>
+              <h2 className="text-lg font-semibold text-stone-900">Load Items</h2>
+              <p className="text-stone-600 mt-2">Manage item-wise loading with quick search, editing, and export tools.</p>
             </div>
             <button
               onClick={() => router.push('/dashboard/vehicle-loading/loads')}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
             >
               Back to Loads
             </button>
           </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
 
         {/* Load Selection */}
         {isWidgetVisible('vehicle-loading-load-items-load-selection-card') && <div className={`${sectionCardClass} p-6 mb-6`}>
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">Select Load</h2>
+          <h2 className="text-xl font-semibold text-stone-900 mb-4">Select Load</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {pagedLoads.map((load) => (
               <div
                 key={load.id}
                 onClick={() => setSelectedLoad(load)}
-                className={`p-4 rounded-2xl cursor-pointer transition-all border ${
+                className={`p-4 rounded-lg cursor-pointer transition-all border ${
                   selectedLoad?.id === load.id
-                    ? 'border-emerald-400 bg-gradient-to-br from-emerald-50 to-cyan-50 shadow-md'
-                    : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm'
+                    ? 'border-emerald-400 bg-white shadow-md'
+                    : 'border-stone-200 bg-white hover:border-emerald-300 hover:shadow-sm'
                 }`}
               >
-                <div className="font-semibold text-slate-900">{load.load_number}</div>
-                <div className="text-sm text-slate-600">
+                <div className="font-semibold text-stone-900">{load.load_number}</div>
+                <div className="text-sm text-stone-600">
                   {load.vehicle?.registration_number} - {load.route?.name}
                 </div>
-                <div className="text-sm text-slate-500">{formatDisplayDate(load.load_date)}</div>
-                <div className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold uppercase mt-2 ${getLoadStatusClass(load.status)}`}>
+                <div className="text-sm text-stone-500">{formatDisplayDate(load.load_date)}</div>
+                <div className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold mt-2 ${getLoadStatusClass(load.status)}`}>
                   {load.status.replace('_', ' ')}
                 </div>
               </div>
             ))}
           </div>
           {loads.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="text-xs text-slate-600">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+              <p className="text-xs text-stone-600">
                 Showing {loadSelectionStartIndex + 1} - {Math.min(loadSelectionStartIndex + loadSelectionPageSize, loads.length)} of {loads.length} loads
               </p>
               <div className="flex items-center gap-2">
@@ -940,54 +939,54 @@ export default function LoadItemsPage() {
                   type="button"
                   onClick={() => setLoadSelectionPage((prev) => Math.max(1, prev - 1))}
                   disabled={safeLoadSelectionPage === 1}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                  className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-xs font-semibold text-slate-700">
+                <span className="text-xs font-semibold text-stone-700">
                   Page {safeLoadSelectionPage} of {loadSelectionTotalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setLoadSelectionPage((prev) => Math.min(loadSelectionTotalPages, prev + 1))}
                   disabled={safeLoadSelectionPage === loadSelectionTotalPages}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                  className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50"
                 >
                   Next
                 </button>
               </div>
             </div>
           )}
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-load-selection-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-load-selection-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
 
         {isWidgetVisible('vehicle-loading-load-items-workspace-card') && selectedLoad && (
           <>
             {/* Load Summary */}
             <div className={`${sectionCardClass} p-6 mb-6`}>
-              <h2 className="text-xl font-semibold text-slate-900 mb-4">
+              <h2 className="text-xl font-semibold text-stone-900 mb-4">
                 Load: {selectedLoad.load_number}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs uppercase tracking-[0.12em] text-slate-500">Vehicle</div>
-                  <div className="font-semibold text-slate-900 mt-1">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+                  <div className="text-xs text-stone-500">Vehicle</div>
+                  <div className="font-semibold text-stone-900 mt-1">
                     {selectedLoad.vehicle?.registration_number}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs uppercase tracking-[0.12em] text-slate-500">Route</div>
-                  <div className="font-semibold text-slate-900 mt-1">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+                  <div className="text-xs text-stone-500">Route</div>
+                  <div className="font-semibold text-stone-900 mt-1">
                     {selectedLoad.route?.name}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs uppercase tracking-[0.12em] text-slate-500">Total Items</div>
-                  <div className="font-semibold text-slate-900 mt-1">{loadItems.length}</div>
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+                  <div className="text-xs text-stone-500">Total Items</div>
+                  <div className="font-semibold text-stone-900 mt-1">{loadItems.length}</div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="text-xs uppercase tracking-[0.12em] text-slate-500">Total Value</div>
-                  <div className="font-semibold text-slate-900 mt-1">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+                  <div className="text-xs text-stone-500">Total Value</div>
+                  <div className="font-semibold text-stone-900 mt-1">
                     LKR {getTotalValue().toLocaleString()}
                   </div>
                 </div>
@@ -995,7 +994,7 @@ export default function LoadItemsPage() {
             </div>
 
             <div className={`${sectionCardClass} relative z-30 overflow-visible p-6 mb-6`}>
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">
+              <h3 className="text-lg font-semibold text-stone-900 mb-4">
                 {editingItem ? 'Edit Load Item' : 'Add New Load Item'}
               </h3>
               <form onSubmit={handleSubmit}>
@@ -1026,7 +1025,7 @@ export default function LoadItemsPage() {
                       className={inputClass}
                     />
                     {showItemDropdown && filteredInventoryItems.length > 0 && (
-                      <div ref={itemDropdownRef} className="z-[120] mt-2 w-full rounded-xl border border-emerald-100 bg-white shadow-2xl max-h-56 overflow-y-auto lg:absolute lg:left-0 lg:top-full">
+                      <div ref={itemDropdownRef} className="z-[120] mt-2 w-full rounded-xl border border-emerald-100 bg-white shadow-xl max-h-56 overflow-y-auto lg:absolute lg:left-0 lg:top-full">
                         {filteredInventoryItems.map((item, index) => {
                           const availableQty = resolveAvailableQty(item);
                           const batchLabel = formatBatchLabel(item);
@@ -1036,13 +1035,13 @@ export default function LoadItemsPage() {
                             type="button"
                             data-index={index}
                             onClick={() => selectInventoryItem(item)}
-                            className={`w-full text-left px-3 py-2 border-b border-slate-100 last:border-b-0 ${
+                            className={`w-full text-left px-3 py-2 border-b border-stone-100 last:border-b-0 ${
                               highlightedItemIndex === index ? 'bg-emerald-100' : 'hover:bg-emerald-50'
                             }`}
                           >
-                            <div className="text-sm font-medium text-slate-900">{item.code} - {item.name}</div>
-                            <div className="text-xs text-slate-500">Batch: {batchLabel} | Qty: {availableQty.toFixed(2)} {item.unit}</div>
-                            <div className="text-xs text-slate-500">
+                            <div className="text-sm font-medium text-stone-900">{item.code} - {item.name}</div>
+                            <div className="text-xs text-stone-500">Batch: {batchLabel} | Qty: {availableQty.toFixed(2)} {item.unit}</div>
+                            <div className="text-xs text-stone-500">
                               Out: LKR {resolveOutPrice(item).toFixed(2)} | Sell: LKR {resolveSellPrice(item).toFixed(2)}
                             </div>
                           </button>
@@ -1140,7 +1139,7 @@ export default function LoadItemsPage() {
                         setEditingItem(null);
                         resetForm();
                       }}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 flex items-center justify-center gap-2"
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100 flex items-center justify-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1149,7 +1148,7 @@ export default function LoadItemsPage() {
                     </button>
                     <button
                       type="submit"
-                      className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700 flex items-center justify-center gap-2"
+                      className="w-full rounded-xl bg-stone-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 flex items-center justify-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         {editingItem ? (
@@ -1168,59 +1167,59 @@ export default function LoadItemsPage() {
             {/* Load Items Table */}
             <div className={`${sectionCardClass} relative z-10 overflow-hidden`}>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200">
-                  <thead className="bg-slate-100/80">
+                <table className="min-w-full divide-y divide-stone-200">
+                  <thead className="bg-stone-100/80">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Product Code
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Name
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Type
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Out Price
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Sell Price
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Quantity
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Total Value
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-slate-100">
+                  <tbody className="bg-white divide-y divide-stone-100">
                     {loadItems.map((item) => (
                       <tr key={item.id} className="transition hover:bg-emerald-50/35">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-900">
                           {item.product_code}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                           {item.name}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold uppercase ${getItemTypeClass(item.type)}`}>
+                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getItemTypeClass(item.type)}`}>
                             {item.type.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                           LKR {item.out_price.toLocaleString()}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                           LKR {item.sell_price.toLocaleString()}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                           {item.qty.toLocaleString()}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-800">
                           LKR {(item.sell_price * item.qty).toLocaleString()}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -1247,18 +1246,18 @@ export default function LoadItemsPage() {
             {/* Action Buttons */}
             <div className={`${sectionCardClass} p-6 mt-6`}>
               <div className="flex justify-between items-center">
-                <h2 className="text-xl font-semibold text-slate-900">Load Items</h2>
+                <h2 className="text-xl font-semibold text-stone-900">Load Items</h2>
                 <div className="space-x-3">
                   <button
                     onClick={handleConfirmLoad}
                     disabled={loadItems.length === 0 || !selectedLoad || selectedLoad.status !== 'pending' || confirmingLoad}
-                    className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200/70 transition hover:from-violet-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {confirmingLoad ? 'Confirming...' : selectedLoad?.status === 'pending' ? 'Load Confirm' : 'Load Confirmed'}
                   </button>
                   <button
                     onClick={() => setShowCsvModal(true)}
-                    className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-700"
+                    className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                   >
                     Upload CSV
                   </button>
@@ -1267,7 +1266,7 @@ export default function LoadItemsPage() {
                       setEditingItem(null);
                       resetForm();
                     }}
-                    className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700"
+                    className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                   >
                     New Item
                   </button>
@@ -1279,23 +1278,23 @@ export default function LoadItemsPage() {
 
         {/* CSV Upload Modal */}
         {isWidgetVisible('vehicle-loading-load-items-csv-modal-pane') && showCsvModal && (
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/45 px-4 py-8">
             <div className="mx-auto w-full max-w-3xl">
-              <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/90 shadow-[0_30px_120px_-50px_rgba(16,185,129,0.55)] backdrop-blur-xl">
-                <div className="flex items-start justify-between border-b border-white/70 bg-gradient-to-r from-blue-600 via-cyan-600 to-emerald-600 px-6 py-5 text-white">
+              <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+                <div className="flex items-start justify-between border-b border-stone-200 bg-stone-900 px-6 py-5 text-white">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-100">Bulk Import</p>
+                    <p className="text-xs font-semibold text-cyan-100">Bulk Import</p>
                     <h3 className="mt-1 text-2xl font-bold">Upload CSV File</h3>
                   </div>
                   <button
                     onClick={() => setShowCsvModal(false)}
-                    className="rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
+                    className="rounded-full border border-stone-200 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
                   >
                     Close
                   </button>
                 </div>
                 <div className="px-6 py-6">
-                <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-4">
                   <h4 className="font-semibold text-blue-800 mb-2">CSV Format:</h4>
                   <p className="text-sm text-blue-700 mb-2">
                     The CSV file should have the following columns (without header):
@@ -1325,17 +1324,17 @@ export default function LoadItemsPage() {
                       required
                     />
                   </div>
-                  <div className="flex justify-end gap-3 border-t border-slate-200/80 pt-4">
+                  <div className="flex justify-end gap-3 border-t border-stone-200/80 pt-4">
                     <button
                       type="button"
                       onClick={() => setShowCsvModal(false)}
-                      className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                      className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700"
+                      className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                     >
                       Upload CSV
                     </button>
@@ -1347,22 +1346,22 @@ export default function LoadItemsPage() {
           </div>
         )}
 
-        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{vehicleLoadingLoadItemsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{vehicleLoadingLoadItemsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
 
         {confirmModal && (
-          <div className="fixed inset-0 z-[60] overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[60] overflow-y-auto bg-stone-900/45 px-4 py-8">
             <div className="mx-auto w-full max-w-md">
-              <div className="overflow-hidden rounded-3xl border border-white/70 bg-white/95 shadow-[0_30px_100px_-45px_rgba(15,23,42,0.55)]">
-                <div className="border-b border-slate-200 bg-gradient-to-r from-slate-700 to-slate-600 px-6 py-4 text-white">
+              <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+                <div className="border-b border-stone-200 bg-stone-900 px-6 py-4 text-white">
                   <h3 className="text-lg font-semibold">{confirmModal.title}</h3>
                 </div>
-                <div className="px-6 py-5 text-sm text-slate-700">{confirmModal.message}</div>
-                <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
+                <div className="px-6 py-5 text-sm text-stone-700">{confirmModal.message}</div>
+                <div className="flex justify-end gap-3 border-t border-stone-200 px-6 py-4">
                   <button
                     type="button"
                     onClick={() => setConfirmModal(null)}
                     disabled={confirmModalLoading}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -1370,7 +1369,7 @@ export default function LoadItemsPage() {
                     type="button"
                     onClick={handleConfirmModalProceed}
                     disabled={confirmModalLoading}
-                    className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:from-emerald-700 hover:to-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {confirmModalLoading ? 'Please wait...' : confirmModal.confirmText}
                   </button>
@@ -1381,24 +1380,24 @@ export default function LoadItemsPage() {
         )}
 
         {noticeModal && (
-          <div className="fixed inset-0 z-[60] overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[60] overflow-y-auto bg-stone-900/45 px-4 py-8">
             <div className="mx-auto w-full max-w-md">
-              <div className="overflow-hidden rounded-3xl border border-white/70 bg-white/95 shadow-[0_30px_100px_-45px_rgba(15,23,42,0.55)]">
+              <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
                 <div className={`border-b px-6 py-4 text-white ${
                   noticeModal.tone === 'success'
-                    ? 'border-emerald-200 bg-gradient-to-r from-emerald-600 to-teal-600'
+                    ? 'border-emerald-200 bg-stone-900'
                     : noticeModal.tone === 'error'
-                      ? 'border-rose-200 bg-gradient-to-r from-rose-600 to-red-600'
-                      : 'border-sky-200 bg-gradient-to-r from-sky-600 to-blue-600'
+                      ? 'border-rose-200 bg-rose-600'
+                      : 'border-sky-200 bg-stone-900'
                 }`}>
                   <h3 className="text-lg font-semibold">{noticeModal.title}</h3>
                 </div>
-                <div className="px-6 py-5 text-sm text-slate-700">{noticeModal.message}</div>
-                <div className="flex justify-end border-t border-slate-200 px-6 py-4">
+                <div className="px-6 py-5 text-sm text-stone-700">{noticeModal.message}</div>
+                <div className="flex justify-end border-t border-stone-200 px-6 py-4">
                   <button
                     type="button"
                     onClick={() => setNoticeModal(null)}
-                    className="rounded-xl bg-gradient-to-r from-slate-700 to-slate-600 px-4 py-2 text-sm font-semibold text-white transition hover:from-slate-800 hover:to-slate-700"
+                    className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-stone-700"
                   >
                     OK
                   </button>

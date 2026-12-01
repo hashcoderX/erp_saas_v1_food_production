@@ -404,26 +404,20 @@ export default function Designations() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
+      <main className="w-full">
         {apiError && (
           <div className="mb-6 rounded-xl border border-red-200 bg-red-50 text-red-700 px-4 py-3">
             {apiError}
           </div>
         )}
         {isWidgetVisible('hrm-designations-hero-card') && (
-          <div className="mb-8 rounded-2xl border border-gray-200 bg-white/90 shadow-sm p-6 relative">
+          <div className="page-enter relative mb-6 pr-8">
             {!widgetControlsLocked && (
               <button
                 onClick={() => stageWidgetVisibilityChange('hrm-designations-hero-card', false)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-red-500 text-white hover:bg-red-600 flex items-center justify-center text-sm"
+                className="absolute right-0 top-0 inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                 title="Hide this widget"
               >
                 ×
@@ -432,15 +426,13 @@ export default function Designations() {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
                 <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center text-2xl shadow-lg">
-                    🏷️
-                  </div>
+                  
                   <div>
                     {isWidgetVisible('hrm-designations-hero-title') && (
-                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">Designation Management</h2>
+                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-stone-900">Designation Management</h2>
                     )}
                     {isWidgetVisible('hrm-designations-hero-subtitle') && (
-                      <p className="text-sm sm:text-base md:text-lg text-gray-600">Manage job positions and titles</p>
+                      <p className="text-sm sm:text-base md:text-lg text-stone-600">Manage job positions and titles</p>
                     )}
                   </div>
                 </div>
@@ -448,7 +440,7 @@ export default function Designations() {
                   <div className="flex flex-col sm:flex-row gap-4 sm:space-x-6 sm:gap-0 mt-2 sm:mt-4">
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-blue-600">{designations.length}</div>
-                      <div className="text-sm text-gray-500">Total Designations</div>
+                      <div className="text-sm text-stone-500">Total Designations</div>
                     </div>
                   </div>
                 )}
@@ -458,9 +450,9 @@ export default function Designations() {
         )}
 
         {showForm && isWidgetVisible('hrm-designations-form-pane') && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
-              <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6">
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+              <div className="bg-stone-900 p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
                     <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">🏷️</div>
@@ -486,37 +478,37 @@ export default function Designations() {
               <div className="p-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Designation Name *</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Designation Name *</label>
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900 placeholder-stone-500"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Description</label>
                     <textarea
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       rows={3}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900 placeholder-stone-500"
                     />
                   </div>
                   {isWidgetVisible('hrm-designations-form-action-buttons') && (
-                    <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100">
+                    <div className="flex justify-end space-x-3 pt-4 border-t border-stone-100">
                       <button
                         type="button"
                         onClick={() => setShowForm(false)}
-                        className="px-6 py-3 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-all duration-200 font-medium"
+                        className="px-6 py-3 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-50 transition-all duration-200 font-medium"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={loading}
-                        className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                        className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                       >
                         {loading ? 'Saving...' : (editingDesignation ? 'Update Designation' : 'Create Designation')}
                       </button>
@@ -529,7 +521,7 @@ export default function Designations() {
         )}
 
         {isWidgetVisible('hrm-designations-list-card') && (
-          <div className="bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl border border-white/20 overflow-hidden relative">
+          <div className="bg-white rounded-lg shadow-xl border border-stone-200 overflow-hidden relative">
             {!widgetControlsLocked && (
               <button
                 onClick={() => stageWidgetVisibilityChange('hrm-designations-list-card', false)}
@@ -540,8 +532,8 @@ export default function Designations() {
               </button>
             )}
             {isWidgetVisible('hrm-designations-list-heading') && (
-              <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-cyan-50">
-                <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+              <div className="px-6 py-4 border-b border-stone-200 bg-stone-50">
+                <h3 className="text-lg font-semibold text-stone-900 flex items-center space-x-2">
                   <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
@@ -550,32 +542,32 @@ export default function Designations() {
               </div>
             )}
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-full divide-y divide-stone-200">
               {isWidgetVisible('hrm-designations-list-table-headings') && (
-                <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
+                <thead className="bg-stone-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-stone-600">
                       Name
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-stone-600">
                       Description
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-stone-600">
                       Created
                     </th>
                   </tr>
                 </thead>
               )}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {designations.map((designation) => (
-                  <tr key={designation.id} className="hover:bg-gray-50 transition-colors duration-200">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                  <tr key={designation.id} className="hover:bg-stone-50 transition-colors duration-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-900">
                       {designation.name}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
+                    <td className="px-6 py-4 text-sm text-stone-900">
                       {designation.description || 'No description'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {new Date(designation.created_at).toLocaleDateString()}
                     </td>
                   </tr>
@@ -589,19 +581,19 @@ export default function Designations() {
         {showSuperAdminConfirmModal && (
           <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
             <div
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50"
               onClick={() => {
                 if (!superAdminConfirmLoading) rollbackPendingWidgetChanges();
               }}
             />
-            <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-gray-200">
-              <div className="px-6 py-4 border-b border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900">
+            <div className="relative w-full max-w-lg rounded-lg bg-white shadow-xl border border-stone-200">
+              <div className="px-6 py-4 border-b border-stone-100">
+                <h3 className="text-lg font-semibold text-stone-900">
                   {superAdminModalMode === 'apply' && 'Super Admin Confirmation'}
                   {superAdminModalMode === 'restore' && 'Restore Hidden Widgets'}
                   {superAdminModalMode === 'unlock' && 'Unlock Widget Controls'}
                 </h3>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-sm text-stone-600">
                   {superAdminModalMode === 'apply' && 'Confirm credentials to apply and lock widget controls.'}
                   {superAdminModalMode === 'restore' && 'Confirm credentials to list and restore hidden widgets.'}
                   {superAdminModalMode === 'unlock' && 'Confirm credentials to unlock widget controls.'}
@@ -609,35 +601,35 @@ export default function Designations() {
               </div>
               <div className="px-6 py-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Email</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Email</label>
                   <input
                     type="email"
                     value={superAdminEmail}
                     onChange={(e) => setSuperAdminEmail(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     placeholder="superadmin@company.com"
                     disabled={superAdminConfirmLoading}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Password</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Password</label>
                   <input
                     type="password"
                     value={superAdminPassword}
                     onChange={(e) => setSuperAdminPassword(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     placeholder="Enter password"
                     disabled={superAdminConfirmLoading}
                   />
                 </div>
 
                 {superAdminModalMode === 'restore' && restoreWidgetListVisible && (
-                  <div className="max-h-56 overflow-auto rounded-lg border border-gray-200 divide-y divide-gray-100">
+                  <div className="max-h-56 overflow-auto rounded-lg border border-stone-200 divide-y divide-stone-100">
                     {designationWidgetItems
                       .filter((item) => widgetVisibility[item.id] === false)
                       .map((item) => (
                         <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-2">
-                          <div className="text-sm text-gray-800">{item.name}</div>
+                          <div className="text-sm text-stone-800">{item.name}</div>
                           <button
                             onClick={() => restoreHiddenWidgetOneByOne(item.id)}
                             disabled={restoreWidgetLoadingKey === item.id}
@@ -648,16 +640,16 @@ export default function Designations() {
                         </div>
                       ))}
                     {designationWidgetItems.filter((item) => widgetVisibility[item.id] === false).length === 0 && (
-                      <div className="px-3 py-3 text-sm text-gray-500">All widgets are visible.</div>
+                      <div className="px-3 py-3 text-sm text-stone-500">All widgets are visible.</div>
                     )}
                   </div>
                 )}
               </div>
-              <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-3">
+              <div className="px-6 py-4 border-t border-stone-100 flex justify-end gap-3">
                 <button
                   onClick={rollbackPendingWidgetChanges}
                   disabled={superAdminConfirmLoading}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -683,7 +675,7 @@ export default function Designations() {
                   <button
                     onClick={unlockWidgetControls}
                     disabled={superAdminConfirmLoading}
-                    className="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg bg-stone-900 text-white hover:bg-stone-900 disabled:opacity-50"
                   >
                     {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                   </button>
@@ -694,29 +686,29 @@ export default function Designations() {
         )}
 
         {showDeleteModal && isWidgetVisible('hrm-designations-delete-modal-pane') && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-red-200">
+          <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden border border-red-200">
               {isWidgetVisible('hrm-designations-delete-modal-heading') && (
-                <div className="px-5 py-4 bg-gradient-to-r from-red-500 to-pink-500">
+                <div className="px-5 py-4 bg-stone-900">
                   <h4 className="text-white font-semibold">Confirm Deletion</h4>
                 </div>
               )}
               <div className="p-5 space-y-3">
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-stone-700">
                   Are you sure you want to delete
                   <span className="font-semibold"> {designationToDelete?.name || 'this designation'}</span>?
                 </p>
                 <p className="text-xs text-red-700">This action cannot be undone.</p>
               </div>
               {isWidgetVisible('hrm-designations-delete-modal-action-buttons') && (
-                <div className="px-5 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+                <div className="px-5 py-4 bg-stone-50 border-t border-stone-100 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setShowDeleteModal(false);
                       setDesignationToDelete(null);
                     }}
-                    className="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
+                    className="px-4 py-2 rounded-lg border border-stone-300 text-sm text-stone-700 hover:bg-stone-100"
                   >
                     Cancel
                   </button>
@@ -734,27 +726,27 @@ export default function Designations() {
         )}
 
         {showMessageModal && isWidgetVisible('hrm-designations-message-modal-pane') && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-200">
+          <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden border border-stone-200">
               {isWidgetVisible('hrm-designations-message-modal-heading') && (
                 <div
                   className={`px-5 py-4 ${
                     messageModalType === 'error'
-                      ? 'bg-gradient-to-r from-red-500 to-pink-500'
-                      : 'bg-gradient-to-r from-emerald-500 to-cyan-500'
+                      ? 'bg-rose-600'
+                      : 'bg-stone-900'
                   }`}
                 >
                   <h4 className="text-white font-semibold">{messageModalTitle}</h4>
                 </div>
               )}
               <div className="p-5">
-                <p className="text-sm text-gray-700">{messageModalBody}</p>
+                <p className="text-sm text-stone-700">{messageModalBody}</p>
               </div>
-              <div className="px-5 py-4 bg-gray-50 border-t border-gray-100 flex justify-end">
+              <div className="px-5 py-4 bg-stone-50 border-t border-stone-100 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setShowMessageModal(false)}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
+                  className="px-4 py-2 rounded-lg border border-stone-300 text-sm text-stone-700 hover:bg-stone-100"
                 >
                   OK
                 </button>

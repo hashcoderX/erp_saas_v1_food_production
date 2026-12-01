@@ -1,9 +1,29 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { endSession } from '@/lib/signOut';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { EmployeeAvatar, PhotoLightbox, useEmployeePhoto } from './_components/EmployeePhoto';
+import ProfileDetails from './_components/ProfileDetails';
+import AttendanceCalendar from './_components/AttendanceCalendar';
+import SearchSelect, { type SearchOption } from './_components/SearchSelect';
+import WorkScheduleFields, {
+  emptyWorkSchedule,
+  workScheduleFromEmployee,
+  workSchedulePayload,
+  type WorkScheduleForm,
+  workScheduleSummary,
+} from './_components/WorkScheduleFields';
+
+// Shared styles for the add / edit employee form.
+const formSection = 'grid gap-4 border-b border-stone-200 py-6 last:border-b-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8';
+const formSectionTitle = 'text-sm font-semibold text-stone-900';
+const formSectionHint = 'mt-1 text-xs leading-relaxed text-stone-500';
+const formLabel = 'mb-1 block text-sm font-medium text-stone-700';
+const formInput =
+  'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20 disabled:cursor-not-allowed disabled:bg-stone-100';
 
 interface EmployeeAllowanceDeduction {
   id: number;
@@ -45,6 +65,9 @@ interface Employee {
   apit_tax_amount?: number;
   apit_tax_rate?: number;
   status: 'active' | 'inactive' | 'resigned';
+  photo_path?: string | null;
+  work_arrangement?: string | null;
+  work_schedule?: Parameters<typeof workScheduleFromEmployee>[1];
   resigned_at?: string | null;
   resignation_reason?: string | null;
   user?: { role?: string };
@@ -121,6 +144,7 @@ type SuperAdminModalMode = 'apply' | 'restore' | 'unlock';
 interface Department {
   id: number;
   name: string;
+  category?: string | null;
 }
 
 interface Designation {
@@ -232,14 +256,27 @@ export default function Employees() {
   const [role, setRole] = useState('employee');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [photoPath, setPhotoPath] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const [existingPhotoPath, setExistingPhotoPath] = useState<string | null>(null);
+  const [photoZoom, setPhotoZoom] = useState(false);
+  const [workSchedule, setWorkSchedule] = useState<WorkScheduleForm>(emptyWorkSchedule);
+  const profilePhotoUrl = useEmployeePhoto(profileEmployee?.id, token, profileEmployee?.photo_path);
+  const editingPhotoUrl = useEmployeePhoto(editingEmployee?.id, token, existingPhotoPath);
+  const photoPreview = useMemo(() => (photoFile ? URL.createObjectURL(photoFile) : null), [photoFile]);
+  useEffect(
+    () => () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    },
+    [photoPreview],
+  );
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [hireDate, setHireDate] = useState('');
   const [employeeType, setEmployeeType] = useState<EmployeeType>('full_time');
   const [paymentRequestType, setPaymentRequestType] = useState<PaymentRequestType>('monthly_payroll');
   const [basicSalary, setBasicSalary] = useState('');
   const [commission, setCommission] = useState('');
-  const [commissionBase, setCommissionBase] = useState<'company_profit' | 'own_business' | ''>('');
+  const [commissionBase, setCommissionBase] = useState<'company_profit' | 'own_business' | 'none' | ''>('');
   const [overtimePaymentPerHour, setOvertimePaymentPerHour] = useState('');
   const [deductionLateHour, setDeductionLateHour] = useState('');
   const [epfEmployeeContribution, setEpfEmployeeContribution] = useState('');
@@ -359,6 +396,21 @@ export default function Employees() {
       }))
       .sort((a, b) => a.full_name.localeCompare(b.full_name));
   }, [employees, editingEmployee]);
+
+  // Options for the type-to-search fields in the employee form.
+  const departmentOptions = useMemo<SearchOption[]>(
+    () => departments.map((d) => ({ value: String(d.id), label: d.name, hint: d.category || null })),
+    [departments],
+  );
+  const designationOptions = useMemo<SearchOption[]>(
+    () => [...designations].sort((a, b) => a.name.localeCompare(b.name)).map((d) => ({ value: String(d.id), label: d.name })),
+    [designations],
+  );
+  const branchOptions = useMemo<SearchOption[]>(() => branches.map((b) => ({ value: String(b.id), label: b.name })), [branches]);
+  const reportingOptions = useMemo<SearchOption[]>(
+    () => reportingPersonOptions.map((p) => ({ value: String(p.id), label: p.full_name || p.employee_code, hint: p.employee_code })),
+    [reportingPersonOptions],
+  );
 
   const calculateMonthlyApit = (monthlyIncome: number) => {
     const slabs = [
@@ -896,7 +948,10 @@ export default function Employees() {
     setRole('employee');
     setPhone('');
     setAddress('');
-    setPhotoPath('');
+    setPhotoFile(null);
+    setPhotoError('');
+    setExistingPhotoPath(null);
+    setWorkSchedule(emptyWorkSchedule());
     setDateOfBirth('');
     setHireDate('');
     setEmployeeType('full_time');
@@ -940,14 +995,14 @@ export default function Employees() {
       password,
       phone,
       address,
-      photo_path: photoPath || undefined,
       date_of_birth: dateOfBirth,
       hire_date: hireDate,
       employee_type: employeeType,
       payment_request_type: paymentRequestType,
       basic_salary: parseFloat(basicSalary),
-      commission: commission ? parseFloat(commission) : undefined,
-      commission_base: commissionBase || undefined,
+      // "No commission" clears both fields; null (not undefined) so an edit removes the old values.
+      commission: commissionBase === 'none' ? 0 : commission ? parseFloat(commission) : undefined,
+      commission_base: commissionBase === 'none' ? null : commissionBase || undefined,
       overtime_payment_per_hour: overtimePaymentPerHour ? parseFloat(overtimePaymentPerHour) : undefined,
       deduction_late_hour: deductionLateHour ? parseFloat(deductionLateHour) : undefined,
       epf_employee_contribution: epfEmployeeContribution ? parseFloat(epfEmployeeContribution) : undefined,
@@ -963,17 +1018,36 @@ export default function Employees() {
       branch_id: parseInt(branchId),
       status,
       leave_balances: employeeLeaveBalances.length > 0 ? employeeLeaveBalances : undefined,
+      ...workSchedulePayload(workSchedule),
     };
 
     try {
+      let savedId: number | undefined = editingEmployee?.id;
       if (editingEmployee) {
         await axios.put(`/api/hr/employees/${editingEmployee.id}`, employeeData, {
           headers: { Authorization: `Bearer ${token}` },
         });
       } else {
-        await axios.post('/api/hr/employees', employeeData, {
+        const created = await axios.post('/api/hr/employees', employeeData, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        savedId = created.data?.id ?? created.data?.data?.id;
+      }
+      if (photoFile && savedId) {
+        const body = new FormData();
+        body.append('photo', photoFile);
+        try {
+          await axios.post(`/api/hr/employees/${savedId}/photo`, body, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } catch (uploadError) {
+          const data = (uploadError as { response?: { data?: { message?: string; errors?: { photo?: string[] } } } })?.response?.data;
+          showNotice(
+            'Picture not saved',
+            data?.errors?.photo?.[0] || data?.message || 'The employee was saved, but the profile picture could not be uploaded.',
+            'error',
+          );
+        }
       }
       fetchEmployees();
       setShowForm(false);
@@ -1007,14 +1081,22 @@ export default function Employees() {
     setPhone(employee.phone);
     setRole(employee.user?.role || 'employee');
     setAddress(employee.address);
-    setPhotoPath((employee as any)?.photo_path || '');
-    setDateOfBirth(employee.date_of_birth);
-    setHireDate(employee.hire_date);
+    setPhotoFile(null);
+    setPhotoError('');
+    setExistingPhotoPath(employee.photo_path || null);
+    setWorkSchedule(workScheduleFromEmployee(employee.work_arrangement, employee.work_schedule));
+    // The API sends dates as "1993-03-07T00:00:00.000000Z"; date inputs only accept "1993-03-07".
+    const toDateInput = (value?: string | null) => {
+      const match = String(value || '').match(/^(\d{4}-\d{2}-\d{2})/);
+      return match ? match[1] : '';
+    };
+    setDateOfBirth(toDateInput(employee.date_of_birth));
+    setHireDate(toDateInput(employee.hire_date || (employee as Employee & { join_date?: string }).join_date));
     setEmployeeType(resolvedEmployeeType);
     setPaymentRequestType(resolvedPaymentRequestType);
     setBasicSalary(employee.basic_salary.toString());
     setCommission(employee.commission ? employee.commission.toString() : '');
-    setCommissionBase(employee.commission_base || '');
+    setCommissionBase(employee.commission_base || (Number(employee.commission || 0) > 0 ? '' : 'none'));
     setOvertimePaymentPerHour(employee.overtime_payment_per_hour ? employee.overtime_payment_per_hour.toString() : '');
     setDeductionLateHour(employee.deduction_late_hour ? employee.deduction_late_hour.toString() : '');
     setEpfEmployeeContribution(employee.epf_employee_contribution ? employee.epf_employee_contribution.toString() : '');
@@ -1532,72 +1614,25 @@ export default function Employees() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    endSession();
     router.push('/');
   };
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div>
 
-      {/* Modern Navigation */}
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              {isWidgetVisible('hrm-employees-nav-back-button') && (
-                <button
-                  onClick={() => router.push('/dashboard/hrm')}
-                  className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 transition-colors duration-300"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  <span className="font-medium text-sm sm:text-base">Back to HRM</span>
-                </button>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>Employee System Active</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                  👥
-                </div>
-                <span className="font-medium text-gray-900">Employee Management</span>
-              </div>
-              {isWidgetVisible('hrm-employees-nav-logout-button') && (
-                <button
-                  onClick={handleLogout}
-                  className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
-                >
-                  Logout
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
+      <main className="w-full">
         {/* Hero Section */}
         {isWidgetVisible('hrm-employees-hero-card') && (
-          <div className="mb-8 rounded-2xl border border-gray-200 bg-white/90 shadow-sm p-6 relative">
+          <div className="mb-8 rounded-lg border border-stone-200 bg-white shadow-sm p-6 relative">
             {!widgetControlsLocked && (
               <button
                 onClick={() => stageWidgetVisibilityChange('hrm-employees-hero-card', false)}
@@ -1610,15 +1645,16 @@ export default function Employees() {
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 md:gap-8">
               <div>
                 <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center text-2xl shadow-lg">
-                    👥
+                  <div className="w-12 h-12 rounded-xl p-1.5 shrink-0 flex items-center justify-center bg-white ring-1 ring-stone-200 shadow-sm">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/icons/hrm/team.png" alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
                   </div>
                   <div>
                     {isWidgetVisible('hrm-employees-hero-title') && (
-                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">Employee Management</h2>
+                      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-stone-900">Employee Management</h2>
                     )}
                     {isWidgetVisible('hrm-employees-hero-subtitle') && (
-                      <p className="text-sm sm:text-base md:text-lg text-gray-600">Manage your workforce efficiently with comprehensive employee tools</p>
+                      <p className="text-sm sm:text-base md:text-lg text-stone-600">Manage your workforce efficiently with comprehensive employee tools</p>
                     )}
                   </div>
                 </div>
@@ -1626,25 +1662,25 @@ export default function Employees() {
                   <div className="flex flex-col sm:flex-row gap-4 sm:space-x-6 sm:gap-0 mt-2 sm:mt-4">
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-blue-600">{employees.length}</div>
-                      <div className="text-sm text-gray-500">Total Employees</div>
+                      <div className="text-sm text-stone-500">Total Employees</div>
                     </div>
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-green-600">{employees.filter(e => e.status === 'active').length}</div>
-                      <div className="text-sm text-gray-500">Active Employees</div>
+                      <div className="text-sm text-stone-500">Active Employees</div>
                     </div>
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-purple-600">{departments.length}</div>
-                      <div className="text-sm text-gray-500">Departments</div>
+                      <div className="text-sm text-stone-500">Departments</div>
                     </div>
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-emerald-600">{employeesWithWalletCount}</div>
-                      <div className="text-sm text-gray-500">Wallets Created</div>
+                      <div className="text-sm text-stone-500">Wallets Created</div>
                     </div>
                     <div className="text-center">
                       <div className="text-xl sm:text-2xl font-bold text-cyan-600">
                         {walletCurrency} {totalWalletBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
-                      <div className="text-sm text-gray-500">Wallet Total Value</div>
+                      <div className="text-sm text-stone-500">Wallet Total Value</div>
                     </div>
                   </div>
                 )}
@@ -1656,7 +1692,7 @@ export default function Employees() {
                       resetForm();
                       setShowForm(true);
                     }}
-                    className="w-full md:w-auto bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-3 rounded-xl text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2"
+                    className="w-full md:w-auto bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl text-sm font-medium transition-all duration-300 transform shadow-lg flex items-center justify-center space-x-2"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -1671,7 +1707,7 @@ export default function Employees() {
 
         {/* Employee List */}
         {isWidgetVisible('hrm-employees-list-card') && (
-        <div className="bg-white/70 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 overflow-visible relative z-0 min-h-[700px] flex flex-col">
+        <div className="bg-white shadow-xl rounded-lg border border-stone-200 overflow-visible relative z-0 min-h-[700px] flex flex-col">
           {!widgetControlsLocked && (
             <button
               onClick={() => stageWidgetVisibilityChange('hrm-employees-list-card', false)}
@@ -1682,10 +1718,11 @@ export default function Employees() {
             </button>
           )}
           {isWidgetVisible('hrm-employees-list-heading') && (
-            <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6">
+            <div className="bg-stone-900 p-6">
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
-                  📋
+                <div className="w-12 h-12 rounded-xl p-1.5 shrink-0 flex items-center justify-center bg-white ring-1 ring-stone-200 shadow-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/icons/hrm/employee-files.png" alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-white">Employee Directory</h3>
@@ -1696,20 +1733,20 @@ export default function Employees() {
           )}
 
           {isWidgetVisible('hrm-employees-list-filter-controls') && (
-          <div className="px-6 py-4 border-b border-gray-200 bg-white/70">
+          <div className="px-6 py-4 border-b border-stone-200 bg-white">
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search employee, code, email..."
-                className="xl:col-span-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                className="xl:col-span-2 w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 placeholder-stone-400 focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
               />
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -1720,7 +1757,7 @@ export default function Employees() {
               <select
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
               >
                 <option value="all">All Departments</option>
                 {departments.map((department) => (
@@ -1731,7 +1768,7 @@ export default function Employees() {
               <select
                 value={designationFilter}
                 onChange={(e) => setDesignationFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
               >
                 <option value="all">All Designations</option>
                 {Array.from(new Map(employees.map((employee) => [employee.designation.id, employee.designation])).values()).map((designation) => (
@@ -1743,7 +1780,7 @@ export default function Employees() {
                 <select
                   value={branchFilter}
                   onChange={(e) => setBranchFilter(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
                 >
                   <option value="all">All Branches</option>
                   {branches.map((branch) => (
@@ -1760,7 +1797,7 @@ export default function Employees() {
                     setDesignationFilter('all');
                     setBranchFilter('all');
                   }}
-                  className="px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100 whitespace-nowrap"
+                  className="px-3 py-2 rounded-lg border border-stone-300 text-sm text-stone-700 hover:bg-stone-100 whitespace-nowrap"
                 >
                   Reset
                 </button>
@@ -1770,62 +1807,62 @@ export default function Employees() {
           )}
 
           <div className="overflow-x-auto overflow-y-visible flex-1">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-full divide-y divide-stone-200">
               {isWidgetVisible('hrm-employees-list-table-headings') && (
-              <thead className="bg-gray-50">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Employee Code
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Name
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     NIC
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Email
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Department
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Designation
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Branch
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Status
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Actions
                   </th>
                 </tr>
               </thead>
               )}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {paginatedEmployees.map((employee) => (
-                  <tr key={employee.id} className="hover:bg-gray-50 transition-colors duration-200">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                  <tr key={employee.id} className="hover:bg-stone-50 transition-colors duration-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-900">
                       {employee.employee_code}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.first_name} {employee.last_name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.employee_nic || '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.email}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.department.name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.designation.name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {employee.branch.name}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -1849,7 +1886,7 @@ export default function Employees() {
                             setOpenMenuFor(willOpen ? employee.id : null);
                             setOpenAttendanceFor(null);
                           }}
-                          className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="p-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                           title="More actions"
                         >
                           <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -1861,9 +1898,9 @@ export default function Employees() {
                             id={`row-menu-${employee.id}`}
                             role="menu"
                             tabIndex={-1}
-                            className="absolute right-0 mt-2 w-48 rounded-xl border border-gray-200 bg-white opacity-100 shadow-2xl ring-1 ring-gray-200 backdrop-blur-none py-1 z-[300]"
+                            className="absolute right-0 mt-2 w-48 rounded-xl border border-stone-200 bg-white opacity-100 shadow-xl ring-1 ring-stone-200 py-1 z-[300]"
                           >
-                            <button role="menuitem" onClick={() => { openProfile(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openProfile(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">👁️</span>
                               <span>View</span>
                             </button>
@@ -1871,23 +1908,23 @@ export default function Employees() {
                               <span className="w-4 h-4">🧩</span>
                               <span>View Hidden Widget</span>
                             </button>
-                            <button role="menuitem" onClick={() => { handleEdit(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { handleEdit(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">✏️</span>
                               <span>Edit</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openEdu(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openEdu(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">🎓</span>
                               <span>Education</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openExp(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openExp(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">💼</span>
                               <span>Experience</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openDocs(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openDocs(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">📄</span>
                               <span>Documents</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openAllowances(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openAllowances(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">💲</span>
                               <span>Allowances</span>
                             </button>
@@ -1898,17 +1935,17 @@ export default function Employees() {
                               className={`w-full flex items-center gap-2 px-3 py-2 text-left ${
                                 employee.wallet?.id
                                   ? 'text-emerald-600 bg-emerald-50 cursor-not-allowed'
-                                  : 'text-gray-700 hover:bg-gray-50'
+                                  : 'text-stone-700 hover:bg-stone-50'
                               }`}
                             >
                               <span className="w-4 h-4">👛</span>
                               <span>{employee.wallet?.id ? 'Wallet Created' : 'Create Wallet'}</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openLeaveManagement(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openLeaveManagement(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">📅</span>
                               <span>Leave Management</span>
                             </button>
-                            <button role="menuitem" onClick={() => { openResetPassword(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-gray-700 hover:bg-gray-50">
+                            <button role="menuitem" onClick={() => { openResetPassword(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-stone-50">
                               <span className="w-4 h-4">🔑</span>
                               <span>Reset Password</span>
                             </button>
@@ -1918,12 +1955,12 @@ export default function Employees() {
                                 <span>Mark Resigned</span>
                               </button>
                             )}
-                            <div className="my-1 h-px bg-gray-200" />
+                            <div className="my-1 h-px bg-stone-200" />
                             <div className="relative">
                               <button
                                 role="menuitem"
                                 onClick={() => setOpenAttendanceFor(openAttendanceFor === employee.id ? null : employee.id)}
-                                className="w-full flex items-center justify-between px-3 py-2 text-left text-gray-700 hover:bg-gray-50"
+                                className="w-full flex items-center justify-between px-3 py-2 text-left text-stone-700 hover:bg-stone-50"
                                 aria-haspopup="menu"
                                 aria-expanded={openAttendanceFor === employee.id}
                               >
@@ -1934,13 +1971,13 @@ export default function Employees() {
                                 <svg className={`w-4 h-4 transform transition ${openAttendanceFor === employee.id ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor"><path d="M6 6l6 4-6 4V6z"/></svg>
                               </button>
                               {openAttendanceFor === employee.id && (
-                                <div role="menu" tabIndex={-1} className="absolute right-full top-0 mr-1 w-44 rounded-xl border border-gray-200 bg-white opacity-100 shadow-2xl ring-1 ring-gray-200 backdrop-blur-none py-1 z-[310]">
-                                  <button role="menuitem" onClick={() => { markAttendance(employee, 'present'); setOpenMenuFor(null); setOpenAttendanceFor(null); }} className="w-full px-3 py-2 text-left text-gray-700 hover:bg-gray-50">Mark Present</button>
-                                  <button role="menuitem" onClick={() => { markAttendance(employee, 'absent'); setOpenMenuFor(null); setOpenAttendanceFor(null); }} className="w-full px-3 py-2 text-left text-gray-700 hover:bg-gray-50">Mark Absent</button>
+                                <div role="menu" tabIndex={-1} className="absolute right-full top-0 mr-1 w-44 rounded-xl border border-stone-200 bg-white opacity-100 shadow-xl ring-1 ring-stone-200 py-1 z-[310]">
+                                  <button role="menuitem" onClick={() => { markAttendance(employee, 'present'); setOpenMenuFor(null); setOpenAttendanceFor(null); }} className="w-full px-3 py-2 text-left text-stone-700 hover:bg-stone-50">Mark Present</button>
+                                  <button role="menuitem" onClick={() => { markAttendance(employee, 'absent'); setOpenMenuFor(null); setOpenAttendanceFor(null); }} className="w-full px-3 py-2 text-left text-stone-700 hover:bg-stone-50">Mark Absent</button>
                                 </div>
                               )}
                             </div>
-                            <div className="my-1 h-px bg-gray-200" />
+                            <div className="my-1 h-px bg-stone-200" />
                             <button role="menuitem" onClick={() => { confirmDeleteEmployee(employee); setOpenMenuFor(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50">
                               <span className="w-4 h-4">🗑️</span>
                               <span>Delete</span>
@@ -1957,8 +1994,8 @@ export default function Employees() {
           </div>
 
           {isWidgetVisible('hrm-employees-pagination-controls') && (
-          <div className="px-6 py-4 border-t border-gray-200 bg-white/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-sm text-gray-600">
+          <div className="px-6 py-4 border-t border-stone-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-sm text-stone-600">
               Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1} to {endIndex} of {filteredEmployees.length} employees
               {filteredEmployees.length !== employees.length ? ` (filtered from ${employees.length})` : ''}
             </p>
@@ -1968,12 +2005,12 @@ export default function Employees() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-md border border-stone-300 text-sm text-stone-700 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Previous
               </button>
 
-              <span className="text-sm text-gray-700 px-2">
+              <span className="text-sm text-stone-700 px-2">
                 Page {currentPage} of {totalPages}
               </span>
 
@@ -1981,7 +2018,7 @@ export default function Employees() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-md border border-stone-300 text-sm text-stone-700 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Next
               </button>
@@ -1995,18 +2032,18 @@ export default function Employees() {
       {showHiddenWidgetsPreviewModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50"
             onClick={() => setShowHiddenWidgetsPreviewModal(false)}
           />
-          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-gray-200">
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div className="relative w-full max-w-2xl rounded-lg bg-white shadow-xl border border-stone-200">
+            <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Hidden Widgets Preview</h3>
-                <p className="text-sm text-gray-600">Review widgets currently hidden on Employees page.</p>
+                <h3 className="text-lg font-semibold text-stone-900">Hidden Widgets Preview</h3>
+                <p className="text-sm text-stone-600">Review widgets currently hidden on Employees page.</p>
               </div>
               <button
                 onClick={() => setShowHiddenWidgetsPreviewModal(false)}
-                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50"
               >
                 Close
               </button>
@@ -2017,12 +2054,12 @@ export default function Employees() {
                   All widgets are currently visible.
                 </div>
               ) : (
-                <div className="max-h-[50vh] overflow-auto rounded-xl border border-gray-200 divide-y divide-gray-100">
+                <div className="max-h-[50vh] overflow-auto rounded-xl border border-stone-200 divide-y divide-stone-100">
                   {hiddenEmployeeWidgets.map((item) => (
                     <div key={item.id} className="px-4 py-3 flex items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                        <p className="text-xs text-gray-500">{item.id}</p>
+                        <p className="text-sm font-medium text-stone-900">{item.name}</p>
+                        <p className="text-xs text-stone-500">{item.id}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700">
@@ -2049,19 +2086,19 @@ export default function Employees() {
       {showSuperAdminConfirmModal && (
         <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50"
             onClick={() => {
               if (!superAdminConfirmLoading) rollbackPendingWidgetChanges();
             }}
           />
-          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-gray-200">
-            <div className="px-6 py-4 border-b border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900">
+          <div className="relative w-full max-w-lg rounded-lg bg-white shadow-xl border border-stone-200">
+            <div className="px-6 py-4 border-b border-stone-100">
+              <h3 className="text-lg font-semibold text-stone-900">
                 {superAdminModalMode === 'apply' && 'Super Admin Confirmation'}
                 {superAdminModalMode === 'restore' && 'Restore Hidden Widgets'}
                 {superAdminModalMode === 'unlock' && 'Unlock Widget Controls'}
               </h3>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-stone-600">
                 {superAdminModalMode === 'apply' && 'Confirm credentials to apply and lock widget controls.'}
                 {superAdminModalMode === 'restore' && 'Confirm credentials to list and restore hidden widgets.'}
                 {superAdminModalMode === 'unlock' && 'Confirm credentials to unlock widget controls.'}
@@ -2069,32 +2106,32 @@ export default function Employees() {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Email</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Email</label>
                 <input
                   type="email"
                   value={superAdminEmail}
                   onChange={(e) => setSuperAdminEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="superadmin@company.com"
                   disabled={superAdminConfirmLoading}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Password</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Password</label>
                 <input
                   type="password"
                   value={superAdminPassword}
                   onChange={(e) => setSuperAdminPassword(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="Enter password"
                   disabled={superAdminConfirmLoading}
                 />
               </div>
               {superAdminModalMode === 'restore' && restoreWidgetListVisible && (
-                <div className="max-h-56 overflow-auto rounded-lg border border-gray-200 divide-y divide-gray-100">
+                <div className="max-h-56 overflow-auto rounded-lg border border-stone-200 divide-y divide-stone-100">
                   {employeeWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => (
                     <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-2">
-                      <div className="text-sm text-gray-800">{item.name}</div>
+                      <div className="text-sm text-stone-800">{item.name}</div>
                       <button
                         onClick={() => restoreHiddenWidgetOneByOne(item.id)}
                         disabled={restoreWidgetLoadingKey === item.id}
@@ -2105,16 +2142,16 @@ export default function Employees() {
                     </div>
                   ))}
                   {employeeWidgetItems.filter((item) => widgetVisibility[item.id] === false).length === 0 && (
-                    <div className="px-3 py-3 text-sm text-gray-500">All widgets are visible.</div>
+                    <div className="px-3 py-3 text-sm text-stone-500">All widgets are visible.</div>
                   )}
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-stone-100 flex justify-end gap-3">
               <button
                 onClick={rollbackPendingWidgetChanges}
                 disabled={superAdminConfirmLoading}
-                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -2140,7 +2177,7 @@ export default function Employees() {
                 <button
                   onClick={unlockWidgetControls}
                   disabled={superAdminConfirmLoading}
-                  className="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-stone-900 text-white hover:bg-stone-900 disabled:opacity-50"
                 >
                   {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                 </button>
@@ -2152,728 +2189,634 @@ export default function Employees() {
 
       {/* Employee Form Modal */}
       {showForm && isWidgetVisible('hrm-employees-form-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-7xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
-                    👤
-                  </div>
-                  {isWidgetVisible('hrm-employees-form-heading') && (
-                    <div>
-                      <h3 className="text-xl font-bold text-white">
-                        {editingEmployee ? 'Edit Employee' : 'Add New Employee'}
-                      </h3>
-                      <p className="text-white/80">
-                        {editingEmployee ? 'Update employee information' : 'Create a new employee record'}
-                      </p>
-                    </div>
-                  )}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="employee-form-title">
+          <div className="absolute inset-0 bg-stone-900/50" onClick={() => setShowForm(false)} />
+          <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-stone-900 shadow-xl">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-4 border-b border-stone-200 px-6 py-4">
+              {isWidgetVisible('hrm-employees-form-heading') ? (
+                <div>
+                  <h3 id="employee-form-title" className="text-lg font-semibold">
+                    {editingEmployee ? `Edit ${editingEmployee.first_name} ${editingEmployee.last_name}` : 'Add new employee'}
+                  </h3>
+                  <p className="text-sm text-stone-500">
+                    Fields marked <span className="text-rose-600">*</span> are required. Everything else can be added later.
+                  </p>
                 </div>
-                <button
-                  onClick={() => setShowForm(false)}
-                  className="text-white/80 hover:text-white transition-colors duration-200"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
+              ) : (
+                <span id="employee-form-title" className="sr-only">Employee form</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="rounded-md p-1.5 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
+                aria-label="Close"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="md:col-span-2 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
-                  <h4 className="text-sm font-semibold text-blue-900">General Details</h4>
-                  <p className="text-xs text-blue-700 mt-1">Basic employee identity and contact information.</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    First Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Last Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Employee NIC
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeNic}
-                    onChange={(e) => setEmployeeNic(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    placeholder="Enter NIC number"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email *
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Password *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                      required
-                      minLength={8}
-                      placeholder="Minimum 8 characters"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 focus:outline-none"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029M6.223 6.223A9.956 9.956 0 0112 5c4.478 0 8.268 2.943 9.543 7a9.956 9.956 0 01-4.043 5.197M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3l18 18" />
-                        </svg>
-                      ) : (
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    System Role (auto from Designation)
-                  </label>
-                  <input
-                    type="text"
-                    value={(() => {
-                      const selected = designations.find(d => d.id.toString() === designationId);
-                      return selected?.name || 'Will use Designation as system role';
-                    })()}
-                    disabled
-                    className="w-full px-4 py-3 border border-gray-200 bg-gray-50 rounded-xl text-gray-700 cursor-not-allowed"
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    When saving, the user account role will automatically match the selected Designation.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Address
-                  </label>
-                  <textarea
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    rows={3}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Profile Image
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setPhotoPath(file.name);
-                    }}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
-                  />
-                  {photoPath && (
-                    <p className="mt-2 text-xs text-gray-600">
-                      Selected image: {photoPath}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Date of Birth
-                  </label>
-                  <input
-                    type="date"
-                    value={dateOfBirth}
-                    onChange={(e) => setDateOfBirth(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Hire Date *
-                  </label>
-                  <input
-                    type="date"
-                    value={hireDate}
-                    onChange={(e) => setHireDate(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    required
-                  />
-                </div>
-
-                <div className="md:col-span-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-4 py-3">
-                  <h4 className="text-sm font-semibold text-emerald-900">Employment & Payment Type</h4>
-                  <p className="text-xs text-emerald-700 mt-1">
-                    Set worker category and default payment request flow (optimized for temporary and daily-wage staff).
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Employment Type *
-                  </label>
-                  <select
-                    value={employeeType}
-                    onChange={(e) => {
-                      const nextEmployeeType = e.target.value as EmployeeType;
-                      const nextPaymentOptions = PAYMENT_REQUEST_OPTIONS_BY_EMPLOYEE_TYPE[nextEmployeeType];
-                      setEmployeeType(nextEmployeeType);
-                      if (!nextPaymentOptions.includes(paymentRequestType)) {
-                        setPaymentRequestType(nextPaymentOptions[0]);
-                      }
-                    }}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                    required
-                  >
-                    {Object.entries(EMPLOYEE_TYPE_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>{label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Payment Request Type *
-                  </label>
-                  <select
-                    value={paymentRequestType}
-                    onChange={(e) => setPaymentRequestType(e.target.value as PaymentRequestType)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                    required
-                  >
-                    {paymentRequestTypeOptions.map((option) => (
-                      <option key={option} value={option}>{PAYMENT_REQUEST_TYPE_LABELS[option]}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="md:col-span-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3">
-                  <h4 className="text-sm font-semibold text-indigo-900">Other Details</h4>
-                  <p className="text-xs text-indigo-700 mt-1">Compensation, statutory contributions, tax setup, and organizational assignment.</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {employeeType === 'daily_wage' ? 'Daily Base Rate *' : 'Basic Salary *'}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={basicSalary}
-                    onChange={(e) => setBasicSalary(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    placeholder={employeeType === 'daily_wage' ? 'e.g., 3500.00 (per day)' : 'e.g., 85000.00'}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Commission (%)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    value={commission}
-                    onChange={(e) => setCommission(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    placeholder="e.g., 5.50 for 5.5%"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Commission Base
-                  </label>
-                  <select
-                    value={commissionBase}
-                    onChange={(e) => setCommissionBase(e.target.value as 'company_profit' | 'own_business' | '')}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                  >
-                    <option value="">Select Commission Base</option>
-                    <option value="company_profit">Company Profit</option>
-                    <option value="own_business">Own Business</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Overtime Payment Per Hour
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={overtimePaymentPerHour}
-                    onChange={(e) => setOvertimePaymentPerHour(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    placeholder="e.g., 15.00"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Deduction Late Hour
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={deductionLateHour}
-                    onChange={(e) => setDeductionLateHour(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500"
-                    placeholder="e.g., 5.00"
-                  />
-                </div>
-
-                <div className="md:col-span-2 grid grid-cols-1 xl:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4">
-                    <h4 className="text-sm font-semibold text-cyan-900 mb-3">EPF / ETF Contributions</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          EPF Employee Contribution (%)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          value={epfEmployeeContribution}
-                          onChange={(e) => setEpfEmployeeContribution(e.target.value)}
-                          className="w-full px-4 py-3 border border-cyan-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500 bg-white"
-                          placeholder="e.g., 8.00"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          EPF Employer Contribution (%)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          value={epfEmployerContribution}
-                          onChange={(e) => setEpfEmployerContribution(e.target.value)}
-                          className="w-full px-4 py-3 border border-cyan-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500 bg-white"
-                          placeholder="e.g., 12.00"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          ETF Employee Contribution (%)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          value={etfEmployeeContribution}
-                          onChange={(e) => setEtfEmployeeContribution(e.target.value)}
-                          className="w-full px-4 py-3 border border-cyan-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500 bg-white"
-                          placeholder="e.g., 0.00"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          ETF Employer Contribution (%)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          value={etfEmployerContribution}
-                          onChange={(e) => setEtfEmployerContribution(e.target.value)}
-                          className="w-full px-4 py-3 border border-cyan-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500 bg-white"
-                          placeholder="e.g., 3.00"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                    <h4 className="text-sm font-semibold text-amber-900 mb-3">Tax (PAYE / APIT)</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="sm:col-span-2">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Tax Identification Number (TIN)
-                        </label>
-                        <input
-                          type="text"
-                          value={tin}
-                          onChange={(e) => setTin(e.target.value)}
-                          className="w-full px-4 py-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-200 text-gray-900 placeholder-gray-500 bg-white"
-                          placeholder="Enter TIN"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Tax Applicable
-                        </label>
-                        <select
-                          value={taxApplicable}
-                          onChange={(e) => setTaxApplicable(e.target.value as 'yes' | 'no')}
-                          className="w-full px-4 py-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-200 text-gray-900 bg-white"
-                        >
-                          <option value="no">No</option>
-                          <option value="yes">Yes</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Tax Relief Eligible
-                        </label>
-                        <select
-                          value={taxReliefEligible}
-                          onChange={(e) => setTaxReliefEligible(e.target.value as 'yes' | 'no')}
-                          className="w-full px-4 py-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all duration-200 text-gray-900 bg-white"
-                        >
-                          <option value="no">No</option>
-                          <option value="yes">Yes</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 bg-white border border-amber-100 rounded-lg p-3">
-                      <h5 className="text-xs font-semibold text-amber-900 mb-2">PAYE / APIT Monthly Estimate</h5>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
-                        <div>
-                          <div className="text-gray-600">Salary</div>
-                          <div className="font-semibold text-gray-900">LKR {monthlySalary.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                        </div>
-                        <div>
-                          <div className="text-gray-600">Marginal Rate</div>
-                          <div className="font-semibold text-gray-900">{apitPreview.marginalRate.toFixed(2)}%</div>
-                        </div>
-                        <div>
-                          <div className="text-gray-600">Estimated APIT</div>
-                          <div className="font-semibold text-amber-700">LKR {apitPreview.taxAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                        </div>
-                      </div>
-                      <p className="text-xs text-amber-800 mt-2">
-                        Calculated with Sri Lanka monthly progressive slabs. Final APIT amount is recomputed and saved on backend.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Department *
-                  </label>
-                  <select
-                    value={departmentId}
-                    onChange={(e) => setDepartmentId(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                    required
-                  >
-                    <option value="">Select Department</option>
-                    {departments.map((dept) => (
-                      <option key={dept.id} value={dept.id}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Designation *
-                  </label>
-                  <select
-                    value={designationId}
-                    onChange={(e) => setDesignationId(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                    required
-                  >
-                    <option value="">Select Designation</option>
-                    {designations.map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Reported Person
-                  </label>
-                  <select
-                    value={reportingPersonId}
-                    onChange={(e) => setReportingPersonId(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                  >
-                    <option value="">Select Reported Person (optional)</option>
-                    {reportingPersonOptions.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.employee_code} - {person.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Branch *
-                  </label>
-                  <select
-                    value={branchId}
-                    onChange={(e) => setBranchId(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                    required
-                  >
-                    <option value="">Select Branch</option>
-                    {branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Status
-                  </label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as 'active' | 'inactive' | 'resigned')}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                    <option value="resigned">Resigned</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Leave Details Section */}
-              <div className="mt-8 pt-6 border-t border-gray-200">
-                <div className="flex items-center space-x-3 mb-6">
-                  <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-lg flex items-center justify-center text-white text-sm font-bold">
-                    📅
-                  </div>
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 overflow-y-auto px-6">
+                {/* 1. Person */}
+                <section className={formSection}>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Leave Details</h3>
-                    <p className="text-sm text-gray-600">Configure initial leave balances and entitlements</p>
+                    <h4 className={formSectionTitle}>Personal details</h4>
+                    <p className={formSectionHint}>Who the employee is.</p>
                   </div>
-                </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <EmployeeAvatar name={`${firstName} ${lastName}`.trim() || 'New employee'} src={photoPreview || editingPhotoUrl} />
+                      <div className="min-w-0 flex-1">
+                        <label htmlFor="emp-photo" className={formLabel}>
+                          Profile picture
+                        </label>
+                        <input
+                          id="emp-photo"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] || null;
+                            setPhotoError('');
+                            if (file && file.size > 4 * 1024 * 1024) {
+                              setPhotoError('The picture must be 4 MB or smaller.');
+                              e.target.value = '';
+                              return;
+                            }
+                            setPhotoFile(file);
+                          }}
+                          className="w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border file:border-stone-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-700 hover:file:bg-stone-50"
+                        />
+                        <p className="mt-1 text-xs text-stone-500">
+                          {photoFile ? `${photoFile.name} will be saved with the employee.` : 'JPG, PNG or WebP, up to 4 MB. A square photo looks best.'}
+                        </p>
+                        {photoError && <p className="mt-1 text-xs text-rose-700">{photoError}</p>}
+                      </div>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="emp-first-name" className={formLabel}>
+                          First name <span className="text-rose-600">*</span>
+                        </label>
+                        <input id="emp-first-name" type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={formInput} required />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-last-name" className={formLabel}>
+                          Last name <span className="text-rose-600">*</span>
+                        </label>
+                        <input id="emp-last-name" type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={formInput} required />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-nic" className={formLabel}>
+                          NIC number
+                        </label>
+                        <input
+                          id="emp-nic"
+                          type="text"
+                          value={employeeNic}
+                          onChange={(e) => setEmployeeNic(e.target.value)}
+                          className={formInput}
+                          placeholder="e.g. 199306701924"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-dob" className={formLabel}>
+                          Date of birth
+                        </label>
+                        <input id="emp-dob" type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className={formInput} />
+                      </div>
+                    </div>
+                  </div>
+                </section>
 
-                {/* Add Leave Balance Form */}
-                <div className="mb-6">
-                  <div className="flex flex-col sm:flex-row gap-4 items-end">
-                    {/* Leave Type - Medium width */}
-                    <div className="flex-1 min-w-0">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Leave Type
+                {/* 2. Contact and sign-in */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Contact and sign-in</h4>
+                    <p className={formSectionHint}>The email is also the employee&apos;s username for signing in.</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="emp-email" className={formLabel}>
+                        Email <span className="text-rose-600">*</span>
+                      </label>
+                      <input id="emp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={formInput} required />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-phone" className={formLabel}>
+                        Phone
+                      </label>
+                      <input id="emp-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={formInput} placeholder="e.g. 0714545225" />
+                    </div>
+                    {editingEmployee ? (
+                      <div className="sm:col-span-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-600">
+                        To change this employee&apos;s password, use <span className="font-medium text-stone-800">Reset password</span> in the employee list.
+                      </div>
+                    ) : (
+                      <div>
+                        <label htmlFor="emp-password" className={formLabel}>
+                          Password <span className="text-rose-600">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="emp-password"
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className={`${formInput} pr-11`}
+                            required
+                            minLength={8}
+                            placeholder="At least 8 characters"
+                            autoComplete="new-password"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute inset-y-0 right-0 flex items-center px-3 text-stone-500 hover:text-stone-700 focus:outline-none"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showPassword ? (
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029M6.223 6.223A9.956 9.956 0 0112 5c4.478 0 8.268 2.943 9.543 7a9.956 9.956 0 01-4.043 5.197M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3l18 18" />
+                              </svg>
+                            ) : (
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="sm:col-span-2">
+                      <label htmlFor="emp-address" className={formLabel}>
+                        Address
+                      </label>
+                      <textarea id="emp-address" value={address} onChange={(e) => setAddress(e.target.value)} rows={2} className={formInput} />
+                    </div>
+                  </div>
+                </section>
+
+                {/* 3. Job */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Job</h4>
+                    <p className={formSectionHint}>Where the employee works and who they report to. Type in a box to search.</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="emp-department" className={formLabel}>
+                        Department <span className="text-rose-600">*</span>
+                      </label>
+                      <SearchSelect
+                        id="emp-department"
+                        value={departmentId}
+                        onChange={setDepartmentId}
+                        options={departmentOptions}
+                        placeholder="Search departments"
+                        emptyText="No department matches. Add it on the Departments page."
+                        groupByHint
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-designation" className={formLabel}>
+                        Designation <span className="text-rose-600">*</span>
+                      </label>
+                      <SearchSelect
+                        id="emp-designation"
+                        value={designationId}
+                        onChange={setDesignationId}
+                        options={designationOptions}
+                        placeholder="Search designations"
+                        emptyText="No designation matches. Add it on the Designations page."
+                        required
+                      />
+                      <p className="mt-1 text-xs text-stone-500">Also decides what the employee can open in the system.</p>
+                    </div>
+
+                    {/* System role follows the designation. Hidden to avoid confusion, kept for reference. */}
+                    <div className="hidden" aria-hidden="true">
+                      <label className={formLabel}>System Role (auto from Designation)</label>
+                      <input
+                        type="text"
+                        value={designations.find((d) => d.id.toString() === designationId)?.name || 'Will use Designation as system role'}
+                        disabled
+                        className={formInput}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="emp-branch" className={formLabel}>
+                        Branch <span className="text-rose-600">*</span>
+                      </label>
+                      <SearchSelect
+                        id="emp-branch"
+                        value={branchId}
+                        onChange={setBranchId}
+                        options={branchOptions}
+                        placeholder="Search branches"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-reports-to" className={formLabel}>
+                        Reports to
+                      </label>
+                      <SearchSelect
+                        id="emp-reports-to"
+                        value={reportingPersonId}
+                        onChange={setReportingPersonId}
+                        options={reportingOptions}
+                        placeholder="Search by name or code (optional)"
+                        clearable
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-hire-date" className={formLabel}>
+                        Hire date <span className="text-rose-600">*</span>
+                      </label>
+                      <input id="emp-hire-date" type="date" value={hireDate} onChange={(e) => setHireDate(e.target.value)} className={formInput} required />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-status" className={formLabel}>
+                        Status
                       </label>
                       <select
-                        value={selectedLeaveType}
-                        onChange={(e) => setSelectedLeaveType(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
+                        id="emp-status"
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value as 'active' | 'inactive' | 'resigned')}
+                        className={formInput}
                       >
-                        <option value="">Select leave type</option>
-                        {leaveTypes.filter(type => type.is_active).map((type) => (
-                          <option key={type.id} value={type.id}>
-                            {type.name} ({type.max_days_per_year} days/year)
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="resigned">Resigned</option>
+                      </select>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Working time */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Working time</h4>
+                    <p className={formSectionHint}>
+                      When the employee is planned to work: regular hours, a shift, or a rotation between shifts.
+                    </p>
+                  </div>
+                  <WorkScheduleFields value={workSchedule} onChange={setWorkSchedule} labelClass={formLabel} inputClass={formInput} />
+                </section>
+
+                {/* 4. Pay */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Pay</h4>
+                    <p className={formSectionHint}>How the employee is employed and paid.</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="emp-type" className={formLabel}>
+                        Employment type <span className="text-rose-600">*</span>
+                      </label>
+                      <select
+                        id="emp-type"
+                        value={employeeType}
+                        onChange={(e) => {
+                          const nextEmployeeType = e.target.value as EmployeeType;
+                          const nextPaymentOptions = PAYMENT_REQUEST_OPTIONS_BY_EMPLOYEE_TYPE[nextEmployeeType];
+                          setEmployeeType(nextEmployeeType);
+                          if (!nextPaymentOptions.includes(paymentRequestType)) {
+                            setPaymentRequestType(nextPaymentOptions[0]);
+                          }
+                        }}
+                        className={formInput}
+                        required
+                      >
+                        {Object.entries(EMPLOYEE_TYPE_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
                           </option>
                         ))}
                       </select>
                     </div>
-
-                    {/* Days - Small width */}
-                    <div className="w-full sm:w-28">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Days
+                    <div>
+                      <label htmlFor="emp-payment-type" className={formLabel}>
+                        Paid by <span className="text-rose-600">*</span>
+                      </label>
+                      <select
+                        id="emp-payment-type"
+                        value={paymentRequestType}
+                        onChange={(e) => setPaymentRequestType(e.target.value as PaymentRequestType)}
+                        className={formInput}
+                        required
+                      >
+                        {paymentRequestTypeOptions.map((option) => (
+                          <option key={option} value={option}>
+                            {PAYMENT_REQUEST_TYPE_LABELS[option]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="emp-salary" className={formLabel}>
+                        {employeeType === 'daily_wage' ? 'Daily rate (LKR)' : 'Basic salary (LKR)'} <span className="text-rose-600">*</span>
                       </label>
                       <input
+                        id="emp-salary"
                         type="number"
-                        step="0.5"
+                        step="0.01"
                         min="0"
-                        value={leaveDays}
-                        onChange={(e) => setLeaveDays(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white placeholder-gray-400"
-                        placeholder="12"
+                        value={basicSalary}
+                        onChange={(e) => setBasicSalary(e.target.value)}
+                        className={formInput}
+                        placeholder={employeeType === 'daily_wage' ? 'e.g. 3500.00 per day' : 'e.g. 85000.00 per month'}
+                        required
                       />
                     </div>
-
-                    {/* Paid - Small width */}
-                    <div className="w-full sm:w-32">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Paid
+                    <div className="hidden sm:block" />
+                    <div>
+                      <label htmlFor="emp-ot" className={formLabel}>
+                        Overtime pay per hour (LKR)
+                      </label>
+                      <input
+                        id="emp-ot"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={overtimePaymentPerHour}
+                        onChange={(e) => setOvertimePaymentPerHour(e.target.value)}
+                        className={formInput}
+                        placeholder="e.g. 15.00"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-late" className={formLabel}>
+                        Deduction per late hour (LKR)
+                      </label>
+                      <input
+                        id="emp-late"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={deductionLateHour}
+                        onChange={(e) => setDeductionLateHour(e.target.value)}
+                        className={formInput}
+                        placeholder="e.g. 5.00"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="emp-commission-base" className={formLabel}>
+                        Commission
                       </label>
                       <select
-                        value={leavePaid}
-                        onChange={(e) => setLeavePaid(e.target.value as 'yes' | 'no')}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
+                        id="emp-commission-base"
+                        value={commissionBase}
+                        onChange={(e) => {
+                          const next = e.target.value as 'company_profit' | 'own_business' | 'none' | '';
+                          setCommissionBase(next);
+                          if (next === 'none') setCommission('');
+                        }}
+                        className={formInput}
                       >
-                        <option value="yes">Yes</option>
-                        <option value="no">No</option>
+                        <option value="">Select Commission Base</option>
+                        <option value="none">No Commission</option>
+                        <option value="company_profit">Company Profit</option>
+                        <option value="own_business">Own Business</option>
                       </select>
                     </div>
-
-                    {/* Approval - Medium width */}
-                    <div className="w-full sm:w-40">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Approval
+                    <div>
+                      <label htmlFor="emp-commission" className={formLabel}>
+                        Commission rate (%)
                       </label>
-                      <select
-                        value={leaveApproval}
-                        onChange={(e) => setLeaveApproval(e.target.value as 'auto' | 'manager' | 'hr' | 'management')}
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
-                      >
-                        <option value="auto">Auto</option>
-                        <option value="manager">Manager</option>
-                        <option value="hr">HR</option>
-                        <option value="management">Management</option>
-                      </select>
+                      <input
+                        id="emp-commission"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="100"
+                        value={commissionBase === 'none' ? '' : commission}
+                        onChange={(e) => setCommission(e.target.value)}
+                        disabled={commissionBase === 'none'}
+                        className={formInput}
+                        placeholder={commissionBase === 'none' ? 'No commission' : 'e.g. 5.50'}
+                      />
                     </div>
+                  </div>
+                </section>
 
-                    {/* Add Balance Button - Compact but prominent */}
-                    <div className="w-full sm:w-auto">
+                {/* 5. EPF / ETF */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>EPF and ETF</h4>
+                    <p className={formSectionHint}>Contribution rates as a percentage of earnings. Usual rates: EPF 8% / 12%, ETF 3% (employer).</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {[
+                      { id: 'emp-epf-ee', label: 'EPF employee (%)', value: epfEmployeeContribution, set: setEpfEmployeeContribution, ph: '8.00' },
+                      { id: 'emp-epf-er', label: 'EPF employer (%)', value: epfEmployerContribution, set: setEpfEmployerContribution, ph: '12.00' },
+                      { id: 'emp-etf-ee', label: 'ETF employee (%)', value: etfEmployeeContribution, set: setEtfEmployeeContribution, ph: '0.00' },
+                      { id: 'emp-etf-er', label: 'ETF employer (%)', value: etfEmployerContribution, set: setEtfEmployerContribution, ph: '3.00' },
+                    ].map((f) => (
+                      <div key={f.id}>
+                        <label htmlFor={f.id} className={formLabel}>
+                          {f.label}
+                        </label>
+                        <input
+                          id={f.id}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
+                          value={f.value}
+                          onChange={(e) => f.set(e.target.value)}
+                          className={formInput}
+                          placeholder={f.ph}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* 6. Tax */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Tax (PAYE / APIT)</h4>
+                    <p className={formSectionHint}>Monthly income tax deducted from salary.</p>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor="emp-tin" className={formLabel}>
+                          TIN
+                        </label>
+                        <input id="emp-tin" type="text" value={tin} onChange={(e) => setTin(e.target.value)} className={formInput} placeholder="Tax identification number" />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-tax" className={formLabel}>
+                          Deduct PAYE / APIT
+                        </label>
+                        <select id="emp-tax" value={taxApplicable} onChange={(e) => setTaxApplicable(e.target.value as 'yes' | 'no')} className={formInput}>
+                          <option value="no">No</option>
+                          <option value="yes">Yes</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="emp-relief" className={formLabel}>
+                          Tax relief eligible
+                        </label>
+                        <select id="emp-relief" value={taxReliefEligible} onChange={(e) => setTaxReliefEligible(e.target.value as 'yes' | 'no')} className={formInput}>
+                          <option value="no">No</option>
+                          <option value="yes">Yes</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-stone-200 bg-stone-50 px-4 py-3">
+                      <p className="text-xs font-medium text-stone-500">Monthly estimate</p>
+                      <dl className="mt-1 grid grid-cols-3 gap-3 text-sm">
+                        <div>
+                          <dt className="text-xs text-stone-500">Salary</dt>
+                          <dd className="font-semibold tabular-nums">
+                            LKR {monthlySalary.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-stone-500">Top rate</dt>
+                          <dd className="font-semibold tabular-nums">{apitPreview.marginalRate.toFixed(2)}%</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-stone-500">Estimated APIT</dt>
+                          <dd className="font-semibold tabular-nums">
+                            LKR {apitPreview.taxAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </dd>
+                        </div>
+                      </dl>
+                      <p className="mt-2 text-xs text-stone-500">Uses Sri Lanka monthly tax slabs. The final amount is recalculated when saved.</p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 7. Leave */}
+                <section className={formSection}>
+                  <div>
+                    <h4 className={formSectionTitle}>Leave entitlement</h4>
+                    <p className={formSectionHint}>Optional. Starting leave balances for this employee.</p>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_90px_100px_130px_auto] sm:items-end">
+                      <div>
+                        <label htmlFor="emp-leave-type" className={formLabel}>
+                          Leave type
+                        </label>
+                        <select id="emp-leave-type" value={selectedLeaveType} onChange={(e) => setSelectedLeaveType(e.target.value)} className={formInput}>
+                          <option value="">Select leave type</option>
+                          {leaveTypes
+                            .filter((type) => type.is_active)
+                            .map((type) => (
+                              <option key={type.id} value={type.id}>
+                                {type.name} ({type.max_days_per_year} days/year)
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="emp-leave-days" className={formLabel}>
+                          Days
+                        </label>
+                        <input
+                          id="emp-leave-days"
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={leaveDays}
+                          onChange={(e) => setLeaveDays(e.target.value)}
+                          className={formInput}
+                          placeholder="12"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-leave-paid" className={formLabel}>
+                          Paid
+                        </label>
+                        <select id="emp-leave-paid" value={leavePaid} onChange={(e) => setLeavePaid(e.target.value as 'yes' | 'no')} className={formInput}>
+                          <option value="yes">Yes</option>
+                          <option value="no">No</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="emp-leave-approval" className={formLabel}>
+                          Approved by
+                        </label>
+                        <select
+                          id="emp-leave-approval"
+                          value={leaveApproval}
+                          onChange={(e) => setLeaveApproval(e.target.value as 'auto' | 'manager' | 'hr' | 'management')}
+                          className={formInput}
+                        >
+                          <option value="auto">Automatic</option>
+                          <option value="manager">Manager</option>
+                          <option value="hr">HR</option>
+                          <option value="management">Management</option>
+                        </select>
+                      </div>
                       <button
                         type="button"
                         onClick={addLeaveBalance}
                         disabled={!selectedLeaveType || !leaveDays}
-                        className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                        className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Add Leave
+                        Add
                       </button>
                     </div>
-                  </div>
-                </div>
 
-                {/* Leave Balances List */}
-                {employeeLeaveBalances.length > 0 && (
-                  <div className="mb-6">
-                    <h4 className="text-sm font-semibold text-gray-900 mb-3">Configured Leave Balances</h4>
-                    <div className="space-y-2">
-                      {employeeLeaveBalances.map((balance, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-gray-300 transition-colors duration-200">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3">
-                              <div className="w-2 h-2 bg-emerald-500 rounded-full flex-shrink-0"></div>
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-gray-900 truncate">{balance.leave_type_name}</p>
-                                <p className="text-xs text-gray-600">
-                                  {balance.days} days
-                                  <span className="ml-2">• Paid: <span className={balance.paid ? 'text-emerald-600' : 'text-amber-600'}>{balance.paid ? 'Yes' : 'No'}</span></span>
-                                  <span className="ml-2">• Approval: <span className="text-blue-600 capitalize">{balance.approval}</span></span>
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeLeaveBalance(index)}
-                            className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors duration-200 ml-2"
-                            title="Remove balance"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                    {employeeLeaveBalances.length > 0 ? (
+                      <ul className="divide-y divide-stone-100 rounded-md border border-stone-200">
+                        {employeeLeaveBalances.map((balance, index) => (
+                          <li key={index} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                            <span className="min-w-0">
+                              <span className="font-medium text-stone-900">{balance.leave_type_name}</span>
+                              <span className="ml-2 text-stone-500">
+                                {balance.days} days · {balance.paid ? 'Paid' : 'Unpaid'} · Approved by {balance.approval === 'auto' ? 'automatic' : balance.approval === 'hr' ? 'HR' : balance.approval}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeLeaveBalance(index)}
+                              className="rounded p-1 text-stone-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={`Remove ${balance.leave_type_name}`}
+                            >
+                              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-stone-400">No leave balances added.</p>
+                    )}
                   </div>
-                )}
+                </section>
               </div>
 
               {isWidgetVisible('hrm-employees-form-action-buttons') && (
-                <div className="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">
+                <div className="flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-3">
                   <button
                     type="button"
                     onClick={() => setShowForm(false)}
-                    className="bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                    className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                    className="inline-flex items-center justify-center rounded-md bg-stone-900 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {loading ? (
-                      <div className="flex items-center space-x-2">
-                        <span>Saving...</span>
-                      </div>
-                    ) : (
-                      <span>{editingEmployee ? 'Update Employee' : 'Create Employee'}</span>
-                    )}
+                    {loading ? 'Saving…' : editingEmployee ? 'Save changes' : 'Create employee'}
                   </button>
                 </div>
               )}
@@ -2884,86 +2827,90 @@ export default function Employees() {
 
       {/* Employee Profile Modal */}
       {showProfileModal && isWidgetVisible('hrm-employees-profile-pane') && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowProfileModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl p-6 max-h-[90vh] overflow-y-auto text-black">
-            <div className="flex items-start justify-between mb-6">
-              <div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="employee-profile-title">
+          <div className="absolute inset-0 bg-stone-900/40" onClick={() => setShowProfileModal(false)} />
+          <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-stone-900 shadow-xl">
+            {/* Header */}
+            <div className="flex items-start gap-5 border-b border-stone-200 px-6 py-5">
+              {profileEmployee && (
+                <EmployeeAvatar
+                  name={`${profileEmployee.first_name} ${profileEmployee.last_name}`}
+                  src={profilePhotoUrl}
+                  onOpen={() => setPhotoZoom(true)}
+                />
+              )}
+              <div className="min-w-0 flex-1 pt-1">
                 {isWidgetVisible('hrm-employees-profile-heading') && (
-                  <h3 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                  <h3 id="employee-profile-title" className="flex flex-wrap items-baseline gap-x-2 text-xl font-semibold">
                     {profileEmployee?.first_name} {profileEmployee?.last_name}
-                    <span className="text-sm font-normal text-gray-500">({profileEmployee?.employee_code})</span>
+                    <span className="text-sm font-normal text-stone-500">{profileEmployee?.employee_code}</span>
                   </h3>
                 )}
-                <p className="text-black">{profileEmployee?.designation.name} at {profileEmployee?.department.name}</p>
+                {profileEmployee && (
+                  <>
+                    <p className="mt-0.5 text-sm text-stone-600">
+                      {profileEmployee.designation?.name || 'No designation'} · {profileEmployee.department?.name || 'No department'}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-medium capitalize ${
+                          profileEmployee.status === 'active'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : profileEmployee.status === 'resigned'
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {profileEmployee.status}
+                      </span>
+                      {profileEmployee.branch?.name && <span className="text-stone-500">{profileEmployee.branch.name}</span>}
+                    </div>
+                  </>
+                )}
               </div>
-              <button onClick={() => setShowProfileModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                className="rounded-md p-1.5 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
+                aria-label="Close"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
 
+            <div className="flex-1 overflow-y-auto px-6 py-5">
             {profileLoading ? (
               <div className="flex justify-center py-8">
                 <PageSkeleton compact />
               </div>
             ) : profileEmployee ? (
-              <div className="space-y-6">
-                {/* Basic Information */}
-                <div className="bg-gray-50 rounded-xl p-6">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div><strong>Email:</strong> {profileEmployee.email}</div>
-                    <div><strong>NIC:</strong> {profileEmployee.employee_nic || 'N/A'}</div>
-                    <div><strong>Phone:</strong> {profileEmployee.phone || 'N/A'}</div>
-                    <div><strong>Date of Birth:</strong> {profileEmployee.date_of_birth || 'N/A'}</div>
-                    <div><strong>Hire Date:</strong> {profileEmployee.hire_date}</div>
-                    <div><strong>Department:</strong> {profileEmployee.department.name}</div>
-                    <div><strong>Designation:</strong> {profileEmployee.designation.name}</div>
-                    <div><strong>Employment Type:</strong> {EMPLOYEE_TYPE_LABELS[(profileEmployee.employee_type || 'full_time') as EmployeeType]}</div>
-                    <div><strong>Payment Request Type:</strong> {PAYMENT_REQUEST_TYPE_LABELS[(profileEmployee.payment_request_type || 'monthly_payroll') as PaymentRequestType]}</div>
-                    <div>
-                      <strong>Reported Person:</strong>{' '}
-                      {profileEmployee.reporting_person
-                        ? `${profileEmployee.reporting_person.first_name || ''} ${profileEmployee.reporting_person.last_name || ''}`.trim() || profileEmployee.reporting_person.employee_code || 'N/A'
-                        : profileEmployee.reportingPerson
-                          ? `${profileEmployee.reportingPerson.first_name || ''} ${profileEmployee.reportingPerson.last_name || ''}`.trim() || profileEmployee.reportingPerson.employee_code || 'N/A'
-                          : 'N/A'}
-                    </div>
-                    <div><strong>Branch:</strong> {profileEmployee.branch.name}</div>
-                    <div><strong>Status:</strong> 
-                      <span className={`ml-2 px-2 py-1 text-xs rounded-full ${profileEmployee.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                        {profileEmployee.status}
-                      </span>
-                    </div>
-                    <div><strong>Basic Salary:</strong> LKR {profileEmployee.basic_salary.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                    {profileEmployee.commission && <div><strong>Commission:</strong> {profileEmployee.commission}% ({profileEmployee.commission_base})</div>}
-                    <div><strong>EPF Employee (%):</strong> {profileEmployee.epf_employee_contribution ?? 0}%</div>
-                    <div><strong>EPF Employer (%):</strong> {profileEmployee.epf_employer_contribution ?? 0}%</div>
-                    <div><strong>ETF Employee (%):</strong> {profileEmployee.etf_employee_contribution ?? 0}%</div>
-                    <div><strong>ETF Employer (%):</strong> {profileEmployee.etf_employer_contribution ?? 0}%</div>
-                    <div><strong>TIN:</strong> {profileEmployee.tin || 'N/A'}</div>
-                    <div><strong>Tax Applicable:</strong> {profileEmployee.tax_applicable ? 'Yes' : 'No'}</div>
-                    <div><strong>Tax Relief Eligible:</strong> {profileEmployee.tax_relief_eligible ? 'Yes' : 'No'}</div>
-                    <div><strong>PAYE/APIT Rate:</strong> {(profileEmployee.apit_tax_rate ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</div>
-                    <div><strong>PAYE/APIT Amount:</strong> LKR {(profileEmployee.apit_tax_amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                  </div>
-                  {profileEmployee.address && <div className="mt-4"><strong>Address:</strong> {profileEmployee.address}</div>}
-                </div>
+              <div className="space-y-4">
+                <ProfileDetails
+                  p={profileEmployee}
+                  employeeTypeLabel={EMPLOYEE_TYPE_LABELS[(profileEmployee.employee_type || 'full_time') as EmployeeType]}
+                  paymentTypeLabel={PAYMENT_REQUEST_TYPE_LABELS[(profileEmployee.payment_request_type || 'monthly_payroll') as PaymentRequestType]}
+                  workTime={workScheduleSummary(profileEmployee.work_arrangement, profileEmployee.work_schedule)}
+                />
+                <AttendanceCalendar employeeId={profileEmployee.id} token={token} joinDate={profileEmployee.hire_date} />
 
                 {/* Education */}
                 {profileEmployee.educations && profileEmployee.educations.length > 0 && (
-                  <div className="bg-blue-50 rounded-xl p-6">
-                    <h4 className="text-lg font-semibold text-gray-900 mb-4">Education</h4>
+                  <div className="rounded-lg border border-stone-200 p-5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-3">Education</h4>
                     <div className="space-y-4">
                       {profileEmployee.educations.map((edu) => (
-                        <div key={edu.id} className="bg-white rounded-lg p-4 border border-blue-200">
+                        <div key={edu.id} className="bg-white rounded-lg p-4 border border-stone-200">
                           <div className="flex justify-between items-start">
                             <div>
-                              <h5 className="font-semibold text-gray-900">{edu.institution}</h5>
-                              <p className="text-gray-600">{edu.degree} in {edu.field_of_study}</p>
-                              <p className="text-sm text-gray-500">
+                              <h5 className="font-semibold text-stone-900">{edu.institution}</h5>
+                              <p className="text-stone-600">{edu.degree} in {edu.field_of_study}</p>
+                              <p className="text-sm text-stone-500">
                                 {edu.start_date} - {edu.end_date || 'Present'}
                                 {edu.grade && ` • Grade: ${edu.grade}`}
                               </p>
-                              {edu.description && <p className="text-sm text-gray-700 mt-2">{edu.description}</p>}
+                              {edu.description && <p className="text-sm text-stone-700 mt-2">{edu.description}</p>}
                             </div>
                           </div>
                         </div>
@@ -2974,19 +2921,19 @@ export default function Employees() {
 
                 {/* Experience */}
                 {profileEmployee.experiences && profileEmployee.experiences.length > 0 && (
-                  <div className="bg-green-50 rounded-xl p-6">
-                    <h4 className="text-lg font-semibold text-gray-900 mb-4">Work Experience</h4>
+                  <div className="rounded-lg border border-stone-200 p-5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-3">Work Experience</h4>
                     <div className="space-y-4">
                       {profileEmployee.experiences.map((exp) => (
-                        <div key={exp.id} className="bg-white rounded-lg p-4 border border-green-200">
+                        <div key={exp.id} className="bg-white rounded-lg p-4 border border-stone-200">
                           <div className="flex justify-between items-start">
                             <div>
-                              <h5 className="font-semibold text-gray-900">{exp.role} at {exp.company}</h5>
-                              <p className="text-sm text-gray-500">
+                              <h5 className="font-semibold text-stone-900">{exp.role} at {exp.company}</h5>
+                              <p className="text-sm text-stone-500">
                                 {exp.start_date} - {exp.is_current ? 'Present' : (exp.end_date || 'N/A')}
                               </p>
-                              {exp.responsibilities && <p className="text-sm text-gray-700 mt-2"><strong>Responsibilities:</strong> {exp.responsibilities}</p>}
-                              {exp.achievements && <p className="text-sm text-gray-700 mt-2"><strong>Achievements:</strong> {exp.achievements}</p>}
+                              {exp.responsibilities && <p className="text-sm text-stone-700 mt-2"><strong>Responsibilities:</strong> {exp.responsibilities}</p>}
+                              {exp.achievements && <p className="text-sm text-stone-700 mt-2"><strong>Achievements:</strong> {exp.achievements}</p>}
                             </div>
                           </div>
                         </div>
@@ -2997,19 +2944,19 @@ export default function Employees() {
 
                 {/* Documents */}
                 {profileEmployee.documents && profileEmployee.documents.length > 0 && (
-                  <div className="bg-purple-50 rounded-xl p-6">
-                    <h4 className="text-lg font-semibold text-gray-900 mb-4">Documents</h4>
+                  <div className="rounded-lg border border-stone-200 p-5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-3">Documents</h4>
                     <div className="space-y-2">
                       {profileEmployee.documents.map((doc) => (
-                        <div key={doc.id} className="flex items-center justify-between bg-white rounded-lg p-3 border border-purple-200">
+                        <div key={doc.id} className="flex items-center justify-between bg-white rounded-lg p-3 border border-stone-200">
                           <div>
-                            <span className="font-medium text-gray-900">{doc.original_name || doc.type}</span>
-                            <span className="text-sm text-gray-500 ml-2">({doc.type})</span>
-                            {doc.notes && <p className="text-sm text-gray-600">{doc.notes}</p>}
+                            <span className="font-medium text-stone-900">{doc.original_name || doc.type}</span>
+                            <span className="text-sm text-stone-500 ml-2">({doc.type})</span>
+                            {doc.notes && <p className="text-sm text-stone-600">{doc.notes}</p>}
                           </div>
                           <button
                             onClick={() => downloadDocument(doc)}
-                            className="text-purple-600 hover:text-purple-800 text-sm font-medium"
+                            className="text-stone-700 underline underline-offset-2 hover:text-emerald-700 text-sm font-medium"
                           >
                             Download
                           </button>
@@ -3020,35 +2967,43 @@ export default function Employees() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">Failed to load employee profile</div>
+              <div className="text-center py-8 text-stone-500">Failed to load employee profile</div>
             )}
+            </div>
           </div>
+          {photoZoom && profilePhotoUrl && profileEmployee && (
+            <PhotoLightbox
+              src={profilePhotoUrl}
+              name={`${profileEmployee.first_name} ${profileEmployee.last_name}`}
+              onClose={() => setPhotoZoom(false)}
+            />
+          )}
         </div>
       )}
 
       {/* Documents Modal */}
       {showDocsModal && activeEmployee && isWidgetVisible('hrm-employees-documents-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowDocsModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowDocsModal(false)} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               {isWidgetVisible('hrm-employees-documents-heading') && (
-                <h3 className="text-xl font-bold text-gray-900">Documents - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
+                <h3 className="text-xl font-bold text-stone-900">Documents - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
               )}
-              <button onClick={() => setShowDocsModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button onClick={() => setShowDocsModal(false)} className="absolute top-4 right-4 bg-rose-600 text-white p-2 rounded-full shadow-lg transform transition-all duration-200 hover:bg-rose-700">✕</button>
             </div>
 
             <div className="space-y-6">
               {/* Add Document Form */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Add New Document</h4>
+              <div className="bg-stone-50 rounded-xl p-4">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Add New Document</h4>
                 <form onSubmit={handleAddDocument} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Document Type</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Document Type</label>
                     <select
                       value={docType}
                       onChange={(e) => setDocType(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900 bg-white"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900 bg-white"
                       required
                     >
                       <option value="cv">CV/Resume</option>
@@ -3059,28 +3014,28 @@ export default function Employees() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">File</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">File</label>
                     <input
                       type="file"
                       onChange={(e) => setDocFile(e.target.files?.[0] || null)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Notes (Optional)</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Notes (Optional)</label>
                     <textarea
                       value={docNotes}
                       onChange={(e) => setDocNotes(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       rows={3}
                       placeholder="Additional notes about this document"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                    className="w-full bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg"
                   >
                     Upload Document
                   </button>
@@ -3089,15 +3044,15 @@ export default function Employees() {
 
               {/* Documents List */}
               <div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Existing Documents</h4>
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Existing Documents</h4>
                 {documents.length > 0 ? (
                   <div className="space-y-2">
                     {documents.map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                      <div key={doc.id} className="flex items-center justify-between bg-stone-50 rounded-lg p-3">
                         <div>
-                          <span className="font-medium text-gray-900">{doc.original_name || doc.type}</span>
-                          <span className="text-sm text-gray-500 ml-2">({doc.type})</span>
-                          {doc.notes && <p className="text-sm text-gray-600">{doc.notes}</p>}
+                          <span className="font-medium text-stone-900">{doc.original_name || doc.type}</span>
+                          <span className="text-sm text-stone-500 ml-2">({doc.type})</span>
+                          {doc.notes && <p className="text-sm text-stone-600">{doc.notes}</p>}
                         </div>
                         <button
                           onClick={() => downloadDocument(doc)}
@@ -3109,7 +3064,7 @@ export default function Employees() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-center py-4">No documents uploaded yet</p>
+                  <p className="text-stone-500 text-center py-4">No documents uploaded yet</p>
                 )}
               </div>
             </div>
@@ -3120,95 +3075,95 @@ export default function Employees() {
       {/* Education Modal */}
       {showEduModal && activeEmployee && isWidgetVisible('hrm-employees-education-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowEduModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowEduModal(false)} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               {isWidgetVisible('hrm-employees-education-heading') && (
-                <h3 className="text-xl font-bold text-gray-900">Education - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
+                <h3 className="text-xl font-bold text-stone-900">Education - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
               )}
-              <button onClick={() => setShowEduModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button onClick={() => setShowEduModal(false)} className="absolute top-4 right-4 bg-rose-600 text-white p-2 rounded-full shadow-lg transform transition-all duration-200 hover:bg-rose-700">✕</button>
             </div>
 
             <div className="space-y-6">
               {/* Add Education Form */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Add Education</h4>
+              <div className="bg-stone-50 rounded-xl p-4">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Add Education</h4>
                 <form onSubmit={handleAddEducation} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Institution *</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Institution *</label>
                     <input
                       type="text"
                       value={eduInstitution}
                       onChange={(e) => setEduInstitution(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       required
                     />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Degree</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Degree</label>
                       <input
                         type="text"
                         value={eduDegree}
                         onChange={(e) => setEduDegree(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         placeholder="e.g., Bachelor's, Master's"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Field of Study</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Field of Study</label>
                       <input
                         type="text"
                         value={eduField}
                         onChange={(e) => setEduField(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         placeholder="e.g., Computer Science"
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Start Date</label>
                       <input
                         type="date"
                         value={eduStart}
                         onChange={(e) => setEduStart(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">End Date</label>
                       <input
                         type="date"
                         value={eduEnd}
                         onChange={(e) => setEduEnd(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Grade/GPA</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Grade/GPA</label>
                     <input
                       type="text"
                       value={eduGrade}
                       onChange={(e) => setEduGrade(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       placeholder="e.g., 3.8 GPA, First Class"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Description</label>
                     <textarea
                       value={eduDescription}
                       onChange={(e) => setEduDescription(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       rows={3}
                       placeholder="Additional details about this education"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                    className="w-full bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg"
                   >
                     Add Education
                   </button>
@@ -3217,23 +3172,23 @@ export default function Employees() {
 
               {/* Education List */}
               <div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Education History</h4>
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Education History</h4>
                 {educations.length > 0 ? (
                   <div className="space-y-3">
                     {educations.map((edu) => (
                       <div key={edu.id} className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-                        <h5 className="font-semibold text-gray-900">{edu.institution}</h5>
-                        <p className="text-gray-600">{edu.degree} in {edu.field_of_study}</p>
-                        <p className="text-sm text-gray-500">
+                        <h5 className="font-semibold text-stone-900">{edu.institution}</h5>
+                        <p className="text-stone-600">{edu.degree} in {edu.field_of_study}</p>
+                        <p className="text-sm text-stone-500">
                           {edu.start_date} - {edu.end_date || 'Present'}
                           {edu.grade && ` • Grade: ${edu.grade}`}
                         </p>
-                        {edu.description && <p className="text-sm text-gray-700 mt-2">{edu.description}</p>}
+                        {edu.description && <p className="text-sm text-stone-700 mt-2">{edu.description}</p>}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-center py-4">No education records added yet</p>
+                  <p className="text-stone-500 text-center py-4">No education records added yet</p>
                 )}
               </div>
             </div>
@@ -3244,59 +3199,59 @@ export default function Employees() {
       {/* Experience Modal */}
       {showExpModal && activeEmployee && isWidgetVisible('hrm-employees-experience-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowExpModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowExpModal(false)} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               {isWidgetVisible('hrm-employees-experience-heading') && (
-                <h3 className="text-xl font-bold text-gray-900">Experience - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
+                <h3 className="text-xl font-bold text-stone-900">Experience - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
               )}
-              <button onClick={() => setShowExpModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button onClick={() => setShowExpModal(false)} className="absolute top-4 right-4 bg-rose-600 text-white p-2 rounded-full shadow-lg transform transition-all duration-200 hover:bg-rose-700">✕</button>
             </div>
 
             <div className="space-y-6">
               {/* Add Experience Form */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Add Work Experience</h4>
+              <div className="bg-stone-50 rounded-xl p-4">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Add Work Experience</h4>
                 <form onSubmit={handleAddExperience} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Company *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Company *</label>
                       <input
                         type="text"
                         value={expCompany}
                         onChange={(e) => setExpCompany(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Role/Position *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Role/Position *</label>
                       <input
                         type="text"
                         value={expRole}
                         onChange={(e) => setExpRole(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         required
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Start Date</label>
                       <input
                         type="date"
                         value={expStart}
                         onChange={(e) => setExpStart(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">End Date</label>
                       <input
                         type="date"
                         value={expEnd}
                         onChange={(e) => setExpEnd(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         disabled={expCurrent}
                       />
                     </div>
@@ -3307,34 +3262,34 @@ export default function Employees() {
                         type="checkbox"
                         checked={expCurrent}
                         onChange={(e) => setExpCurrent(e.target.checked)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-stone-300 text-blue-600 focus:ring-blue-500"
                       />
-                      <span className="ml-2 text-sm font-medium text-gray-700">Currently working here</span>
+                      <span className="ml-2 text-sm font-medium text-stone-700">Currently working here</span>
                     </label>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Responsibilities</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Responsibilities</label>
                     <textarea
                       value={expResp}
                       onChange={(e) => setExpResp(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       rows={3}
                       placeholder="Describe your key responsibilities"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Achievements</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Achievements</label>
                     <textarea
                       value={expAch}
                       onChange={(e) => setExpAch(e.target.value)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                      className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                       rows={3}
                       placeholder="Describe your key achievements"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-600 hover:to-blue-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                    className="w-full bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg"
                   >
                     Add Experience
                   </button>
@@ -3343,22 +3298,22 @@ export default function Employees() {
 
               {/* Experience List */}
               <div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Work Experience</h4>
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Work Experience</h4>
                 {experiences.length > 0 ? (
                   <div className="space-y-3">
                     {experiences.map((exp) => (
                       <div key={exp.id} className="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
-                        <h5 className="font-semibold text-gray-900">{exp.role} at {exp.company}</h5>
-                        <p className="text-sm text-gray-500">
+                        <h5 className="font-semibold text-stone-900">{exp.role} at {exp.company}</h5>
+                        <p className="text-sm text-stone-500">
                           {exp.start_date} - {exp.is_current ? 'Present' : (exp.end_date || 'N/A')}
                         </p>
-                        {exp.responsibilities && <p className="text-sm text-gray-700 mt-2"><strong>Responsibilities:</strong> {exp.responsibilities}</p>}
-                        {exp.achievements && <p className="text-sm text-gray-700 mt-2"><strong>Achievements:</strong> {exp.achievements}</p>}
+                        {exp.responsibilities && <p className="text-sm text-stone-700 mt-2"><strong>Responsibilities:</strong> {exp.responsibilities}</p>}
+                        {exp.achievements && <p className="text-sm text-stone-700 mt-2"><strong>Achievements:</strong> {exp.achievements}</p>}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-center py-4">No work experience added yet</p>
+                  <p className="text-stone-500 text-center py-4">No work experience added yet</p>
                 )}
               </div>
             </div>
@@ -3369,43 +3324,43 @@ export default function Employees() {
       {/* Allowances and Deductions Modal */}
       {showAllowancesModal && activeEmployee && isWidgetVisible('hrm-employees-allowances-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowAllowancesModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowAllowancesModal(false)} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-4xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               {isWidgetVisible('hrm-employees-allowances-heading') && (
-                <h3 className="text-xl font-bold text-gray-900">Allowances & Deductions - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
+                <h3 className="text-xl font-bold text-stone-900">Allowances & Deductions - {activeEmployee.first_name} {activeEmployee.last_name}</h3>
               )}
-              <button onClick={() => setShowAllowancesModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button onClick={() => setShowAllowancesModal(false)} className="absolute top-4 right-4 bg-rose-600 text-white p-2 rounded-full shadow-lg transform transition-all duration-200 hover:bg-rose-700">✕</button>
             </div>
 
             <div className="space-y-6">
               {/* Add/Edit Form */}
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">
+              <div className="bg-stone-50 rounded-xl p-4">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">
                   {editingAllowanceDeduction ? 'Edit' : 'Add'} Allowance/Deduction
                 </h4>
                 <form onSubmit={handleAddAllowanceDeduction} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Name *</label>
                       <input
                         type="text"
                         value={allowanceDeductionName}
                         onChange={(e) => setAllowanceDeductionName(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         placeholder="e.g., TAX, Medical Allowance"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Amount *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Amount *</label>
                       <input
                         type="number"
                         step="0.01"
                         min="0"
                         value={allowanceDeductionAmount}
                         onChange={(e) => setAllowanceDeductionAmount(e.target.value)}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         placeholder="0.00"
                         required
                       />
@@ -3413,11 +3368,11 @@ export default function Employees() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Type *</label>
                       <select
                         value={allowanceDeductionType}
                         onChange={(e) => setAllowanceDeductionType(e.target.value as 'allowance' | 'deduction')}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         required
                       >
                         <option value="allowance">Allowance</option>
@@ -3425,11 +3380,11 @@ export default function Employees() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Amount Type *</label>
+                      <label className="block text-sm font-medium text-stone-700 mb-2">Amount Type *</label>
                       <select
                         value={allowanceDeductionAmountType}
                         onChange={(e) => setAllowanceDeductionAmountType(e.target.value as 'fixed' | 'percentage')}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                        className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                         required
                       >
                         <option value="fixed">Fixed Amount</option>
@@ -3442,14 +3397,14 @@ export default function Employees() {
                       <button
                         type="button"
                         onClick={resetAllowanceDeductionForm}
-                        className="px-6 py-3 bg-gray-500 text-white rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                        className="px-6 py-3 bg-stone-500 text-white rounded-xl font-medium transition-all duration-300 transform shadow-lg"
                       >
                         Cancel
                       </button>
                     )}
                     <button
                       type="submit"
-                      className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+                      className="px-6 py-3 bg-stone-900 hover:bg-stone-700 text-white rounded-xl font-medium transition-all duration-300 transform shadow-lg"
                     >
                       {editingAllowanceDeduction ? 'Update' : 'Add'}
                     </button>
@@ -3459,16 +3414,16 @@ export default function Employees() {
 
               {/* List of Allowances and Deductions */}
               <div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Current Allowances & Deductions</h4>
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Current Allowances & Deductions</h4>
                 <div className="space-y-3">
                   {allowancesDeductions.length === 0 ? (
-                    <p className="text-gray-500 text-center py-4">No allowances or deductions added yet</p>
+                    <p className="text-stone-500 text-center py-4">No allowances or deductions added yet</p>
                   ) : (
                     allowancesDeductions.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-4 border border-gray-200">
+                      <div key={item.id} className="flex items-center justify-between bg-stone-50 rounded-lg p-4 border border-stone-200">
                         <div className="flex-1">
                           <div className="flex items-center space-x-3">
-                            <span className="font-medium text-gray-900">{item.name}</span>
+                            <span className="font-medium text-stone-900">{item.name}</span>
                             <span className={`px-2 py-1 text-xs rounded-full ${
                               item.type === 'allowance'
                                 ? 'bg-green-100 text-green-800'
@@ -3484,7 +3439,7 @@ export default function Employees() {
                               {item.amount_type}
                             </span>
                           </div>
-                          <div className="text-sm text-gray-600 mt-1">
+                          <div className="text-sm text-stone-600 mt-1">
                             Amount: {item.amount_type === 'percentage'
                               ? `${item.amount}%`
                               : `${getActiveCurrency()} ${item.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -3523,37 +3478,38 @@ export default function Employees() {
       {/* Leave Management Modal */}
       {showLeaveModal && activeEmployee && isWidgetVisible('hrm-employees-leave-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowLeaveModal(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowLeaveModal(false)} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-4xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center text-white text-lg">
-                  📅
+                <div className="w-10 h-10 rounded-xl p-1 shrink-0 flex items-center justify-center bg-white ring-1 ring-stone-200 shadow-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/icons/hrm/attendance-calendar.png" alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
                 </div>
                 <div>
                   {isWidgetVisible('hrm-employees-leave-heading') && (
-                    <h3 className="text-xl font-bold text-gray-900">Leave Management</h3>
+                    <h3 className="text-xl font-bold text-stone-900">Leave Management</h3>
                   )}
-                  <p className="text-sm text-gray-600">{activeEmployee.first_name} {activeEmployee.last_name} ({activeEmployee.employee_code})</p>
+                  <p className="text-sm text-stone-600">{activeEmployee.first_name} {activeEmployee.last_name} ({activeEmployee.employee_code})</p>
                 </div>
               </div>
-              <button onClick={() => setShowLeaveModal(false)} className="absolute top-4 right-4 bg-gradient-to-r from-red-500 to-red-600 text-white p-2 rounded-full shadow-lg hover:shadow-xl transform hover:scale-110 transition-all duration-200 hover:from-red-600 hover:to-red-700">✕</button>
+              <button onClick={() => setShowLeaveModal(false)} className="absolute top-4 right-4 bg-rose-600 text-white p-2 rounded-full shadow-lg transform transition-all duration-200 hover:bg-rose-700">✕</button>
             </div>
 
             <div className="space-y-6">
               {/* Add Leave Balance Form */}
-              <div className="bg-gray-50 rounded-xl p-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Add Leave Balance</h4>
+              <div className="bg-stone-50 rounded-xl p-6">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Add Leave Balance</h4>
                 <div className="flex flex-col sm:flex-row gap-4 items-end">
                   {/* Leave Type - Medium width */}
                   <div className="flex-1 min-w-0">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-stone-700 mb-2">
                       Leave Type
                     </label>
                     <select
                       value={selectedLeaveType}
                       onChange={(e) => setSelectedLeaveType(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
+                      className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-colors duration-200 text-stone-900 bg-white"
                     >
                       <option value="">Select leave type</option>
                       {leaveTypes.filter(type => type.is_active).map((type) => (
@@ -3566,7 +3522,7 @@ export default function Employees() {
 
                   {/* Days - Small width */}
                   <div className="w-full sm:w-28">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-stone-700 mb-2">
                       Days
                     </label>
                     <input
@@ -3575,20 +3531,20 @@ export default function Employees() {
                       min="0"
                       value={leaveDays}
                       onChange={(e) => setLeaveDays(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white placeholder-gray-400"
+                      className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-colors duration-200 text-stone-900 bg-white placeholder-stone-400"
                       placeholder="12"
                     />
                   </div>
 
                   {/* Paid - Small width */}
                   <div className="w-full sm:w-32">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-stone-700 mb-2">
                       Paid
                     </label>
                     <select
                       value={leavePaid}
                       onChange={(e) => setLeavePaid(e.target.value as 'yes' | 'no')}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
+                      className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-colors duration-200 text-stone-900 bg-white"
                     >
                       <option value="yes">Yes</option>
                       <option value="no">No</option>
@@ -3597,13 +3553,13 @@ export default function Employees() {
 
                   {/* Approval - Medium width */}
                   <div className="w-full sm:w-40">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-stone-700 mb-2">
                       Approval
                     </label>
                     <select
                       value={leaveApproval}
                       onChange={(e) => setLeaveApproval(e.target.value as 'auto' | 'manager' | 'hr' | 'management')}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors duration-200 text-gray-900 bg-white"
+                      className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-colors duration-200 text-stone-900 bg-white"
                     >
                       <option value="auto">Auto</option>
                       <option value="manager">Manager</option>
@@ -3618,7 +3574,7 @@ export default function Employees() {
                       type="button"
                       onClick={addLeaveBalance}
                       disabled={!selectedLeaveType || !leaveDays}
-                      className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+                      className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
                     >
                       Add Leave
                     </button>
@@ -3629,16 +3585,16 @@ export default function Employees() {
               {/* Leave Balances List */}
               {employeeLeaveBalances.length > 0 && (
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Configured Leave Balances</h4>
+                  <h4 className="text-lg font-semibold text-stone-900 mb-4">Configured Leave Balances</h4>
                   <div className="space-y-3">
                     {employeeLeaveBalances.map((balance, index) => (
-                      <div key={index} className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-300 transition-colors duration-200">
+                      <div key={index} className="flex items-center justify-between p-4 bg-white border border-stone-200 rounded-lg hover:border-stone-300 transition-colors duration-200">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-3">
                             <div className="w-2 h-2 bg-emerald-500 rounded-full flex-shrink-0"></div>
                             <div className="min-w-0">
-                              <p className="text-sm font-medium text-gray-900 truncate">{balance.leave_type_name}</p>
-                              <p className="text-xs text-gray-600">
+                              <p className="text-sm font-medium text-stone-900 truncate">{balance.leave_type_name}</p>
+                              <p className="text-xs text-stone-600">
                                 {balance.days} days
                                 <span className="ml-2">• Paid: <span className={balance.paid ? 'text-emerald-600' : 'text-amber-600'}>{balance.paid ? 'Yes' : 'No'}</span></span>
                                 <span className="ml-2">• Approval: <span className="text-blue-600 capitalize">{balance.approval}</span></span>
@@ -3649,7 +3605,7 @@ export default function Employees() {
                         <button
                           type="button"
                           onClick={() => removeLeaveBalance(index)}
-                          className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors duration-200 ml-2"
+                          className="p-1 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors duration-200 ml-2"
                           title="Remove balance"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3664,17 +3620,17 @@ export default function Employees() {
 
               {/* Action Buttons */}
               {isWidgetVisible('hrm-employees-leave-action-buttons') && (
-                <div className="flex justify-end space-x-4 pt-4 border-t border-gray-200">
+                <div className="flex justify-end space-x-4 pt-4 border-t border-stone-200">
                   <button
                     type="button"
                     onClick={() => setShowLeaveModal(false)}
-                    className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-300"
+                    className="px-6 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50 transition-colors duration-300"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
-                    className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105"
+                    className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform"
                   >
                     Save Leave Balances
                   </button>
@@ -3688,20 +3644,20 @@ export default function Employees() {
       {/* Confirm Modal */}
       {confirmOpen && isWidgetVisible('hrm-employees-confirm-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeConfirm} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={closeConfirm} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               {isWidgetVisible('hrm-employees-confirm-heading') && (
-                <h3 className="text-lg font-bold text-gray-900">{confirmTitle || 'Confirm'}</h3>
+                <h3 className="text-lg font-bold text-stone-900">{confirmTitle || 'Confirm'}</h3>
               )}
-              <button onClick={closeConfirm} className="text-gray-500 hover:text-gray-700">✕</button>
+              <button onClick={closeConfirm} className="text-stone-500 hover:text-stone-700">✕</button>
             </div>
-            <div className="text-gray-700 mb-6">{confirmMessage || 'Are you sure?'}</div>
+            <div className="text-stone-700 mb-6">{confirmMessage || 'Are you sure?'}</div>
             {isWidgetVisible('hrm-employees-confirm-action-buttons') && (
               <div className="flex justify-end space-x-3">
                 <button
                   onClick={closeConfirm}
-                  className="px-5 py-2 rounded-xl bg-gray-200 text-gray-800 hover:bg-gray-300 transition"
+                  className="px-5 py-2 rounded-xl bg-stone-200 text-stone-800 hover:bg-stone-300 transition"
                 >
                   Cancel
                 </button>
@@ -3720,45 +3676,45 @@ export default function Employees() {
       {/* Reset Password Modal */}
       {showResetPasswordModal && resetPasswordEmployee && isWidgetVisible('hrm-employees-reset-password-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeResetPassword} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={closeResetPassword} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               {isWidgetVisible('hrm-employees-reset-password-heading') && (
-                <h3 className="text-lg font-bold text-gray-900">Reset Employee Password</h3>
+                <h3 className="text-lg font-bold text-stone-900">Reset Employee Password</h3>
               )}
-              <button onClick={closeResetPassword} className="text-gray-500 hover:text-gray-700">✕</button>
+              <button onClick={closeResetPassword} className="text-stone-500 hover:text-stone-700">✕</button>
             </div>
 
-            <p className="text-sm text-gray-600 mb-4">
-              Employee: <span className="font-semibold text-gray-900">{resetPasswordEmployee.first_name} {resetPasswordEmployee.last_name}</span>
+            <p className="text-sm text-stone-600 mb-4">
+              Employee: <span className="font-semibold text-stone-900">{resetPasswordEmployee.first_name} {resetPasswordEmployee.last_name}</span>
             </p>
 
             <form onSubmit={submitResetPassword} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                <label className="block text-sm font-medium text-stone-700 mb-2">New Password</label>
                 <input
                   type={showResetPasswordText ? 'text' : 'password'}
                   value={resetPasswordValue}
                   onChange={(e) => setResetPasswordValue(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                  className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                   minLength={8}
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
+                <label className="block text-sm font-medium text-stone-700 mb-2">Confirm New Password</label>
                 <input
                   type={showResetPasswordText ? 'text' : 'password'}
                   value={resetPasswordConfirmValue}
                   onChange={(e) => setResetPasswordConfirmValue(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-900"
+                  className="w-full px-4 py-3 border border-stone-300 rounded-md focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 transition-all duration-200 text-stone-900"
                   minLength={8}
                   required
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+              <label className="inline-flex items-center gap-2 text-sm text-stone-700">
                 <input
                   type="checkbox"
                   checked={showResetPasswordText}
@@ -3772,7 +3728,7 @@ export default function Employees() {
                   <button
                     type="button"
                     onClick={closeResetPassword}
-                    className="px-5 py-2 rounded-xl bg-gray-200 text-gray-800 hover:bg-gray-300 transition"
+                    className="px-5 py-2 rounded-xl bg-stone-200 text-stone-800 hover:bg-stone-300 transition"
                   >
                     Cancel
                   </button>
@@ -3793,20 +3749,20 @@ export default function Employees() {
       {/* Notification Modal */}
       {noticeOpen && isWidgetVisible('hrm-employees-notice-pane') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeNotice} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+          <div className="absolute inset-0 bg-black/40" onClick={closeNotice} />
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center space-x-2">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${noticeType === 'success' ? 'bg-green-500' : noticeType === 'error' ? 'bg-red-500' : 'bg-blue-500'}`}>
                   {noticeType === 'success' ? '✔' : noticeType === 'error' ? '⚠' : 'ℹ'}
                 </div>
                 {isWidgetVisible('hrm-employees-notice-heading') && (
-                  <h3 className="text-lg font-bold text-gray-900">{noticeTitle || (noticeType === 'success' ? 'Success' : noticeType === 'error' ? 'Error' : 'Notice')}</h3>
+                  <h3 className="text-lg font-bold text-stone-900">{noticeTitle || (noticeType === 'success' ? 'Success' : noticeType === 'error' ? 'Error' : 'Notice')}</h3>
                 )}
               </div>
-              <button onClick={closeNotice} className="text-gray-500 hover:text-gray-700">✕</button>
+              <button onClick={closeNotice} className="text-stone-500 hover:text-stone-700">✕</button>
             </div>
-            <div className="text-gray-700 mb-6">{noticeMessage}</div>
+            <div className="text-stone-700 mb-6">{noticeMessage}</div>
             <div className="flex justify-end">
               <button
                 onClick={closeNotice}

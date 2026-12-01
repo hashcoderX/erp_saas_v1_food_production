@@ -12,6 +12,8 @@ type SidebarItem = {
   href: string;
   icon: string;
   widgetKey?: string;
+  /** Highlight the item for every page under this path (when href points inside the section). */
+  activeBase?: string;
 };
 
 const COMPANY_PROFILE_DATA_KEY = 'company_profile_data';
@@ -50,6 +52,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Purchasing (procurement)', description: 'Purchase orders and GRN', href: '/dashboard/purchasing', icon: 'purchasing', widgetKey: 'purchasing' },
   { label: 'Stock', description: 'Inventory and item balances', href: '/dashboard/stock', icon: 'stock', widgetKey: 'stock' },
   { label: 'Accounts', description: 'Cash, bank, and ledger', href: '/dashboard/accounts', icon: 'accounts', widgetKey: 'accounts' },
+  { label: 'Assets & Liabilities', description: 'Fixed assets, loans and payables', href: '/dashboard/assets/overview', activeBase: '/dashboard/assets', icon: 'assets', widgetKey: 'assets' },
   { label: 'Reports', description: 'Business reports and insights', href: '/dashboard/reports', icon: 'reports', widgetKey: 'reports' },
   { label: 'Vehicle Loading', description: 'Load planning and completion', href: '/dashboard/vehicle-loading', icon: 'vehicle', widgetKey: 'vehicle-loading' },
   { label: 'Outlets', description: 'Outlet operations and POS', href: '/dashboard/outlets', icon: 'outlets', widgetKey: 'outlets' },
@@ -72,6 +75,24 @@ const SIDEBAR_ICON_TONES: Record<string, string> = {
   outlets: 'from-pink-400 to-rose-500',
   branches: 'from-teal-400 to-cyan-500',
   settings: 'from-slate-400 to-slate-600',
+};
+
+const SIDEBAR_ICON_IMAGES: Record<string, string> = {
+  overview: '/icons/modules/overview.png',
+  assistant: '/icons/modules/assistant.png',
+  orders: '/icons/modules/orders.png',
+  branches: '/icons/modules/branches.png',
+  hrm: '/icons/modules/hrm.png',
+  production: '/icons/modules/production.png',
+  distribution: '/icons/modules/distribution.png',
+  purchasing: '/icons/modules/purchasing.png',
+  stock: '/icons/modules/manage-stock.png',
+  accounts: '/icons/modules/accounts.png',
+  assets: '/icons/modules/assets-liabilities.png',
+  reports: '/icons/modules/reports.png',
+  vehicle: '/icons/modules/vehicle-loading.png',
+  outlets: '/icons/modules/outlets.png',
+  settings: '/icons/settings/system-settings.png',
 };
 
 function SidebarIcon({ icon }: { icon: string }) {
@@ -204,6 +225,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [companyLogoUrl, setCompanyLogoUrl] = useState('');
   const [companyLogoFailed, setCompanyLogoFailed] = useState(false);
+  const [companyName, setCompanyName] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -212,6 +234,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       const cached = JSON.parse(localStorage.getItem(COMPANY_PROFILE_DATA_KEY) || 'null');
       const cachedLogo = resolveCompanyLogo(cached);
       if (cachedLogo) setCompanyLogoUrl(cachedLogo);
+      const cachedName = String(cached?.name || '').trim();
+      if (cachedName) setCompanyName(cachedName);
     } catch {
       // Ignore invalid cached company profile.
     }
@@ -226,6 +250,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         const payload = response?.data;
         const companies = (Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []) as Array<{
           id?: number | string;
+          name?: string;
           logo_url?: string;
           logo_path?: string;
         }>;
@@ -235,6 +260,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         const logo = resolveCompanyLogo(company);
         setCompanyLogoFailed(false);
         setCompanyLogoUrl(logo);
+        const name = String(company?.name || '').trim();
+        if (name) setCompanyName(name);
       } catch {
         // Keep cached logo or the default badge.
       }
@@ -479,6 +506,18 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-white/10 bg-gradient-to-b from-slate-950 via-slate-900 to-teal-950 text-slate-200 shadow-2xl shadow-slate-900/40 transition-all duration-300 ${sidebarCollapsed ? 'w-20' : 'w-72'} ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
+        <video
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-60 motion-reduce:hidden"
+          src="/videos/sidebar-bg.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+        {/* Dark overlay keeps menu text readable over the video */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-900/55 to-teal-950/75" aria-hidden="true" />
         <div className="pointer-events-none absolute -top-24 -left-16 h-56 w-56 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 -right-16 h-56 w-56 rounded-full bg-cyan-500/15 blur-3xl" aria-hidden="true" />
 
@@ -494,11 +533,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                   onError={() => setCompanyLogoFailed(true)}
                 />
               ) : (
-                'P'
+                (companyName.charAt(0) || 'C').toUpperCase()
               )}
             </span>
             <div className={`min-w-0 overflow-hidden transition-all ${sidebarCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>
-              <p className="truncate text-sm font-bold tracking-wide text-white">Pabasara ERP</p>
+              <p className="truncate text-sm font-bold tracking-wide text-white" title={companyName || undefined}>{companyName || 'Company'}</p>
               <p className="truncate text-[11px] uppercase tracking-[0.18em] text-emerald-300/80">Control center</p>
             </div>
           </div>
@@ -539,9 +578,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                   </div>
                 ))
               : visibleSidebarItems.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const base = item.activeBase || item.href;
+              const isActive = pathname === item.href || pathname === base || pathname.startsWith(`${base}/`);
               const isClosing = item.widgetKey ? Boolean(closingWidgetKeys[item.widgetKey]) : false;
               const tone = SIDEBAR_ICON_TONES[item.icon] || 'from-slate-400 to-slate-500';
+              const iconImage = SIDEBAR_ICON_IMAGES[item.icon];
               return (
                 <div
                   key={item.href}
@@ -562,15 +603,27 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                         : 'border-transparent text-slate-300 hover:translate-x-0.5 hover:border-white/10 hover:bg-white/5 hover:text-white'
                     } ${isClosing ? 'pointer-events-none' : ''}`}
                   >
-                    <span
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
-                        isActive
-                          ? `bg-gradient-to-br ${tone} text-white shadow-lg`
-                          : 'bg-white/5 text-slate-400 ring-1 ring-inset ring-white/10 group-hover:text-white'
-                      }`}
-                    >
-                      <SidebarIcon icon={item.icon} />
-                    </span>
+                    {iconImage ? (
+                      <span
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg p-1 transition-all duration-200 ${
+                          isActive
+                            ? 'bg-white shadow-lg ring-2 ring-emerald-400/80'
+                            : 'bg-white/90 ring-1 ring-inset ring-white/20 group-hover:bg-white group-hover:scale-105'
+                        }`}
+                      >
+                        <img src={iconImage} alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200 ${
+                          isActive
+                            ? `bg-gradient-to-br ${tone} text-white shadow-lg`
+                            : 'bg-white/5 text-slate-400 ring-1 ring-inset ring-white/10 group-hover:text-white'
+                        }`}
+                      >
+                        <SidebarIcon icon={item.icon} />
+                      </span>
+                    )}
                     {!sidebarCollapsed && (
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-semibold">{item.label}</span>
@@ -611,7 +664,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-white">System online</p>
-                <p className="truncate text-[11px] text-slate-500">Pabasara Sweets BMS</p>
+                <p className="truncate text-[11px] text-slate-500">{companyName ? `${companyName} BMS` : 'BMS'}</p>
               </div>
             )}
           </div>

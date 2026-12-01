@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { Badge, Empty, HideButton, Notice, PageHeader, Stat, SuperAdminModal, ui } from '../_components/ui';
 
 type ApprovedQcRow = {
   id: number;
@@ -156,6 +157,7 @@ export default function PackagingManagementPage() {
   const [deletingBatchId, setDeletingBatchId] = useState(0);
   const [message, setMessage] = useState('');
   const [modal, setModal] = useState<AppModalState | null>(null);
+  const [packTab, setPackTab] = useState<'create' | 'update'>('create');
 
   const [approvedQc, setApprovedQc] = useState<ApprovedQcRow[]>([]);
   const [rawMaterialOptions, setRawMaterialOptions] = useState<RawMaterialOption[]>([]);
@@ -219,8 +221,6 @@ export default function PackagingManagementPage() {
   const router = useRouter();
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
   const hiddenWidgetCount = productionPackagingWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
-  const inputClass =
-    'w-full rounded-xl border border-rose-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none';
 
   const authHeaders = (authToken: string) => ({ Authorization: `Bearer ${authToken}` });
 
@@ -904,519 +904,586 @@ export default function PackagingManagementPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    router.push('/');
-  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-red-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-red-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-rose-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-red-200 rounded-full mix-blend-multiply filter blur-xl"></div>
+  const qty = (v: number | string | null | undefined, digits = 3) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: digits });
+  const money = (v: number | string | null | undefined) =>
+    Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const selectUpdateRow = (id: number) => {
+    setUpdateRowId(id);
+    const row = rows.find((x) => x.id === id);
+    if (!row) return;
+    setUpdateFinalProductName(row.final_product_name || '');
+    setUpdateStatus(row.status);
+    setUpdatePackedQty(String(row.packed_quantity ?? 0));
+    setUpdateCostingPrice(String(row.unit_price ?? 0));
+    setUpdateSellingPrice(String(row.selling_price ?? 0));
+    setUpdateExpiryDate(row.expiry_date ? String(row.expiry_date).slice(0, 10) : '');
+    if (Array.isArray(row.materials) && row.materials.length > 0) {
+      setUpdateMaterialLines(
+        row.materials.map((mat) => ({
+          raw_material_id: Number(mat.raw_material_id || 0),
+          quantity_per_pack: String(Number(mat.quantity_per_pack || 0)),
+        }))
+      );
+    } else {
+      setUpdateMaterialLines([{ raw_material_id: 0, quantity_per_pack: '1' }]);
+    }
+  };
+
+  const renderMaterialLines = (
+    lines: PackagingMaterialLine[],
+    onAdd: () => void,
+    onChange: (idx: number, patch: Partial<PackagingMaterialLine>) => void,
+    onRemove: (idx: number) => void,
+    prefix: string
+  ) => (
+    <div className="rounded-md border border-stone-200">
+      <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-3 py-2">
+        <p className="text-xs font-medium text-stone-600">Packing materials for one pack</p>
+        <button type="button" onClick={onAdd} className={ui.small}>
+          + Add material
+        </button>
       </div>
+      <ul className="divide-y divide-stone-100">
+        {lines.map((line, idx) => (
+          <li key={`${prefix}-${idx}`} className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-center gap-2 px-3 py-2">
+            <select
+              aria-label={`Material ${idx + 1}`}
+              value={line.raw_material_id}
+              onChange={(e) => onChange(idx, { raw_material_id: Number(e.target.value) })}
+              className={ui.input}
+            >
+              <option value={0}>Select material</option>
+              {uniqueRawMaterialOptions.map((raw) => {
+                const inv = resolveRawInventory(raw);
+                return (
+                  <option key={raw.id} value={raw.id}>
+                    {inv?.code || '—'} · {inv?.name || `Material #${raw.id}`} ({qty(inv?.current_stock, 2)} {inv?.unit || ''} in stock)
+                  </option>
+                );
+              })}
+            </select>
+            <input
+              aria-label={`Quantity per pack ${idx + 1}`}
+              type="number"
+              min="0"
+              step="0.0001"
+              value={line.quantity_per_pack}
+              onChange={(e) => onChange(idx, { quantity_per_pack: e.target.value })}
+              className={ui.input}
+              placeholder="Per pack"
+            />
+            <button
+              type="button"
+              disabled={lines.length === 1}
+              onClick={() => onRemove(idx)}
+              className="rounded p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+              aria-label={`Remove material ${idx + 1}`}
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-stone-100 px-3 py-2 text-xs text-stone-500">For example: 1 polythene bag and 1 label per packet.</p>
+    </div>
+  );
 
-      {isWidgetVisible('production-packaging-nav-bar') && <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Packaging Management</h1>
-              <p className="text-xs text-gray-600">Packaging material tracking, label/barcode/QR generation and packed quantity tracking</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link href="/dashboard/production" className="px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 rounded-md text-sm font-medium hover:bg-rose-100">Back to Production</Link>
-              <Link href="/dashboard/production/packaging/labels" className="px-4 py-2 border border-pink-200 bg-pink-50 text-pink-700 rounded-md text-sm font-medium hover:bg-pink-100">Print Labels</Link>
-              <button onClick={handleLogout} className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-5 py-2 rounded-full text-sm font-medium">Logout</button>
-            </div>
+  const statusSelect = (id: string, value: 'planned' | 'packed' | 'dispatched', onChange: (v: 'planned' | 'packed' | 'dispatched') => void) => (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value as 'planned' | 'packed' | 'dispatched')} className={ui.input}>
+      <option value="planned">Planned</option>
+      <option value="packed">Packed</option>
+      <option value="dispatched">Dispatched</option>
+    </select>
+  );
+
+  return (
+    <div className={ui.page}>
+      <main className={ui.main}>
+        {isWidgetVisible('production-packaging-nav-bar') && (
+          <div className="relative">
+            <PageHeader
+              title="Packaging"
+              description="Pack approved batches into sellable products, track packing material, and print labels with barcodes."
+              actions={
+                <>
+                  <Link href="/dashboard/production/packaging/labels" className={ui.secondary}>
+                    Print labels
+                  </Link>
+                  <button type="button" onClick={exportCsv} className={ui.secondary}>
+                    Download CSV
+                  </button>
+                </>
+              }
+            />
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-packaging-nav-bar', false)} className="absolute right-0 top-0" />
+            )}
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="max-w-7xl mx-auto px-4 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('production-packaging-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
+        )}
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {message && <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{message}</div>}
+        {message && <Notice tone="success" onClose={() => setMessage('')}>{message}</Notice>}
 
-        {isWidgetVisible('production-packaging-summary-cards') && <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Total Packaging Batches</div><div className="text-2xl font-bold text-gray-900">{summary.total_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Planned</div><div className="text-2xl font-bold text-slate-700">{summary.planned_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Packed</div><div className="text-2xl font-bold text-emerald-700">{summary.packed_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Dispatched</div><div className="text-2xl font-bold text-indigo-700">{summary.dispatched_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Total Packed Qty</div><div className="text-2xl font-bold text-gray-900">{Number(summary.total_packed_quantity || 0).toFixed(3)}</div></div>
-          {!widgetControlsLocked && <div className="md:col-span-2 xl:col-span-5"><button type="button" onClick={() => stageWidgetVisibilityChange('production-packaging-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
+        {isWidgetVisible('production-packaging-summary-cards') && (
+          <div className="relative">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-stone-200 bg-stone-200 md:grid-cols-5">
+              <Stat label="Packing batches" value={summary.total_batches} />
+              <Stat label="Planned" value={summary.planned_batches} />
+              <Stat label="Packed" value={summary.packed_batches} />
+              <Stat label="Dispatched" value={summary.dispatched_batches} />
+              <Stat label="Packs made" value={qty(summary.total_packed_quantity)} />
+            </dl>
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-packaging-summary-cards', false)} className="absolute -right-2 -top-2" />
+            )}
+          </div>
+        )}
 
-        {isWidgetVisible('production-packaging-content-panels') && <><div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Create Packaging Batch</h2>
-            <p className="text-xs text-gray-500 mb-3">
-              Final sellable SKUs are created here. Example: sesame ball 200 packet / 400 packet.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Approved QC Batch</label>
-                <select value={selectedQcId} onChange={(e) => setSelectedQcId(Number(e.target.value))} className={inputClass}>
-                  <option value={0}>Select approved QC batch</option>
-                  {approvedQc.map((qc) => (
-                    (() => {
-                      const order = resolveOrder(qc);
-                      return (
-                    <option key={qc.id} value={qc.id}>
-                      QC #{qc.id} | {order?.batch_no || '-'} | {order?.product?.code || '-'} - {order?.product?.name || '-'} | Approved {Number(qc.approved_quantity || 0).toFixed(3)} | Balance {Number(qc.balance_quantity ?? qc.approved_quantity ?? 0).toFixed(3)}
-                    </option>
-                      );
-                    })()
-                  ))}
-                </select>
-                {selectedQc && (
-                  <div className="mt-2 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-                    <span>
-                      Balance: <span className="font-semibold">{selectedQcBalance.toFixed(3)}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={openTransferModal}
-                      className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                    >
-                      Transfer Balance to Other QC Batch
+        {isWidgetVisible('production-packaging-content-panels') && (
+          <>
+            <section className={ui.panel}>
+              <div className="flex border-b border-stone-200" role="tablist" aria-label="Packing">
+                {(
+                  [
+                    { k: 'create', l: 'New packing batch' },
+                    { k: 'update', l: 'Update a batch' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.k}
+                    type="button"
+                    role="tab"
+                    aria-selected={packTab === t.k}
+                    onClick={() => setPackTab(t.k)}
+                    className={`border-b-2 px-5 py-3 text-sm font-medium transition-colors ${
+                      packTab === t.k ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    {t.l}
+                  </button>
+                ))}
+              </div>
+
+              {packTab === 'create' && (
+                <div>
+                  <div className="grid gap-6 p-5 lg:grid-cols-2">
+                    <div className="space-y-4">
+                      <div>
+                        <label htmlFor="pk-qc" className={ui.label}>
+                          Approved batch <span className="text-rose-600">*</span>
+                        </label>
+                        <select id="pk-qc" value={selectedQcId} onChange={(e) => setSelectedQcId(Number(e.target.value))} className={ui.input}>
+                          <option value={0}>{approvedQc.length === 0 ? 'No QC-approved batches to pack' : 'Select a QC-approved batch'}</option>
+                          {approvedQc.map((qc) => {
+                            const order = resolveOrder(qc);
+                            return (
+                              <option key={qc.id} value={qc.id}>
+                                {order?.batch_no || `QC #${qc.id}`} · {order?.product?.code || '—'} {order?.product?.name || ''} · {qty(qc.balance_quantity ?? qc.approved_quantity)} left
+                              </option>
+                            );
+                          })}
+                        </select>
+                        {selectedQc && (
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-600">
+                            <span>
+                              Left to pack: <span className="font-medium tabular-nums text-stone-900">{qty(selectedQcBalance)}</span> of {qty(selectedQc.approved_quantity)} approved
+                            </span>
+                            <button type="button" onClick={openTransferModal} className={ui.small}>
+                              Move balance to another batch
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <label htmlFor="pk-name" className={ui.label}>
+                          Sellable product name <span className="text-rose-600">*</span>
+                        </label>
+                        <input id="pk-name" value={finalProductName} onChange={(e) => setFinalProductName(e.target.value)} className={ui.input} placeholder="e.g. Sesame Ball 100g" />
+                        <p className="mt-1 text-xs text-stone-500">Saved to finished goods stock under this name.</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="pk-size" className={ui.label}>
+                            Pack size
+                          </label>
+                          <input id="pk-size" type="number" min="0" step="0.001" value={materialQty} onChange={(e) => setMaterialQty(e.target.value)} className={ui.input} />
+                        </div>
+                        <div>
+                          <label htmlFor="pk-unit" className={ui.label}>
+                            Pack size unit
+                          </label>
+                          <input id="pk-unit" value={materialUnit} onChange={(e) => setMaterialUnit(e.target.value)} className={ui.input} placeholder="g, ml, packet" />
+                        </div>
+                        <div>
+                          <label htmlFor="pk-packed" className={ui.label}>
+                            Packs made
+                          </label>
+                          <input id="pk-packed" type="number" min="0" step="0.001" value={packedQty} onChange={(e) => setPackedQty(e.target.value)} className={ui.input} />
+                        </div>
+                        <div>
+                          <label htmlFor="pk-status" className={ui.label}>
+                            Status
+                          </label>
+                          {statusSelect('pk-status', packStatus, setPackStatus)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      {renderMaterialLines(createMaterialLines, addCreateMaterialLine, updateCreateMaterialLine, removeCreateMaterialLine, 'create')}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="pk-cost" className={ui.label}>
+                            Cost per pack (LKR)
+                          </label>
+                          <input id="pk-cost" type="number" min="0" step="0.01" value={costingPrice} onChange={(e) => setCostingPrice(e.target.value)} className={ui.input} />
+                          <p className="mt-1 text-xs text-stone-500">
+                            Estimated {money(createCostEstimate.unitCostPerPack)} per pack, {money(createCostEstimate.totalCost)} in total.
+                            {createCostEstimate.missingPriceCount > 0 && ` ${createCostEstimate.missingPriceCount} material(s) have no price.`}
+                            {createCostEstimate.overAllocatedQty > 0 && (
+                              <span className="text-rose-700"> Short by {qty(createCostEstimate.overAllocatedQty)} units.</span>
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <label htmlFor="pk-sell" className={ui.label}>
+                            Selling price (LKR)
+                          </label>
+                          <input id="pk-sell" type="number" min="0" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} className={ui.input} />
+                        </div>
+                        <div>
+                          <label htmlFor="pk-expiry" className={ui.label}>
+                            Expiry date
+                          </label>
+                          <input id="pk-expiry" type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className={ui.input} />
+                        </div>
+                        <div>
+                          <label htmlFor="pk-notes" className={ui.label}>
+                            Notes
+                          </label>
+                          <input id="pk-notes" value={packNotes} onChange={(e) => setPackNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-3">
+                    <p className="text-xs text-stone-500">A label code, barcode and QR code are created when you save.</p>
+                    <button type="button" disabled={saving} onClick={createBatch} className={ui.primary}>
+                      {saving ? 'Saving…' : 'Save packing batch'}
                     </button>
                   </div>
-                )}
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Final Finished Product Name</label>
-                <input value={finalProductName} onChange={(e) => setFinalProductName(e.target.value)} className={inputClass} placeholder="e.g. Sesame Ball 100" />
-                <p className="mt-1 text-[11px] text-gray-500">This name will be saved as the finished-good name in inventory.</p>
-              </div>
-              <div className="md:col-span-2 rounded-xl border border-rose-100 bg-rose-50/40 p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold text-gray-700">Packaging Raw Materials (from Raw Material Store)</label>
-                  <button
-                    type="button"
-                    onClick={addCreateMaterialLine}
-                    className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
-                  >
-                    + Add Material
-                  </button>
                 </div>
-                <div className="space-y-2">
-                  {createMaterialLines.map((line, idx) => (
-                    <div key={`create-mat-${idx}`} className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-7">
-                        <select
-                          value={line.raw_material_id}
-                          onChange={(e) => updateCreateMaterialLine(idx, { raw_material_id: Number(e.target.value) })}
-                          className={inputClass}
-                        >
-                          <option value={0}>Select raw material</option>
-                          {uniqueRawMaterialOptions.map((raw) => {
-                            const inv = resolveRawInventory(raw);
+              )}
+
+              {packTab === 'update' && (
+                <div>
+                  <div className="grid gap-6 p-5 lg:grid-cols-2">
+                    <div className="space-y-4">
+                      <div>
+                        <label htmlFor="pku-row" className={ui.label}>
+                          Packing batch <span className="text-rose-600">*</span>
+                        </label>
+                        <select id="pku-row" value={updateRowId} onChange={(e) => selectUpdateRow(Number(e.target.value))} className={ui.input}>
+                          <option value={0}>{rows.length === 0 ? 'No packing batches yet' : 'Select a packing batch'}</option>
+                          {rows.map((row) => {
+                            const order = resolveOrder(row);
                             return (
-                              <option key={raw.id} value={raw.id}>
-                                {inv?.code || '-'} - {inv?.name || `Material #${raw.id}`} (Stock: {Number(inv?.current_stock || 0).toFixed(2)} {inv?.unit || ''})
+                              <option key={row.id} value={row.id}>
+                                {row.label_code} · {row.final_product_name || order?.product?.name || '—'} · {row.batch_no || order?.batch_no || '—'}
                               </option>
                             );
                           })}
                         </select>
+                        <p className="mt-1 text-xs text-stone-500">Or click Edit on a row in the list below.</p>
                       </div>
-                      <div className="col-span-4">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.0001"
-                          value={line.quantity_per_pack}
-                          onChange={(e) => updateCreateMaterialLine(idx, { quantity_per_pack: e.target.value })}
-                          className={inputClass}
-                          placeholder="Qty per pack"
-                        />
+                      <div>
+                        <label htmlFor="pku-name" className={ui.label}>
+                          Sellable product name <span className="text-rose-600">*</span>
+                        </label>
+                        <input id="pku-name" value={updateFinalProductName} onChange={(e) => setUpdateFinalProductName(e.target.value)} className={ui.input} />
                       </div>
-                      <div className="col-span-1 text-right">
-                        <button
-                          type="button"
-                          disabled={createMaterialLines.length === 1}
-                          onClick={() => removeCreateMaterialLine(idx)}
-                          className="rounded-md border border-red-200 bg-white px-2 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
-                        >
-                          X
-                        </button>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="pku-packed" className={ui.label}>
+                            Packs made
+                          </label>
+                          <input
+                            id="pku-packed"
+                            type="number"
+                            min="0"
+                            step="0.001"
+                            value={updatePackedQty}
+                            onChange={(e) => setUpdatePackedQty(e.target.value)}
+                            className={ui.input}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="pku-status" className={ui.label}>
+                            Status
+                          </label>
+                          {statusSelect('pku-status', updateStatus, setUpdateStatus)}
+                        </div>
+                        <div>
+                          <label htmlFor="pku-expiry" className={ui.label}>
+                            Expiry date
+                          </label>
+                          <input id="pku-expiry" type="date" value={updateExpiryDate} onChange={(e) => setUpdateExpiryDate(e.target.value)} className={ui.input} />
+                        </div>
                       </div>
                     </div>
-                  ))}
+                    <div className="space-y-4">
+                      {renderMaterialLines(updateMaterialLines, addUpdateMaterialLine, updateUpdateMaterialLine, removeUpdateMaterialLine, 'update')}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="pku-cost" className={ui.label}>
+                            Cost per pack (LKR)
+                          </label>
+                          <input
+                            id="pku-cost"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={updateCostingPrice}
+                            onChange={(e) => setUpdateCostingPrice(e.target.value)}
+                            className={ui.input}
+                          />
+                          <p className="mt-1 text-xs text-stone-500">
+                            Estimated {money(updateCostEstimate.unitCostPerPack)} per pack, {money(updateCostEstimate.totalCost)} in total.
+                            {updateCostEstimate.missingPriceCount > 0 && ` ${updateCostEstimate.missingPriceCount} material(s) have no price.`}
+                          </p>
+                        </div>
+                        <div>
+                          <label htmlFor="pku-sell" className={ui.label}>
+                            Selling price (LKR)
+                          </label>
+                          <input
+                            id="pku-sell"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={updateSellingPrice}
+                            onChange={(e) => setUpdateSellingPrice(e.target.value)}
+                            className={ui.input}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end border-t border-stone-200 bg-stone-50 px-5 py-3">
+                    <button type="button" disabled={saving || !updateRowId} onClick={updateBatch} className={ui.primary}>
+                      {saving ? 'Saving…' : 'Save changes'}
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-2 text-[11px] text-gray-500">Example: for 1 packet -&gt; Polythene qty 1, Label qty 1.</p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Pack Size Quantity</label>
-                <input type="number" min="0" step="0.001" value={materialQty} onChange={(e) => setMaterialQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Pack Size Unit</label>
-                <input value={materialUnit} onChange={(e) => setMaterialUnit(e.target.value)} className={inputClass} placeholder="packet / g / ml" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Packed Quantity</label>
-                <input type="number" min="0" step="0.001" value={packedQty} onChange={(e) => setPackedQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">
-                  Costing Price (LKR)
-                  <span className="ml-2 text-[11px] font-semibold text-emerald-700">
-                    Est: {createCostEstimate.unitCostPerPack.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </label>
-                <input type="number" min="0" step="0.01" value={costingPrice} onChange={(e) => setCostingPrice(e.target.value)} className={inputClass} />
-                <p className="mt-1 text-[11px] text-gray-500">
-                  Estimated total: LKR {createCostEstimate.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  {createCostEstimate.overAllocatedQty > 0 ? ` | Over allocated by ${createCostEstimate.overAllocatedQty.toFixed(3)} units` : ''}
-                  {createCostEstimate.missingPriceCount > 0 ? ` | ${createCostEstimate.missingPriceCount} item(s) missing price` : ''}
-                </p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Selling Price (LKR)</label>
-                <input type="number" min="0" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Expiry Date</label>
-                <input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Packaging Status</label>
-                <select value={packStatus} onChange={(e) => setPackStatus(e.target.value as 'planned' | 'packed' | 'dispatched')} className={inputClass}>
-                  <option value="planned">Planned</option>
-                  <option value="packed">Packed</option>
-                  <option value="dispatched">Dispatched</option>
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
-                <input value={packNotes} onChange={(e) => setPackNotes(e.target.value)} className={inputClass} placeholder="Optional notes" />
-              </div>
-            </div>
+              )}
+            </section>
 
-            <button type="button" disabled={saving} onClick={createBatch} className="mt-4 px-4 py-2 bg-gradient-to-r from-rose-600 to-pink-600 text-white rounded-md text-sm font-medium hover:from-rose-700 hover:to-pink-700 disabled:opacity-50">Save Packaging Batch</button>
-          </section>
-
-          <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Update Packed Quantity / Status</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Packaging Batch</label>
-                <select
-                  value={updateRowId}
-                  onChange={(e) => {
-                    const id = Number(e.target.value);
-                    setUpdateRowId(id);
-                    const row = rows.find((x) => x.id === id);
-                    if (row) {
-                      setUpdateFinalProductName(row.final_product_name || '');
-                      setUpdateStatus(row.status);
-                      setUpdatePackedQty(String(row.packed_quantity ?? 0));
-                      setUpdateCostingPrice(String(row.unit_price ?? 0));
-                      setUpdateSellingPrice(String(row.selling_price ?? 0));
-                      setUpdateExpiryDate(row.expiry_date ? String(row.expiry_date).slice(0, 10) : '');
-                      if (Array.isArray(row.materials) && row.materials.length > 0) {
-                        setUpdateMaterialLines(
-                          row.materials.map((mat) => ({
-                            raw_material_id: Number(mat.raw_material_id || 0),
-                            quantity_per_pack: String(Number(mat.quantity_per_pack || 0)),
-                          }))
-                        );
-                      } else {
-                        setUpdateMaterialLines([{ raw_material_id: 0, quantity_per_pack: '1' }]);
-                      }
-                    }
-                  }}
-                  className={inputClass}
-                >
-                  <option value={0}>Select packaging batch</option>
-                  {rows.map((row) => (
-                    (() => {
-                      const order = resolveOrder(row);
-                      return (
-                        <option key={row.id} value={row.id}>#{row.id} | {row.batch_no || order?.batch_no || '-'} | {order?.product?.code || '-'} - {order?.product?.name || '-'} | {row.label_code}</option>
-                      );
-                    })()
-                  ))}
-                </select>
+            <section className={ui.panel}>
+              <div className={ui.panelHead}>
+                <div>
+                  <h2 className={ui.panelTitle}>Packing batches</h2>
+                  <p className={ui.panelHint}>Newest first.</p>
+                </div>
               </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Final Finished Product Name</label>
-                <input value={updateFinalProductName} onChange={(e) => setUpdateFinalProductName(e.target.value)} className={inputClass} placeholder="e.g. Sesame Ball 100" />
-              </div>
-              <div className="md:col-span-2 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold text-gray-700">Packaging Raw Materials (from Raw Material Store)</label>
-                  <button
-                    type="button"
-                    onClick={addUpdateMaterialLine}
-                    className="rounded-md border border-blue-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+              <div className="grid gap-3 border-b border-stone-200 bg-stone-50 px-5 py-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] sm:items-end">
+                <div>
+                  <label htmlFor="pkf-from" className={ui.label}>
+                    From
+                  </label>
+                  <input id="pkf-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={ui.input} />
+                </div>
+                <div>
+                  <label htmlFor="pkf-to" className={ui.label}>
+                    To
+                  </label>
+                  <input id="pkf-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={ui.input} />
+                </div>
+                <div>
+                  <label htmlFor="pkf-status" className={ui.label}>
+                    Status
+                  </label>
+                  <select
+                    id="pkf-status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as 'planned' | 'packed' | 'dispatched' | '')}
+                    className={ui.input}
                   >
-                    + Add Material
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {updateMaterialLines.map((line, idx) => (
-                    <div key={`update-mat-${idx}`} className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-7">
-                        <select
-                          value={line.raw_material_id}
-                          onChange={(e) => updateUpdateMaterialLine(idx, { raw_material_id: Number(e.target.value) })}
-                          className={inputClass}
-                        >
-                          <option value={0}>Select raw material</option>
-                          {uniqueRawMaterialOptions.map((raw) => {
-                            const inv = resolveRawInventory(raw);
-                            return (
-                              <option key={raw.id} value={raw.id}>
-                                {inv?.code || '-'} - {inv?.name || `Material #${raw.id}`} (Stock: {Number(inv?.current_stock || 0).toFixed(2)} {inv?.unit || ''})
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </div>
-                      <div className="col-span-4">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.0001"
-                          value={line.quantity_per_pack}
-                          onChange={(e) => updateUpdateMaterialLine(idx, { quantity_per_pack: e.target.value })}
-                          className={inputClass}
-                          placeholder="Qty per pack"
-                        />
-                      </div>
-                      <div className="col-span-1 text-right">
-                        <button
-                          type="button"
-                          disabled={updateMaterialLines.length === 1}
-                          onClick={() => removeUpdateMaterialLine(idx)}
-                          className="rounded-md border border-red-200 bg-white px-2 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40"
-                        >
-                          X
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                <select value={updateStatus} onChange={(e) => setUpdateStatus(e.target.value as 'planned' | 'packed' | 'dispatched')} className={inputClass}>
-                  <option value="planned">Planned</option>
-                  <option value="packed">Packed</option>
-                  <option value="dispatched">Dispatched</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Packed Quantity</label>
-                <input type="number" min="0" step="0.001" value={updatePackedQty} onChange={(e) => setUpdatePackedQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-gray-600">
-                  Costing Price (LKR)
-                  <span className="ml-2 text-[11px] font-semibold text-emerald-700">
-                    Est: {updateCostEstimate.unitCostPerPack.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </label>
-                <input type="number" min="0" step="0.01" value={updateCostingPrice} onChange={(e) => setUpdateCostingPrice(e.target.value)} className={inputClass} />
-                <p className="mt-1 text-[11px] text-gray-500">
-                  Estimated total: LKR {updateCostEstimate.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  {updateCostEstimate.missingPriceCount > 0 ? ` | ${updateCostEstimate.missingPriceCount} item(s) missing price` : ''}
-                </p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Selling Price (LKR)</label>
-                <input type="number" min="0" step="0.01" value={updateSellingPrice} onChange={(e) => setUpdateSellingPrice(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Expiry Date</label>
-                <input type="date" value={updateExpiryDate} onChange={(e) => setUpdateExpiryDate(e.target.value)} className={inputClass} />
-              </div>
-            </div>
-
-            <button type="button" disabled={saving} onClick={updateBatch} className="mt-4 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md text-sm font-medium hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50">Update Packaging Batch</button>
-
-            <div className="mt-6 border-t border-gray-100 pt-4">
-              <h3 className="text-sm font-semibold text-gray-800 mb-2">Filters</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
-                  <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={inputClass} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
-                  <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={inputClass} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'planned' | 'packed' | 'dispatched' | '')} className={inputClass}>
-                    <option value="">All</option>
+                    <option value="">Any status</option>
                     <option value="planned">Planned</option>
                     <option value="packed">Packed</option>
                     <option value="dispatched">Dispatched</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Search</label>
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} placeholder="Label/Product/Barcode" />
+                  <label htmlFor="pkf-search" className={ui.label}>
+                    Search
+                  </label>
+                  <input id="pkf-search" value={search} onChange={(e) => setSearch(e.target.value)} className={ui.input} placeholder="Label, product or barcode" />
                 </div>
+                <button type="button" onClick={applyFilters} className={ui.primary}>
+                  Filter
+                </button>
               </div>
-              <div className="mt-4 flex gap-2">
-                <button type="button" onClick={applyFilters} className="px-4 py-2 bg-gradient-to-r from-slate-600 to-gray-700 text-white rounded-md text-sm font-medium hover:from-slate-700 hover:to-gray-800">Apply Filters</button>
-                <button type="button" onClick={exportCsv} className="px-4 py-2 border border-slate-300 bg-white text-slate-700 rounded-md text-sm font-medium hover:bg-slate-50">Download CSV</button>
-              </div>
-            </div>
-          </section>
-        </div>
 
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="border-b border-gray-200/80 bg-gradient-to-r from-rose-50 to-pink-50 px-4 py-3">
-            <p className="text-sm font-semibold text-gray-800">Packaging Batches</p>
-            <p className="mt-0.5 text-xs text-gray-600">Latest batches appear first. Use filters above to narrow records quickly.</p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Batch ID</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Production Batch</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Order No</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Product</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Final Pack Name</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Material Per Pack</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium uppercase tracking-wide text-gray-500">Packed Qty</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium uppercase tracking-wide text-gray-500">Cost (LKR)</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium uppercase tracking-wide text-gray-500">Sell (LKR)</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Expiry Date</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Label Code</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Barcode / QR</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Status</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {rows.length === 0 ? (
-                  <tr><td colSpan={14} className="px-4 py-8 text-center text-sm text-gray-500">No packaging batches found.</td></tr>
-                ) : (
-                  pagedPackagingRows.map((row) => {
-                    const order = resolveOrder(row);
-                    return (
-                      <tr key={row.id} className="hover:bg-rose-50/40 transition-colors">
-                        <td className="px-4 py-2.5 text-sm font-medium text-gray-800">#{row.id}</td>
-                        <td className="px-4 py-2.5 text-xs font-semibold text-indigo-700">{row.batch_no || order?.batch_no || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-indigo-700">{order?.plan?.order_number || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-gray-700">
-                          <div className="font-medium text-gray-800">{order?.product?.name || '-'}</div>
-                          <div className="text-xs text-gray-500">{order?.product?.code || '-'}</div>
-                        </td>
-                        <td className="px-4 py-2.5 text-sm font-semibold text-gray-700">{row.final_product_name || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-gray-700">
-                          <div>{row.packaging_material_name}</div>
-                          <div className="text-xs text-gray-500">{Number(row.packaging_material_quantity || 0).toFixed(3)} {row.packaging_material_unit}</div>
-                        </td>
-                        <td className="px-4 py-2.5 text-sm text-right text-rose-700 font-semibold">{Number(row.packed_quantity || 0).toFixed(3)}</td>
-                        <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.unit_price || 0).toFixed(2)}</td>
-                        <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.selling_price || 0).toFixed(2)}</td>
-                        <td className="px-4 py-2.5 text-xs text-gray-700">{row.expiry_date ? String(row.expiry_date).slice(0, 10) : '-'}</td>
-                        <td className="px-4 py-2.5 text-xs font-semibold text-gray-700">{row.label_code}</td>
-                        <td className="px-4 py-2.5 text-xs text-gray-600">
-                          <div>BAR: {row.barcode_value || '-'}</div>
-                          <div>QR: {row.qr_value || '-'}</div>
-                        </td>
-                        <td className="px-4 py-2.5 text-sm font-semibold">
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                              row.status === 'dispatched'
-                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                                : row.status === 'packed'
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                  : 'border-slate-200 bg-slate-50 text-slate-700'
-                            }`}
-                          >
-                            {row.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-sm">
-                          <button
-                            type="button"
-                            onClick={() => removeBatch(row)}
-                            disabled={deletingBatchId === row.id}
-                            className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
-                          >
-                            {deletingBatchId === row.id ? 'Removing...' : 'Remove'}
-                          </button>
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className={ui.tableHead}>
+                    <tr>
+                      <th className={ui.th}>Label</th>
+                      <th className={ui.th}>Product</th>
+                      <th className={ui.th}>Production batch</th>
+                      <th className={ui.th}>Material per pack</th>
+                      <th className={ui.thRight}>Packs</th>
+                      <th className={ui.thRight}>Cost / sell (LKR)</th>
+                      <th className={ui.th}>Expiry</th>
+                      <th className={ui.th}>Status</th>
+                      <th className={ui.thRight}>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={ui.tableBody}>
+                    {rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={9}>
+                          <Empty>No packing batches found.</Empty>
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-          {rows.length > 0 && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-gray-600 sm:px-6">
-              <p>
-                Showing {packagingStartIndex + 1}
-                {' '}-{' '}
-                {Math.min(packagingStartIndex + packagingPageSize, sortedPackagingRows.length)}
-                {' '}of{' '}
-                {sortedPackagingRows.length} batches
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPackagingCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={packagingCurrentPage <= 1}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <span className="text-[11px] text-gray-500">
-                  Page {packagingCurrentPage} of {packagingTotalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPackagingCurrentPage((prev) => Math.min(packagingTotalPages, prev + 1))}
-                  disabled={packagingCurrentPage >= packagingTotalPages}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Next
+                    ) : (
+                      pagedPackagingRows.map((row) => {
+                        const order = resolveOrder(row);
+                        return (
+                          <tr key={row.id} className={`${ui.row} ${updateRowId === row.id && packTab === 'update' ? 'bg-stone-50' : ''}`}>
+                            <td className={ui.td}>
+                              <p className="font-medium text-stone-900">{row.label_code}</p>
+                              <p className="font-mono text-[11px] text-stone-400" title={`QR: ${row.qr_value || '—'}`}>
+                                {row.barcode_value || '—'}
+                              </p>
+                            </td>
+                            <td className={ui.td}>
+                              <p className="font-medium text-stone-900">{row.final_product_name || '—'}</p>
+                              <p className="text-xs text-stone-500">
+                                {order?.product?.code || '—'} · {order?.product?.name || '—'}
+                              </p>
+                            </td>
+                            <td className={ui.td}>
+                              <p>{row.batch_no || order?.batch_no || '—'}</p>
+                              {order?.plan?.order_number && <p className="text-xs text-stone-500">{order.plan.order_number}</p>}
+                            </td>
+                            <td className={ui.td}>
+                              <p>{row.packaging_material_name}</p>
+                              <p className="text-xs text-stone-500">
+                                {qty(row.packaging_material_quantity)} {row.packaging_material_unit}
+                              </p>
+                            </td>
+                            <td className={`${ui.tdRight} font-medium text-stone-900`}>{qty(row.packed_quantity)}</td>
+                            <td className={`${ui.tdRight} whitespace-nowrap`}>
+                              {money(row.unit_price)} / {money(row.selling_price)}
+                            </td>
+                            <td className={`${ui.td} whitespace-nowrap`}>{row.expiry_date ? String(row.expiry_date).slice(0, 10) : '—'}</td>
+                            <td className={ui.td}>
+                              <Badge tone={row.status === 'planned' ? 'neutral' : row.status === 'packed' ? 'green' : 'blue'}>{row.status}</Badge>
+                            </td>
+                            <td className={`${ui.td} whitespace-nowrap text-right`}>
+                              <div className="inline-flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    selectUpdateRow(row.id);
+                                    setPackTab('update');
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                  }}
+                                  className={ui.small}
+                                >
+                                  Edit
+                                </button>
+                                <button type="button" onClick={() => removeBatch(row)} disabled={deletingBatchId === row.id} className={ui.danger}>
+                                  {deletingBatchId === row.id ? 'Removing…' : 'Remove'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {rows.length > 0 && (
+                <div className="flex items-center justify-between border-t border-stone-200 px-5 py-3 text-xs text-stone-500">
+                  <p>
+                    {packagingStartIndex + 1}–{Math.min(packagingStartIndex + packagingPageSize, sortedPackagingRows.length)} of {sortedPackagingRows.length}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPackagingCurrentPage((prev) => Math.max(1, prev - 1))}
+                      disabled={packagingCurrentPage <= 1}
+                      className={ui.small}
+                    >
+                      Previous
+                    </button>
+                    <span>
+                      Page {packagingCurrentPage} of {packagingTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPackagingCurrentPage((prev) => Math.min(packagingTotalPages, prev + 1))}
+                      disabled={packagingCurrentPage >= packagingTotalPages}
+                      className={ui.small}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {!widgetControlsLocked && (
+              <div className="flex justify-end">
+                <button type="button" onClick={() => stageWidgetVisibilityChange('production-packaging-content-panels', false)} className="text-xs text-stone-400 hover:text-stone-700">
+                  Hide packing panels
                 </button>
               </div>
-            </div>
-          )}
-        </section>
-        {!widgetControlsLocked && <div><button type="button" onClick={() => stageWidgetVisibilityChange('production-packaging-content-panels', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </>}
+            )}
+          </>
+        )}
       </main>
 
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
-          <div className="w-full max-w-md rounded-2xl border border-rose-100 bg-white p-5 shadow-2xl">
-            <h3 className="text-base font-semibold text-gray-900">{modal.title}</h3>
-            <p className="mt-2 text-sm text-gray-700">{modal.message}</p>
-            <div className="mt-5 flex items-center justify-end gap-2">
+        <div className={ui.overlay} role={modal.variant === 'confirm' ? 'alertdialog' : 'dialog'} aria-modal="true" aria-labelledby="pk-modal-title">
+          <div className={`${ui.modal} max-w-md`}>
+            <div className="px-5 py-5">
+              <h3 id="pk-modal-title" className="text-base font-semibold">
+                {modal.title}
+              </h3>
+              <p className="mt-2 text-sm text-stone-600">{modal.message}</p>
+            </div>
+            <div className={ui.modalFoot}>
               {modal.variant === 'confirm' && (
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
+                <button type="button" onClick={closeModal} className={ui.secondary}>
                   {modal.cancelLabel || 'Cancel'}
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleModalConfirm}
-                className="rounded-md bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2 text-sm font-medium text-white hover:from-rose-700 hover:to-pink-700"
+                className={
+                  modal.variant === 'confirm'
+                    ? 'inline-flex items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800'
+                    : ui.primary
+                }
               >
                 {modal.confirmLabel || 'OK'}
               </button>
@@ -1426,82 +1493,85 @@ export default function PackagingManagementPage() {
       )}
 
       {isWidgetVisible('production-packaging-transfer-modal') && showTransferModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
-          <div className="w-full max-w-lg rounded-2xl border border-amber-100 bg-white p-5 shadow-2xl">
-            <h3 className="text-base font-semibold text-gray-900">Transfer QC Balance</h3>
-            <p className="mt-1 text-sm text-gray-700">
-              Move leftover approved quantity from selected QC batch to another approved QC batch.
-            </p>
-
-            <div className="mt-4 grid grid-cols-1 gap-3">
+        <div className={ui.overlay} role="dialog" aria-modal="true" aria-labelledby="pk-transfer-title">
+          <div className={`${ui.modal} max-w-lg`}>
+            <div className={ui.modalHead}>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Source QC Batch</label>
-                <input
-                  value={selectedQc ? `QC #${selectedQc.id}` : '-'}
-                  disabled
-                  className={`${inputClass} bg-gray-100 text-gray-600 cursor-not-allowed`}
-                />
+                <h3 id="pk-transfer-title" className="text-base font-semibold">
+                  Move unpacked balance
+                </h3>
+                <p className="text-xs text-stone-500">Move leftover approved quantity from this batch to another approved batch.</p>
+              </div>
+            </div>
+            <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
+              <div>
+                <p className={ui.label}>From</p>
+                <p className="text-sm text-stone-900">{selectedQc ? resolveOrder(selectedQc)?.batch_no || `QC #${selectedQc.id}` : '—'}</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Available Balance</label>
-                <input
-                  value={selectedQcBalance.toFixed(3)}
-                  disabled
-                  className={`${inputClass} bg-gray-100 text-gray-600 cursor-not-allowed`}
-                />
+                <p className={ui.label}>Available to move</p>
+                <p className="text-sm font-medium tabular-nums text-stone-900">{qty(selectedQcBalance)}</p>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Target QC Batch</label>
-                <select
-                  value={transferTargetQcId}
-                  onChange={(e) => setTransferTargetQcId(Number(e.target.value))}
-                  className={inputClass}
-                >
-                  <option value={0}>Select target QC batch</option>
+              <div className="sm:col-span-2">
+                <label htmlFor="pk-transfer-target" className={ui.label}>
+                  To batch
+                </label>
+                <select id="pk-transfer-target" value={transferTargetQcId} onChange={(e) => setTransferTargetQcId(Number(e.target.value))} className={ui.input}>
+                  <option value={0}>Select a batch</option>
                   {transferTargetOptions.map((qc) => {
                     const order = resolveOrder(qc);
                     return (
                       <option key={qc.id} value={qc.id}>
-                        QC #{qc.id} | {order?.batch_no || '-'} | {order?.product?.code || '-'} - {order?.product?.name || '-'}
+                        {order?.batch_no || `QC #${qc.id}`} · {order?.product?.code || '—'} {order?.product?.name || ''}
                       </option>
                     );
                   })}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Transfer Quantity</label>
+                <label htmlFor="pk-transfer-qty" className={ui.label}>
+                  Quantity to move
+                </label>
                 <input
+                  id="pk-transfer-qty"
                   type="number"
                   min="0"
                   step="0.001"
                   value={transferQuantity}
                   onChange={(e) => setTransferQuantity(e.target.value)}
-                  className={inputClass}
+                  className={ui.input}
                 />
               </div>
             </div>
-
-            <div className="mt-5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={closeTransferModal}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
+            <div className={ui.modalFoot}>
+              <button type="button" onClick={closeTransferModal} className={ui.secondary}>
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={submitTransferBalance}
-                disabled={transferSaving}
-                className="rounded-md bg-gradient-to-r from-amber-600 to-orange-600 px-4 py-2 text-sm font-medium text-white hover:from-amber-700 hover:to-orange-700 disabled:opacity-50"
-              >
-                {transferSaving ? 'Transferring...' : 'Transfer Balance'}
+              <button type="button" onClick={submitTransferBalance} disabled={transferSaving} className={ui.primary}>
+                {transferSaving ? 'Moving…' : 'Move balance'}
               </button>
             </div>
           </div>
         </div>
       )}
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{productionPackagingWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+
+      {showSuperAdminConfirmModal && (
+        <SuperAdminModal
+          mode={superAdminModalMode}
+          email={superAdminEmail}
+          password={superAdminPassword}
+          onEmail={setSuperAdminEmail}
+          onPassword={setSuperAdminPassword}
+          loading={superAdminConfirmLoading}
+          hiddenItems={productionPackagingWidgetItems.filter((item) => widgetVisibility[item.id] === false)}
+          showList={restoreWidgetListVisible}
+          restoringKey={restoreWidgetLoadingKey}
+          onRestoreOne={restoreHiddenWidgetOneByOne}
+          onShowList={showRestoreWidgetList}
+          onCancel={rollbackPendingWidgetChanges}
+          onConfirm={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
+        />
+      )}
     </div>
   );
 }

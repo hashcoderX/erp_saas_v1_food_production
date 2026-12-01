@@ -1,8 +1,19 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import axios from '@/lib/http';
+import axios, { isAxiosError } from '@/lib/http';
 import { useRouter } from 'next/navigation';
+import PurchaseOrderViewModal from '../_components/PurchaseOrderViewModal';
+import PurchaseOrderEditModal from '../_components/PurchaseOrderEditModal';
+
+type PaperSize = 'a4' | 'a5' | 'letter' | 'dotmatrix';
+const PAPER_SIZES: { value: PaperSize; label: string }[] = [
+  { value: 'a4', label: 'A4' },
+  { value: 'a5', label: 'A5 (half sheet)' },
+  { value: 'letter', label: 'Letter' },
+  { value: 'dotmatrix', label: 'Dot matrix (9.5 × 11 in)' },
+];
+const PO_PAPER_KEY = 'po-paper-size';
 
 interface PurchaseOrder {
   id: number;
@@ -26,7 +37,7 @@ interface PurchaseOrder {
 
 interface PurchaseOrderItem {
   id: number;
-  inventory_item: { id: number; name: string; type: string };
+  inventory_item: { id: number; name: string; type: string; code?: string; unit?: string } | null;
   quantity: number;
   unit_price: number;
   total_price: number;
@@ -40,6 +51,7 @@ interface Supplier {
   phone: string;
   address: string;
   contact_person: string;
+  status?: string;
 }
 
 interface InventoryItem {
@@ -113,7 +125,24 @@ export default function PurchaseOrdersPage() {
   const [showRawMaterialModal, setShowRawMaterialModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
-  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null);
+  const [poPaperSize, setPoPaperSize] = useState<PaperSize>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? localStorage.getItem(PO_PAPER_KEY) : null;
+      return PAPER_SIZES.some((p) => p.value === saved) ? (saved as PaperSize) : 'a4';
+    } catch {
+      return 'a4';
+    }
+  });
+  const choosePoPaper = (size: PaperSize) => {
+    setPoPaperSize(size);
+    try {
+      localStorage.setItem(PO_PAPER_KEY, size);
+    } catch {
+      // Remembering the printer size is only a convenience.
+    }
+  };
+  const [printingOrderId, setPrintingOrderId] = useState<number | null>(null);
   const [savingRawMaterial, setSavingRawMaterial] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
   const [rawMaterialSkuManuallyEdited, setRawMaterialSkuManuallyEdited] = useState(false);
@@ -146,7 +175,7 @@ export default function PurchaseOrdersPage() {
   const [restoreWidgetListVisible, setRestoreWidgetListVisible] = useState(false);
   const [restoreWidgetLoadingKey, setRestoreWidgetLoadingKey] = useState<string | null>(null);
   const getApiErrorMessage = (error: unknown, fallbackMessage: string) => {
-    if (axios.isAxiosError(error)) {
+    if (isAxiosError(error)) {
       const message = error.response?.data?.message;
       if (typeof message === 'string' && message.trim().length > 0) {
         return message;
@@ -478,7 +507,7 @@ export default function PurchaseOrdersPage() {
     } catch (error: unknown) {
       console.error('Error creating purchase order:', error);
       let firstErrorMessage = '';
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         const errorsObject = error.response?.data?.errors;
         if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
           const firstError = Object.values(errorsObject)[0];
@@ -587,7 +616,7 @@ export default function PurchaseOrdersPage() {
       case 'approved': return 'bg-blue-100 text-blue-800';
       case 'received': return 'bg-green-100 text-green-800';
       case 'cancelled': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-stone-100 text-stone-800';
     }
   };
 
@@ -596,13 +625,37 @@ export default function PurchaseOrdersPage() {
     setShowOrderDetails(true);
   };
 
-  const printOrder = (order: PurchaseOrder) => {
-    setSelectedOrder(order);
-    setShowPrintModal(true);
-  };
-
-  const handlePrint = () => {
-    window.print();
+  const printOrder = async (order: PurchaseOrder, size: PaperSize = poPaperSize) => {
+    if (!token) return;
+    // Open the tab during the click so pop-up blockers allow it, then load the PDF into it.
+    const tab = window.open('', '_blank');
+    try {
+      setPrintingOrderId(order.id);
+      const response = await axios.get(`/api/purchasing/purchase-orders/${order.id}/print`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { size },
+        responseType: 'blob',
+        timeout: 60000,
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${order.order_number}_${size}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      tab?.close();
+      console.error('Error printing purchase order:', error);
+      showAlertModal('Could not print', 'The purchase order could not be prepared for printing. Please try again.', 'error');
+    } finally {
+      setPrintingOrderId(null);
+    }
   };
 
   const resetRawMaterialForm = () => {
@@ -701,7 +754,7 @@ export default function PurchaseOrdersPage() {
     } catch (error: unknown) {
       console.error('Error creating raw material item:', error);
       let firstErrorMessage = '';
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         const errorsObject = error.response?.data?.errors;
         if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
           const firstError = Object.values(errorsObject)[0];
@@ -752,7 +805,7 @@ export default function PurchaseOrdersPage() {
     } catch (error: unknown) {
       console.error('Error saving category:', error);
       let firstErrorMessage = '';
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         const errorsObject = error.response?.data?.errors;
         if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
           const firstError = Object.values(errorsObject)[0];
@@ -831,14 +884,13 @@ export default function PurchaseOrdersPage() {
           if (selectedOrder?.id === order.id) {
             setSelectedOrder(null);
             setShowOrderDetails(false);
-            setShowPrintModal(false);
           }
 
           showAlertModal('Purchase Order Removed', `${order.order_number} was removed successfully.`, 'success');
         } catch (error: unknown) {
           console.error('Error removing purchase order:', error);
           let firstErrorMessage = '';
-          if (axios.isAxiosError(error)) {
+          if (isAxiosError(error)) {
             const errorsObject = error.response?.data?.errors;
             if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
               const firstError = Object.values(errorsObject)[0];
@@ -859,9 +911,9 @@ export default function PurchaseOrdersPage() {
     return <div className="text-center py-8">Loading...</div>;
   }
 
-  const modalLabelClass = 'block text-xs font-semibold uppercase tracking-wide text-slate-600';
-  const modalInputClass = 'mt-1.5 block w-full rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder:text-gray-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100 focus:outline-none';
-  const modalSelectClass = 'mt-1.5 block w-full rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/30 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 focus:border-blue-400 focus:ring-4 focus:ring-blue-100 focus:outline-none';
+  const modalLabelClass = 'mb-1 block text-xs font-medium text-stone-600';
+  const modalInputClass = 'block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+  const modalSelectClass = 'block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
   const totalOrders = purchaseOrders.length;
   const pendingOrders = purchaseOrders.filter((order) => order.status === 'pending').length;
   const approvedOrders = purchaseOrders.filter((order) => order.status === 'approved').length;
@@ -874,380 +926,417 @@ export default function PurchaseOrdersPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.16),_transparent_24%),radial-gradient(circle_at_top_right,_rgba(37,99,235,0.15),_transparent_26%),linear-gradient(180deg,_#f6f9ff_0%,_#eef4ff_45%,_#eaf2ff_100%)] px-4 py-6 sm:px-6 lg:px-8">
-      <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      {isWidgetVisible('purchasing-po-hero-card') && <div className="page-enter mb-8 space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
+            <h2 className="text-lg font-semibold text-stone-900">Purchase orders</h2>
+            <p className="mt-0.5 max-w-2xl text-sm text-stone-500">Raw materials, finished products and office assets, from request to approval.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
+            <button
+              onClick={() => setShowForm(true)}
+              className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            >
+              New purchase order
+            </button>
+            <button
+              onClick={() => router.push('/dashboard/purchasing/grn')}
+              className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100"
+            >
+              Receive goods
+            </button>
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-po-hero-card', false)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700" aria-label="Hide header" title="Hide">×</button>}
           </div>
         </div>
-      </section>
-
-      {isWidgetVisible('purchasing-po-hero-card') && <div className="mb-8 overflow-hidden rounded-[30px] border border-white/65 bg-white/75 shadow-[0_28px_90px_-45px_rgba(37,99,235,0.45)] backdrop-blur-xl">
-        <div className="grid gap-8 px-6 py-7 lg:grid-cols-[1.4fr_0.95fr] lg:px-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-4 py-1.5 text-sm font-medium text-cyan-700">
-              <span className="h-2 w-2 rounded-full bg-cyan-500"></span>
-              Purchasing command center
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Purchase Orders</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                Manage purchase orders for raw materials, finished products, and office assets with a cleaner, faster procurement workspace.
-              </p>
-            </div>
-            <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => setShowForm(true)}
-                className="inline-flex items-center rounded-full bg-gradient-to-r from-blue-600 via-cyan-600 to-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-300/50 transition hover:scale-[1.02] hover:from-blue-700 hover:to-sky-700"
-              >
-                Add Purchase Order
-              </button>
-              <button
-                onClick={() => router.push('/dashboard/purchasing/grn')}
-                className="inline-flex items-center rounded-full border border-cyan-200 bg-white px-5 py-2.5 text-sm font-semibold text-cyan-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-cyan-50"
-              >
-                Go to GRN
-              </button>
-            </div>
+        <dl className="grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Orders</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{totalOrders}</dd>
+            <dd className="mt-0.5 text-xs tabular-nums text-stone-500">LKR {totalOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} in total</dd>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-3xl border border-blue-200/70 bg-gradient-to-br from-blue-600 to-cyan-600 p-5 text-white shadow-lg shadow-blue-300/40">
-              <p className="text-xs uppercase tracking-[0.24em] text-white/75">Total Orders</p>
-              <p className="mt-3 text-3xl font-bold">{totalOrders}</p>
-              <p className="mt-2 text-sm text-white/80">LKR {totalOrderValue.toFixed(2)} total order value</p>
-            </div>
-            <div className="rounded-3xl border border-amber-200 bg-white p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-[0.24em] text-amber-600">Pending</p>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{pendingOrders}</p>
-              <p className="mt-2 text-sm text-slate-500">Waiting for approval or fulfillment</p>
-            </div>
-            <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-600">Approved</p>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{approvedOrders}</p>
-              <p className="mt-2 text-sm text-slate-500">Ready for GRN and receiving process</p>
-            </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Pending</dt>
+            <dd className={`mt-1 text-3xl font-semibold tabular-nums tracking-tight ${pendingOrders > 0 ? 'text-amber-700' : 'text-stone-900'}`}>{pendingOrders}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Waiting for approval or delivery</dd>
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="px-8 pb-5"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-po-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Approved</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{approvedOrders}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Ready to receive</dd>
+          </div>
+        </dl>
       </div>}
 
       {/* Add Purchase Order Modal */}
-      {isWidgetVisible('purchasing-po-form-modal-pane') && showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-[1500px] overflow-hidden rounded-[32px] border border-white/20 bg-white shadow-[0_40px_130px_-45px_rgba(30,64,175,0.6)]">
-            <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.35),_transparent_45%),linear-gradient(125deg,_rgba(15,23,42,0.95)_0%,_rgba(30,64,175,0.94)_45%,_rgba(8,145,178,0.9)_100%)]"></div>
-            <div className="relative max-h-[92vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
+      {isWidgetVisible('purchasing-po-form-modal-pane') && showForm && (() => {
+        const poLines = formData.items;
+        const poTotal = poLines.reduce((sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unit_price) || 0), 0);
+        const selectedSupplier = suppliers.find((s) => String(s.id) === String(formData.supplier_id));
+        const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const cell = 'w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+        // Typing a name unlinks the line from stock in one update (two separate updates overwrote each other).
+        const setLineName = (index: number, value: string) =>
+          setFormData((prev) => ({
+            ...prev,
+            items: prev.items.map((it, i) => (i === index ? { ...it, item_name: value, inventory_item_id: value.trim() && it.inventory_item_id ? 0 : it.inventory_item_id } : it)),
+          }));
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="po-form-title">
+            <form onSubmit={handleSubmit} className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-stone-900 shadow-xl">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-6 py-4">
                 <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
-                    🧾
-                  </div>
-                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Create Purchase Order</h3>
-                  <p className="mt-2 max-w-3xl text-sm text-white/85 sm:text-base">Select from available inventory suggestions or type brand-new item names, then finalize quantities and pricing in one extra-large workspace.</p>
+                  <h3 id="po-form-title" className="text-lg font-semibold">
+                    New purchase order
+                  </h3>
+                  <p className="text-sm text-stone-500">Choose the supplier, then add what you are ordering. Fields marked <span className="text-rose-600">*</span> are required.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={requestClosePurchaseOrderForm}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
-                >
-                  <span className="text-2xl">&times;</span>
+                <button type="button" onClick={requestClosePurchaseOrderForm} className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Close">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6 px-6 pb-6 sm:px-8 sm:pb-8">
-                <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-500">Order Meta</p>
-                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex-1 overflow-y-auto">
+                {/* 1. Order details */}
+                <section className="grid gap-4 border-b border-stone-200 px-6 py-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
                   <div>
-                    <label className={modalLabelClass}>Supplier</label>
-                    <select
-                      value={formData.supplier_id}
-                      onChange={(e) => setFormData({ ...formData, supplier_id: e.target.value })}
-                      className={modalSelectClass}
-                      required
-                    >
-                      <option value="">Select Supplier</option>
-                      {suppliers.map((supplier) => (
-                        <option key={supplier.id} value={supplier.id}>
-                          {supplier.name}
-                        </option>
-                      ))}
-                    </select>
+                    <h4 className="text-sm font-semibold">Order details</h4>
+                    <p className="mt-1 text-xs text-stone-500">Who you are buying from and when it should arrive.</p>
                   </div>
-                  <div>
-                    <label className={modalLabelClass}>Order Date</label>
-                    <input
-                      type="date"
-                      value={formData.order_date}
-                      onChange={(e) => setFormData({ ...formData, order_date: e.target.value })}
-                      className={modalInputClass}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className={modalLabelClass}>Expected Delivery Date</label>
-                    <input
-                      type="date"
-                      value={formData.expected_delivery_date}
-                      onChange={(e) => setFormData({ ...formData, expected_delivery_date: e.target.value })}
-                      className={modalInputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className={modalLabelClass}>Notes</label>
-                    <textarea
-                      value={formData.notes}
-                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                      className={modalInputClass}
-                      rows={3}
-                    />
-                  </div>
-                </div>
-                </div>
-
-                {/* Order Items */}
-                <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                  <div className="flex justify-between items-center mb-2">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="po-supplier" className={modalLabelClass}>
+                        Supplier <span className="text-rose-600">*</span>
+                      </label>
+                      <select
+                        id="po-supplier"
+                        value={formData.supplier_id}
+                        onChange={(e) => setFormData({ ...formData, supplier_id: e.target.value })}
+                        className={modalSelectClass}
+                        required
+                      >
+                        <option value="">{suppliers.length === 0 ? 'No suppliers yet' : 'Select supplier'}</option>
+                        {/* Inactive suppliers are left out, unless already chosen on this order. */}
+                        {suppliers
+                          .filter((supplier) => supplier.status !== 'inactive' || String(supplier.id) === String(formData.supplier_id))
+                          .map((supplier) => (
+                          <option key={supplier.id} value={supplier.id}>
+                            {supplier.name}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedSupplier && (
+                        <p className="mt-1 truncate text-xs text-stone-500">
+                          {[selectedSupplier.contact_person, selectedSupplier.phone, selectedSupplier.email].filter(Boolean).join(' · ') || 'No contact details'}
+                        </p>
+                      )}
+                    </div>
                     <div>
-                      <h4 className="text-md font-semibold text-gray-900">Order Items</h4>
-                      <p className="text-xs text-gray-500">Build line items using inventory suggestions or manual entries.</p>
+                      <label htmlFor="po-date" className={modalLabelClass}>
+                        Order date <span className="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="po-date"
+                        type="date"
+                        value={formData.order_date}
+                        onChange={(e) => setFormData({ ...formData, order_date: e.target.value })}
+                        className={modalInputClass}
+                        required
+                      />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          resetRawMaterialForm();
-                          setShowRawMaterialModal(true);
-                        }}
-                        className="inline-flex items-center px-3 py-1.5 border border-amber-200 text-sm font-medium rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100"
-                      >
-                        New Product
-                      </button>
-                      <button
-                        type="button"
-                        onClick={addItem}
-                        className="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-lg text-blue-700 bg-blue-100 hover:bg-blue-200"
-                      >
-                        Add Item
-                      </button>
+                    <div>
+                      <label htmlFor="po-delivery" className={modalLabelClass}>
+                        Expected delivery
+                      </label>
+                      <input
+                        id="po-delivery"
+                        type="date"
+                        value={formData.expected_delivery_date}
+                        min={formData.order_date || undefined}
+                        onChange={(e) => setFormData({ ...formData, expected_delivery_date: e.target.value })}
+                        className={modalInputClass}
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-4">
+                      <label htmlFor="po-notes" className={modalLabelClass}>
+                        Notes for the supplier
+                      </label>
+                      <textarea
+                        id="po-notes"
+                        value={formData.notes}
+                        onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                        className={modalInputClass}
+                        rows={2}
+                        placeholder="Optional, e.g. delivery instructions"
+                      />
                     </div>
                   </div>
-                  <div className="space-y-4">
-                    {formData.items.map((item, index) => (
-                      (() => {
-                        const suggestions = getItemSuggestions(item.item_name, item.inventory_item_id);
-                        const showSuggestions = activeSuggestionRow === index && suggestions.length > 0;
+                </section>
 
-                        return (
-                      <div key={index} className="p-4 border border-blue-100 rounded-2xl bg-gradient-to-br from-blue-50/40 to-white shadow-sm">
-                        <div className="flex justify-between items-center mb-3">
-                          <h5 className="text-sm font-semibold text-gray-900">Item {index + 1}</h5>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(index)}
-                            className="text-red-600 hover:text-red-800 text-sm font-medium"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                          <div>
-                            <label className={modalLabelClass}>Available Stock Suggestion</label>
-                            <select
-                              value={item.inventory_item_id}
-                              onChange={(e) => handleInventorySelect(index, e.target.value)}
-                              className={modalSelectClass}
-                            >
-                              <option value={0}>Select Item</option>
-                              {inventoryItems.map((invItem) => (
-                                <option key={invItem.id} value={invItem.id}>
-                                  {invItem.name} ({invItem.code}) • Stock: {Number(invItem.current_stock || 0).toFixed(2)}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                {/* 2. Items */}
+                <section className="px-6 py-5">
+                  <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-semibold">Items</h4>
+                      <p className="mt-1 text-xs text-stone-500">
+                        Type to search your stock. If an item is not found, keep typing its name and it is added to stock as a new item.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetRawMaterialForm();
+                        setShowRawMaterialModal(true);
+                      }}
+                      className="text-xs font-medium text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline"
+                    >
+                      Register a raw material with full details
+                    </button>
+                  </div>
 
-                          <div>
-                            <label className={modalLabelClass}>Or Type New Item Name</label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                value={item.item_name}
-                                onFocus={() => {
-                                  setActiveSuggestionRow(index);
-                                  setHighlightedSuggestionIndex(0);
-                                }}
-                                onBlur={() => {
-                                  setTimeout(() => {
-                                    setActiveSuggestionRow((prev) => (prev === index ? null : prev));
-                                    setHighlightedSuggestionIndex(-1);
-                                  }, 120);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (!showSuggestions) return;
-
-                                  if (e.key === 'ArrowDown') {
-                                    e.preventDefault();
-                                    setHighlightedSuggestionIndex((prev) => Math.min(prev + 1, suggestions.length - 1));
-                                  }
-
-                                  if (e.key === 'ArrowUp') {
-                                    e.preventDefault();
-                                    setHighlightedSuggestionIndex((prev) => Math.max(prev - 1, 0));
-                                  }
-
-                                  if (e.key === 'Enter' && highlightedSuggestionIndex >= 0 && highlightedSuggestionIndex < suggestions.length) {
-                                    e.preventDefault();
-                                    applyInventoryItemToRow(index, suggestions[highlightedSuggestionIndex]);
-                                  }
-
-                                  if (e.key === 'Escape') {
-                                    setActiveSuggestionRow(null);
-                                    setHighlightedSuggestionIndex(-1);
-                                  }
-                                }}
-                                onChange={(e) => {
-                                  updateItem(index, 'item_name', e.target.value);
-                                  setActiveSuggestionRow(index);
-                                  setHighlightedSuggestionIndex(0);
-                                  if (e.target.value.trim().length > 0 && item.inventory_item_id !== 0) {
-                                    updateItem(index, 'inventory_item_id', 0);
-                                  }
-                                }}
-                                className={modalInputClass}
-                                placeholder="Type item name, code, category..."
-                                required={item.inventory_item_id === 0}
-                              />
-
-                              {showSuggestions && (
-                                <div className="absolute z-20 mt-1 w-full rounded-xl border border-blue-100 bg-white shadow-xl max-h-64 overflow-auto">
-                                  {suggestions.map((suggestion, suggestionIndex) => (
-                                    <button
-                                      type="button"
-                                      key={suggestion.id}
-                                      onMouseDown={(e) => {
+                  <div className="rounded-md border border-stone-200">
+                    <table className="min-w-full">
+                      <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs font-medium text-stone-500">
+                        <tr>
+                          <th className="w-8 px-3 py-2">#</th>
+                          <th className="px-3 py-2">
+                            Item <span className="text-rose-600">*</span>
+                          </th>
+                          <th className="w-36 px-3 py-2">Unit</th>
+                          <th className="w-28 px-3 py-2 text-right">
+                            Quantity <span className="text-rose-600">*</span>
+                          </th>
+                          <th className="w-36 px-3 py-2 text-right">
+                            Unit price (LKR) <span className="text-rose-600">*</span>
+                          </th>
+                          <th className="w-32 px-3 py-2 text-right">Amount</th>
+                          <th className="w-10 px-2 py-2">
+                            <span className="sr-only">Remove</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100">
+                        {poLines.length === 0 && (
+                          <tr>
+                            <td colSpan={7} className="px-3 py-8 text-center text-sm text-stone-500">
+                              No items yet.{' '}
+                              <button type="button" onClick={addItem} className="font-medium text-stone-900 underline underline-offset-2">
+                                Add the first item
+                              </button>
+                            </td>
+                          </tr>
+                        )}
+                        {poLines.map((item, index) => {
+                          const suggestions = getItemSuggestions(item.item_name, item.inventory_item_id);
+                          const showSuggestions = activeSuggestionRow === index && suggestions.length > 0;
+                          const linked = inventoryItems.find((inv) => inv.id === item.inventory_item_id);
+                          const amount = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
+                          return (
+                            <tr key={index} className="align-top">
+                              <td className="px-3 py-3 text-sm text-stone-400">{index + 1}</td>
+                              <td className="px-3 py-2">
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    aria-label={`Item ${index + 1}`}
+                                    value={item.item_name}
+                                    onFocus={() => {
+                                      setActiveSuggestionRow(index);
+                                      setHighlightedSuggestionIndex(0);
+                                    }}
+                                    onBlur={() => {
+                                      setTimeout(() => {
+                                        setActiveSuggestionRow((prev) => (prev === index ? null : prev));
+                                        setHighlightedSuggestionIndex(-1);
+                                      }, 120);
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (!showSuggestions) return;
+                                      if (e.key === 'ArrowDown') {
                                         e.preventDefault();
-                                        applyInventoryItemToRow(index, suggestion);
-                                      }}
-                                      className={`w-full px-3 py-2.5 text-left transition ${
-                                        highlightedSuggestionIndex === suggestionIndex
-                                          ? 'bg-blue-50 border-l-2 border-blue-500'
-                                          : 'hover:bg-slate-50'
-                                      }`}
-                                    >
-                                      <div className="text-sm font-medium text-slate-900">{suggestion.name}</div>
-                                      <div className="text-xs text-slate-500">
-                                        {suggestion.code} • {suggestion.unit || 'pieces'} • Stock: {Number(suggestion.current_stock || 0).toFixed(2)} • LKR {Number(suggestion.unit_price || 0).toFixed(2)}
-                                      </div>
-                                    </button>
-                                  ))}
+                                        setHighlightedSuggestionIndex((prev) => Math.min(prev + 1, suggestions.length - 1));
+                                      }
+                                      if (e.key === 'ArrowUp') {
+                                        e.preventDefault();
+                                        setHighlightedSuggestionIndex((prev) => Math.max(prev - 1, 0));
+                                      }
+                                      if (e.key === 'Enter' && highlightedSuggestionIndex >= 0 && highlightedSuggestionIndex < suggestions.length) {
+                                        e.preventDefault();
+                                        applyInventoryItemToRow(index, suggestions[highlightedSuggestionIndex]);
+                                      }
+                                      if (e.key === 'Escape') {
+                                        setActiveSuggestionRow(null);
+                                        setHighlightedSuggestionIndex(-1);
+                                      }
+                                    }}
+                                    onChange={(e) => {
+                                      setLineName(index, e.target.value);
+                                      setActiveSuggestionRow(index);
+                                      setHighlightedSuggestionIndex(0);
+                                    }}
+                                    className={cell}
+                                    placeholder="Search by name, code or category"
+                                    required
+                                    autoComplete="off"
+                                  />
+                                  {showSuggestions && (
+                                    <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-lg">
+                                      {suggestions.map((s, si) => (
+                                        <button
+                                          type="button"
+                                          key={s.id}
+                                          onMouseDown={(e) => {
+                                            e.preventDefault();
+                                            applyInventoryItemToRow(index, s);
+                                          }}
+                                          className={`block w-full px-3 py-1.5 text-left ${highlightedSuggestionIndex === si ? 'bg-stone-100' : 'hover:bg-stone-50'}`}
+                                        >
+                                          <span className="block text-sm text-stone-900">{s.name}</span>
+                                          <span className="block text-xs text-stone-500">
+                                            {s.code} · {Number(s.current_stock || 0).toLocaleString()} {s.unit || 'pieces'} in stock · last price LKR {fmt(Number(s.unit_price || 0))}
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className={modalLabelClass}>Item Code (Optional)</label>
-                            <input
-                              type="text"
-                              value={item.item_code}
-                              onChange={(e) => updateItem(index, 'item_code', e.target.value.toUpperCase())}
-                              className={modalInputClass}
-                              placeholder="Auto-generated if empty"
-                            />
-                          </div>
-
-                          <div>
-                            <label className={modalLabelClass}>Unit</label>
-                            <select
-                              value={item.item_unit}
-                              onChange={(e) => updateItem(index, 'item_unit', e.target.value)}
-                              className={modalSelectClass}
-                            >
-                              <option value="pieces">Pieces</option>
-                              <option value="kg">Kilograms (kg)</option>
-                              <option value="g">Grams (g)</option>
-                              <option value="liters">Liters</option>
-                              <option value="ml">Milliliters (ml)</option>
-                              <option value="bags">Bags</option>
-                              <option value="boxes">Boxes</option>
-                              <option value="meters">Meters</option>
-                              <option value="feet">Feet</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className={modalLabelClass}>Unit Price (LKR)</label>
-                            <input
-                              type="number"
-                              value={Number.isFinite(Number(item.unit_price)) ? item.unit_price : 0}
-                              onChange={(e) => updateItem(index, 'unit_price', parseFloat(e.target.value) || 0)}
-                              className={modalInputClass}
-                              min="0"
-                              step="0.01"
-                              required
-                              placeholder="0.00"
-                            />
-                          </div>
-
-                          <div>
-                            <label className={modalLabelClass}>Quantity</label>
-                            <input
-                              type="number"
-                              value={Number.isFinite(Number(item.quantity)) ? item.quantity : 0}
-                              onChange={(e) => updateItem(index, 'quantity', parseFloat(e.target.value) || 0)}
-                              className={modalInputClass}
-                              min="0.01"
-                              step="0.01"
-                              required
-                              placeholder="0.00"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                        );
-                      })()
-                    ))}
+                                {linked ? (
+                                  <p className="mt-1 text-xs text-stone-500">
+                                    {linked.code} · {Number(linked.current_stock || 0).toLocaleString()} {linked.unit || ''} in stock
+                                    {Number(linked.minimum_stock || 0) > 0 && Number(linked.current_stock || 0) <= Number(linked.minimum_stock || 0) && (
+                                      <span className="ml-1 text-amber-700">· below minimum</span>
+                                    )}
+                                  </p>
+                                ) : item.item_name.trim() ? (
+                                  <div className="mt-1 flex items-center gap-2 text-xs">
+                                    <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800">New item</span>
+                                    <input
+                                      type="text"
+                                      aria-label={`Code for new item ${index + 1}`}
+                                      value={item.item_code}
+                                      onChange={(e) => updateItem(index, 'item_code', e.target.value.toUpperCase())}
+                                      className="w-36 rounded border border-stone-300 px-2 py-0.5 text-xs outline-none focus:border-stone-500"
+                                      placeholder="Code (auto if empty)"
+                                    />
+                                  </div>
+                                ) : null}
+                              </td>
+                              <td className="px-3 py-2">
+                                <select
+                                  aria-label={`Unit ${index + 1}`}
+                                  value={item.item_unit}
+                                  onChange={(e) => updateItem(index, 'item_unit', e.target.value)}
+                                  className={cell}
+                                >
+                                  <option value="pieces">Pieces</option>
+                                  <option value="kg">Kilograms (kg)</option>
+                                  <option value="g">Grams (g)</option>
+                                  <option value="liters">Litres</option>
+                                  <option value="ml">Millilitres (ml)</option>
+                                  <option value="bags">Bags</option>
+                                  <option value="boxes">Boxes</option>
+                                  <option value="meters">Metres</option>
+                                  <option value="feet">Feet</option>
+                                  {!['pieces', 'kg', 'g', 'liters', 'ml', 'bags', 'boxes', 'meters', 'feet'].includes(item.item_unit) && item.item_unit && (
+                                    <option value={item.item_unit}>{item.item_unit}</option>
+                                  )}
+                                </select>
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  aria-label={`Quantity ${index + 1}`}
+                                  value={Number.isFinite(Number(item.quantity)) ? item.quantity : 0}
+                                  onChange={(e) => updateItem(index, 'quantity', parseFloat(e.target.value) || 0)}
+                                  className={`${cell} text-right tabular-nums`}
+                                  min="0.01"
+                                  step="0.01"
+                                  required
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  aria-label={`Unit price ${index + 1}`}
+                                  value={Number.isFinite(Number(item.unit_price)) ? item.unit_price : 0}
+                                  onChange={(e) => updateItem(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                                  className={`${cell} text-right tabular-nums`}
+                                  min="0"
+                                  step="0.01"
+                                  required
+                                />
+                              </td>
+                              <td className="px-3 py-3 text-right text-sm tabular-nums text-stone-900">{fmt(amount)}</td>
+                              <td className="px-2 py-2.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(index)}
+                                  className="rounded p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
+                                  aria-label={`Remove item ${index + 1}`}
+                                >
+                                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                                  </svg>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    <div className="flex items-center justify-between border-t border-stone-200 px-3 py-2">
+                      <button type="button" onClick={addItem} className="text-sm font-medium text-stone-700 hover:text-stone-900">
+                        + Add item
+                      </button>
+                      {poLines.length > 0 && (
+                        <p className="text-sm text-stone-600">
+                          Total <span className="ml-2 font-semibold tabular-nums text-stone-900">LKR {fmt(poTotal)}</span>
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </section>
+              </div>
 
-                <div className="sticky bottom-0 -mx-6 flex justify-end space-x-3 border-t border-blue-100 bg-white/95 px-6 py-4 sm:-mx-8 sm:px-8">
+              {/* Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-6 py-3">
+                <p className="text-sm text-stone-600">
+                  {poLines.length} item{poLines.length === 1 ? '' : 's'} · <span className="font-semibold text-stone-900">LKR {fmt(poTotal)}</span>
+                </p>
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={requestClosePurchaseOrderForm}
-                    className="px-5 py-2.5 border border-blue-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-blue-50"
+                    className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 border border-transparent rounded-xl text-sm font-semibold text-white hover:from-blue-700 hover:to-cyan-700"
+                    disabled={poLines.length === 0}
+                    className="inline-flex items-center justify-center rounded-md bg-stone-900 px-5 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Create Order
+                    Create order
                   </button>
                 </div>
-              </form>
-            </div>
+              </div>
+            </form>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {isWidgetVisible('purchasing-po-raw-material-modal-pane') && showRawMaterialModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-5xl overflow-hidden rounded-[30px] border border-white/20 bg-white shadow-[0_34px_120px_-40px_rgba(234,88,12,0.55)]">
-            <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.36),_transparent_45%),linear-gradient(125deg,_rgba(194,65,12,0.95)_0%,_rgba(234,88,12,0.94)_45%,_rgba(249,115,22,0.9)_100%)]"></div>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/65 p-4">
+          <div className="relative w-full max-w-5xl overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <div className="absolute inset-x-0 top-0 h-44 bg-stone-900"></div>
             <div className="relative max-h-[90vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
                 <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">📦</div>
+                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg border border-stone-200 bg-white/15 text-2xl">📦</div>
                   <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Add Item to Raw Material Store</h3>
                   <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">
                     Capture stock identity, controls, and pricing in one polished workspace built for daily inventory operations.
@@ -1256,7 +1345,7 @@ export default function PurchaseOrdersPage() {
                 <button
                   type="button"
                   onClick={requestCloseRawMaterialForm}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 bg-white/10 text-white transition hover:bg-white/20"
                 >
                   <span className="text-2xl">&times;</span>
                 </button>
@@ -1264,10 +1353,10 @@ export default function PurchaseOrdersPage() {
 
               <form onSubmit={submitRawMaterial} className="px-6 pb-6 sm:px-8 sm:pb-8">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Item Identity</p>
-                    <h4 className="mt-2 text-lg font-semibold text-gray-900">Core information</h4>
-                    <p className="mt-1 text-sm text-gray-500">Define item identity and classification for better store-level visibility.</p>
+                  <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold text-stone-600">Item Identity</p>
+                    <h4 className="mt-2 text-lg font-semibold text-stone-900">Core information</h4>
+                    <p className="mt-1 text-sm text-stone-500">Define item identity and classification for better store-level visibility.</p>
 
                     <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
@@ -1316,7 +1405,7 @@ export default function PurchaseOrdersPage() {
                           type="button"
                           onClick={addCategorySuggestion}
                           disabled={savingCategory}
-                          className="mt-2 inline-flex items-center rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100"
+                          className="mt-2 inline-flex items-center rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100"
                         >
                           {savingCategory ? 'Saving...' : 'Add Category'}
                         </button>
@@ -1357,9 +1446,9 @@ export default function PurchaseOrdersPage() {
                   </section>
 
                   <div className="space-y-6">
-                    <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Stock Controls</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Quantities and status</h4>
+                    <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold text-stone-600">Stock Controls</p>
+                      <h4 className="mt-2 text-lg font-semibold text-stone-900">Quantities and status</h4>
                       <div className="mt-5 grid grid-cols-1 gap-4">
                         <div>
                           <label className={modalLabelClass}>Current Stock *</label>
@@ -1413,9 +1502,9 @@ export default function PurchaseOrdersPage() {
                       </div>
                     </section>
 
-                    <section className="rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 via-amber-50 to-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Commercial Details</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Pricing and supply</h4>
+                    <section className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold text-stone-600">Commercial Details</p>
+                      <h4 className="mt-2 text-lg font-semibold text-stone-900">Pricing and supply</h4>
                       <div className="mt-5 grid grid-cols-1 gap-4">
                         <div>
                           <label className={modalLabelClass}>Unit Price (LKR) *</label>
@@ -1460,18 +1549,18 @@ export default function PurchaseOrdersPage() {
                   </div>
                 </div>
 
-                <div className="sticky bottom-0 -mx-6 mt-6 flex justify-end gap-3 border-t border-orange-100 bg-white/95 px-6 py-4 sm:-mx-8 sm:px-8">
+                <div className="sticky bottom-0 -mx-6 mt-6 flex justify-end gap-3 border-t border-stone-200 bg-white px-6 py-4 sm:-mx-8 sm:px-8">
                   <button
                     type="button"
                     onClick={requestCloseRawMaterialForm}
-                    className="rounded-xl border border-orange-200 bg-orange-50 px-5 py-2.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-5 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingRawMaterial}
-                    className="rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:from-orange-700 hover:to-amber-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {savingRawMaterial ? 'Saving...' : 'Save Raw Material'}
                   </button>
@@ -1485,36 +1574,36 @@ export default function PurchaseOrdersPage() {
       {isWidgetVisible('purchasing-po-registry-card') && <div className="mt-8 flow-root">
         <div className="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
           <div className="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
-            <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_20px_70px_-35px_rgba(30,64,175,0.45)]">
-              <div className="border-b border-blue-100 bg-gradient-to-r from-slate-900 via-blue-900 to-cyan-900 px-6 py-4">
-                <h2 className="text-lg font-semibold text-white">Purchase Order Registry</h2>
-                <p className="mt-1 text-sm text-blue-100/85">Track all purchase orders with supplier details, statuses and totals.</p>
-                {!widgetControlsLocked && <div className="mt-4"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-po-registry-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+            <div className="overflow-hidden rounded-lg border border-blue-100 bg-white">
+              <div className="border-b border-stone-100 px-6 py-4">
+                <h2 className="text-base font-semibold text-stone-900">Purchase Order Registry</h2>
+                <p className="mt-1 text-sm text-stone-500">Track all purchase orders with supplier details, statuses and totals.</p>
+                {!widgetControlsLocked && <div className="mt-4"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-po-registry-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
               </div>
-              <table className="min-w-full divide-y divide-slate-200">
-                <thead className="bg-slate-100/80">
+              <table className="min-w-full divide-y divide-stone-200">
+                <thead className="bg-stone-100/80">
                   <tr>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Order #</th>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Supplier</th>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Order Date</th>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Status</th>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Total Amount (LKR)</th>
-                    <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Items</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Order #</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Supplier</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Order Date</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Status</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Total Amount (LKR)</th>
+                    <th className="px-3 py-3.5 text-left text-xs font-semibold text-stone-500">Items</th>
                     <th className="relative py-3.5 pl-3 pr-4 sm:pr-6">
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
+                <tbody className="divide-y divide-stone-200 bg-white">
                   {sortedPurchaseOrders.map((order) => (
                     <tr key={order.id} className="transition hover:bg-blue-50/40">
-                      <td className="whitespace-nowrap px-3 py-4 text-sm font-medium text-slate-900">
+                      <td className="whitespace-nowrap px-3 py-4 text-sm font-medium text-stone-900">
                         <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{order.order_number}</span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm text-slate-600">
+                      <td className="whitespace-nowrap px-3 py-4 text-sm text-stone-600">
                         {order.supplier.name}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm text-slate-600">
+                      <td className="whitespace-nowrap px-3 py-4 text-sm text-stone-600">
                         {new Date(order.created_at || order.order_date).toLocaleString()}
                       </td>
                       <td className="whitespace-nowrap px-3 py-4 text-sm">
@@ -1522,11 +1611,11 @@ export default function PurchaseOrdersPage() {
                           {order.status}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-4 text-sm font-semibold text-slate-800">
+                      <td className="whitespace-nowrap px-3 py-4 text-sm font-semibold text-stone-800">
                         LKR {parseFloat(order.total_amount.toString()).toFixed(2)}
                       </td>
-                      <td className="px-3 py-4 text-sm text-slate-600">
-                        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">{order.items.length} items</span>
+                      <td className="px-3 py-4 text-sm text-stone-600">
+                        <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">{order.items.length} items</span>
                       </td>
                       <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
                         <button
@@ -1537,9 +1626,10 @@ export default function PurchaseOrdersPage() {
                         </button>
                         <button
                           onClick={() => printOrder(order)}
-                          className="mr-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                          disabled={printingOrderId === order.id}
+                          className="mr-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
                         >
-                          Print
+                          {printingOrderId === order.id ? 'Preparing…' : 'Print'}
                         </button>
                         <button
                           onClick={() => requestRemovePurchaseOrder(order)}
@@ -1561,247 +1651,71 @@ export default function PurchaseOrdersPage() {
 
       {/* Order Details Modal */}
       {isWidgetVisible('purchasing-po-details-modal-pane') && showOrderDetails && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/20 bg-white shadow-[0_36px_120px_-45px_rgba(30,64,175,0.58)]">
-            <div className="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.35),_transparent_50%),linear-gradient(130deg,_rgba(15,23,42,0.95)_0%,_rgba(37,99,235,0.94)_45%,_rgba(8,145,178,0.9)_100%)]"></div>
-            <div className="relative max-h-[92vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
-                <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
-                    📋
-                  </div>
-                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Purchase Order Details</h3>
-                  <p className="mt-2 text-sm text-white/85 sm:text-base">
-                    Reference: <span className="font-semibold">{selectedOrder.order_number}</span>
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowOrderDetails(false)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
-                >
-                  <span className="text-2xl">&times;</span>
-                </button>
-              </div>
-
-              <div className="space-y-6 px-6 pb-6 sm:px-8 sm:pb-8">
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-500">Supplier</p>
-                    <p className="mt-3 text-lg font-semibold text-slate-900">{selectedOrder.supplier.name}</p>
-                    <p className="mt-1 text-sm text-slate-600">{selectedOrder.supplier.email}</p>
-                    <p className="mt-1 text-sm text-slate-600">{selectedOrder.supplier.phone}</p>
-                  </div>
-                  <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-500">Order Information</p>
-                    <p className="mt-3 text-sm text-slate-700">
-                      <span className="font-semibold text-slate-900">Order Date:</span> {new Date(selectedOrder.order_date).toLocaleDateString()}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-700">
-                      <span className="font-semibold text-slate-900">Expected Delivery:</span> {selectedOrder.expected_delivery_date ? new Date(selectedOrder.expected_delivery_date).toLocaleDateString() : 'Not specified'}
-                    </p>
-                    <p className="mt-2 text-sm text-slate-700">
-                      <span className="font-semibold text-slate-900">Status:</span>
-                      <span className={`ml-2 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(selectedOrder.status)}`}>
-                        {selectedOrder.status}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
-                  <div className="border-b border-blue-100 bg-gradient-to-r from-slate-900 via-blue-900 to-cyan-900 px-6 py-4">
-                    <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-100">Order Items</h4>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200">
-                      <thead className="bg-slate-100/80">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Item</th>
-                          <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Quantity</th>
-                          <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Unit Price</th>
-                          <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
-                        {selectedOrder.items.map((item, index) => (
-                          <tr key={index} className="transition hover:bg-blue-50/40">
-                            <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
-                              {item.inventory_item.name}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                              {item.quantity}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-700">
-                              LKR {parseFloat(item.unit_price.toString()).toFixed(2)}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-800">
-                              LKR {parseFloat(item.total_price.toString()).toFixed(2)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-                  <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                    {selectedOrder.notes && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-500">Notes</p>
-                        <p className="mt-3 text-sm leading-6 text-slate-700">{selectedOrder.notes}</p>
-                      </div>
-                    )}
-                    {!selectedOrder.notes && (
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-500">Notes</p>
-                        <p className="mt-3 text-sm leading-6 text-slate-500">No additional notes were provided for this order.</p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-cyan-50 p-5 text-right shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">Total Amount</p>
-                    <p className="mt-3 text-3xl font-bold text-slate-900">
-                      LKR {parseFloat(selectedOrder.total_amount.toString()).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="sticky bottom-0 -mx-6 border-t border-blue-100 bg-white/95 px-6 py-4 text-right sm:-mx-8 sm:px-8">
-                  <button
-                    onClick={() => requestRemovePurchaseOrder(selectedOrder)}
-                    disabled={deletingOrderId === selectedOrder.id}
-                    className="mr-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {deletingOrderId === selectedOrder.id ? 'Removing...' : 'Remove Order'}
-                  </button>
-                  <button
-                    onClick={() => setShowOrderDetails(false)}
-                    className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
-                  >
-                    Close Details
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PurchaseOrderViewModal
+          order={selectedOrder}
+          token={token}
+          onClose={() => setShowOrderDetails(false)}
+          paperSize={poPaperSize}
+          onPaperSizeChange={choosePoPaper}
+          onPrintError={(message) => showAlertModal('Could not print', message, 'error')}
+          leftActions={
+            <>
+            {selectedOrder.status !== 'received' && selectedOrder.status !== 'cancelled' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOrderDetails(false);
+                  setEditingOrder(selectedOrder);
+                }}
+                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              >
+                Edit order
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => requestRemovePurchaseOrder(selectedOrder)}
+              disabled={deletingOrderId === selectedOrder.id}
+              className="inline-flex items-center justify-center rounded-md border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {deletingOrderId === selectedOrder.id ? 'Removing…' : 'Remove order'}
+            </button>
+            </>
+          }
+        />
       )}
 
-      {/* Print Modal */}
-      {isWidgetVisible('purchasing-po-print-modal-pane') && showPrintModal && selectedOrder && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <style dangerouslySetInnerHTML={{
-            __html: `
-              @media print {
-                .print-content { font-size: 12px; }
-                .print\\:hidden { display: none !important; }
-                body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-              }
-            `
-          }} />
-          <div className="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
-            <div className="print-content">
-              <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">PURCHASE ORDER</h1>
-                <p className="text-lg text-gray-600">Order Number: {selectedOrder.order_number}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-8 mb-8">
-                <div>
-                  <h3 className="font-bold text-gray-800 mb-2">Supplier Information</h3>
-                  <p className="text-black font-semibold">{selectedOrder.supplier.name}</p>
-                  <p className="text-black">{selectedOrder.supplier.email}</p>
-                  <p className="text-black">{selectedOrder.supplier.phone}</p>
-                  <p className="text-black">{selectedOrder.supplier.address}</p>
-                  <p className="text-black">Contact: {selectedOrder.supplier.contact_person}</p>
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-800 mb-2">Order Information</h3>
-                  <p className="text-black"><span className="font-semibold">Order Date:</span> {new Date(selectedOrder.order_date).toLocaleDateString()}</p>
-                  <p className="text-black"><span className="font-semibold">Expected Delivery:</span> {selectedOrder.expected_delivery_date ? new Date(selectedOrder.expected_delivery_date).toLocaleDateString() : 'Not specified'}</p>
-                  <p className="text-black"><span className="font-semibold">Status:</span> {selectedOrder.status}</p>
-                </div>
-              </div>
-
-              <div className="mb-8">
-                <h3 className="font-bold text-gray-800 mb-4">Order Items</h3>
-                <table className="w-full border-collapse border border-gray-300">
-                  <thead>
-                    <tr className="bg-gray-100">
-                      <th className="border border-gray-300 px-4 py-2 text-left font-semibold">Item</th>
-                      <th className="border border-gray-300 px-4 py-2 text-center font-semibold">Quantity</th>
-                      <th className="border border-gray-300 px-4 py-2 text-right font-semibold">Unit Price</th>
-                      <th className="border border-gray-300 px-4 py-2 text-right font-semibold">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedOrder.items.map((item, index) => (
-                      <tr key={index}>
-                        <td className="border border-gray-300 px-4 py-2 text-black">{item.inventory_item.name}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-center text-black">{item.quantity}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-right text-black">LKR {parseFloat(item.unit_price.toString()).toFixed(2)}</td>
-                        <td className="border border-gray-300 px-4 py-2 text-right text-black">LKR {parseFloat(item.total_price.toString()).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-gray-100">
-                      <td colSpan={3} className="border border-gray-300 px-4 py-2 text-right font-bold text-black">Total Amount:</td>
-                      <td className="border border-gray-300 px-4 py-2 text-right font-bold text-black">LKR {parseFloat(selectedOrder.total_amount.toString()).toFixed(2)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              {selectedOrder.notes && (
-                <div className="mb-8">
-                  <h3 className="font-bold text-gray-800 mb-2">Notes</h3>
-                  <p className="text-black bg-gray-50 p-3 rounded">{selectedOrder.notes}</p>
-                </div>
-              )}
-
-              <div className="text-center text-sm text-gray-500 mt-8">
-                <p>Generated on {new Date().toLocaleDateString()} at {new Date().toLocaleTimeString()}</p>
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-3 mt-6 print:hidden">
-              <button
-                onClick={() => setShowPrintModal(false)}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handlePrint}
-                className="px-4 py-2 bg-blue-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-blue-700"
-              >
-                Print
-              </button>
-            </div>
-          </div>
-        </div>
+      {editingOrder && (
+        <PurchaseOrderEditModal
+          order={editingOrder}
+          token={token}
+          onClose={() => setEditingOrder(null)}
+          onSaved={(message) => {
+            setEditingOrder(null);
+            fetchPurchaseOrders();
+            showAlertModal('Purchase order updated', message, 'success');
+          }}
+        />
       )}
 
       {confirmModal.open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-amber-200 bg-white p-6 shadow-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-600">Confirmation</p>
-            <h3 className="mt-2 text-xl font-semibold text-slate-900">{confirmModal.title}</h3>
-            <p className="mt-3 text-sm leading-6 text-slate-600">{confirmModal.message}</p>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4">
+          <div className="w-full max-w-md rounded-lg border border-amber-200 bg-white p-6 shadow-xl">
+            <p className="text-xs font-semibold text-amber-600">Confirmation</p>
+            <h3 className="mt-2 text-xl font-semibold text-stone-900">{confirmModal.title}</h3>
+            <p className="mt-3 text-sm leading-6 text-stone-600">{confirmModal.message}</p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={closeConfirmModal}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={runConfirmAction}
-                className="rounded-xl bg-gradient-to-r from-amber-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white hover:from-amber-700 hover:to-orange-600"
+                className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
               >
                 Confirm
               </button>
@@ -1811,18 +1725,18 @@ export default function PurchaseOrdersPage() {
       )}
 
       {alertModal.open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-6 shadow-xl">
+            <p className="text-xs font-semibold text-stone-500">
               {alertModal.tone === 'success' ? 'Success' : alertModal.tone === 'error' ? 'Error' : 'Notice'}
             </p>
-            <h3 className="mt-2 text-xl font-semibold text-slate-900">{alertModal.title}</h3>
-            <p className="mt-3 text-sm leading-6 text-slate-600">{alertModal.message}</p>
+            <h3 className="mt-2 text-xl font-semibold text-stone-900">{alertModal.title}</h3>
+            <p className="mt-3 text-sm leading-6 text-stone-600">{alertModal.message}</p>
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setAlertModal({ open: false, title: '', message: '', tone: 'info' })}
-                className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:from-blue-700 hover:to-cyan-700"
+                className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
               >
                 OK
               </button>
@@ -1831,7 +1745,7 @@ export default function PurchaseOrdersPage() {
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{purchasingPurchaseOrdersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{purchasingPurchaseOrdersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

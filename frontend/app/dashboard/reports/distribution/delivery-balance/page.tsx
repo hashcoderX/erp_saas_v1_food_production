@@ -662,71 +662,47 @@ export default function DistributionDeliveryBalanceReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-lime-50 via-emerald-50 to-green-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-lime-50 via-emerald-50 to-green-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-16 left-16 w-72 h-72 bg-lime-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-16 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-48 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-green-700 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-600 rounded-full"></div>
-              <span>Delivery Balance Sheet Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Delivery <span className="bg-gradient-to-r from-green-700 to-lime-700 bg-clip-text text-transparent">Balance Sheet</span>
-          </h1>
-          <p className="text-gray-600">Delivery-wise sales, returns, collections, and outstanding balance position.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Delivery <span>Balance Sheet</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Delivery-wise sales, returns, collections, and outstanding balance position.</p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Delivery number, route, vehicle"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Delivery Status</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Delivery Status</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'pending' | 'in_transit' | 'delivered' | 'cancelled')}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
@@ -736,21 +712,21 @@ export default function DistributionDeliveryBalanceReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="md:col-span-6 flex justify-end">
@@ -758,7 +734,7 @@ export default function DistributionDeliveryBalanceReportPage() {
                 type="button"
                 onClick={() => fetchRows(undefined, { skipLoading: false })}
                 disabled={loading}
-                className="px-4 py-2 bg-gradient-to-r from-green-700 to-lime-700 border border-transparent rounded-md text-sm font-semibold text-white hover:from-green-800 hover:to-lime-800 disabled:opacity-60"
+                className="px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -776,7 +752,7 @@ export default function DistributionDeliveryBalanceReportPage() {
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-lime-100">
                 <div
-                  className="h-2 rounded-full bg-gradient-to-r from-lime-500 to-green-600 transition-all duration-500"
+                  className="h-2 rounded-full bg-stone-900 transition-all duration-500"
                   style={{ width: `${loadProgressPercent}%` }}
                 />
               </div>
@@ -784,20 +760,20 @@ export default function DistributionDeliveryBalanceReportPage() {
           )}
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               View PDF
             </button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-green-200 bg-green-50 text-green-700 hover:bg-green-100">
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download PDF
             </button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download CSV (Excel)
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-lime-50 to-green-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Deliveries: <strong>{summary.deliveryCount}</strong></span>
             <span>Invoices: <strong>{summary.invoiceCount}</strong></span>
             <span>Sales: <strong>{formatMoney(summary.salesAmount)}</strong></span>
@@ -809,41 +785,41 @@ export default function DistributionDeliveryBalanceReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Delivery</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Load Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Delivery Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Vehicle</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Route</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Invoices</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Sales</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Returns</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Net Sales</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Collections</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Outstanding</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Delivery</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Load Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Delivery Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Vehicle</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Route</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Invoices</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Sales</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Returns</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Net Sales</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Collections</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Outstanding</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-gray-500">No delivery balances found.</td>
+                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-stone-500">No delivery balances found.</td>
                   </tr>
                 ) : (
                   paginatedRows.map((row, idx) => (
-                    <tr key={row.loadId} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.loadNumber}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.loadDate)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.deliveryDate)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.vehicleNumber}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.routeName}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{row.invoiceCount}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(row.salesAmount)}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{formatMoney(row.returnAmount)}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(row.netSalesAmount)}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{formatMoney(row.collectionAmount)}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{formatMoney(row.outstandingAmount)}</td>
+                    <tr key={row.loadId} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.loadNumber}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.loadDate)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.deliveryDate)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.vehicleNumber}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.routeName}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{row.invoiceCount}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(row.salesAmount)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{formatMoney(row.returnAmount)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(row.netSalesAmount)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{formatMoney(row.collectionAmount)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{formatMoney(row.outstandingAmount)}</td>
                     </tr>
                   ))
                 )}
@@ -852,8 +828,8 @@ export default function DistributionDeliveryBalanceReportPage() {
           </div>
 
           {filteredRows.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-gray-600">
+            <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm text-stone-600">
                 {(() => {
                   const startRow = (currentPage - 1) * rowsPerPage + 1;
                   const endRow = Math.min(filteredRows.length, currentPage * rowsPerPage);
@@ -862,12 +838,12 @@ export default function DistributionDeliveryBalanceReportPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-sm text-gray-600" htmlFor="delivery-balance-rows-per-page">Rows</label>
+                <label className="text-sm text-stone-600" htmlFor="delivery-balance-rows-per-page">Rows</label>
                 <select
                   id="delivery-balance-rows-per-page"
                   value={rowsPerPage}
                   onChange={(e) => setRowsPerPage(Number(e.target.value) || 20)}
-                  className="rounded-md border border-gray-300 px-2 py-1 text-sm text-black"
+                  className="rounded-md border border-stone-300 px-2 py-1 text-sm text-stone-900"
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -879,18 +855,18 @@ export default function DistributionDeliveryBalanceReportPage() {
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                   disabled={currentPage <= 1}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
 
-                <span className="text-sm text-gray-700">Page {currentPage} of {totalPages}</span>
+                <span className="text-sm text-stone-700">Page {currentPage} of {totalPages}</span>
 
                 <button
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                   disabled={currentPage >= totalPages}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>

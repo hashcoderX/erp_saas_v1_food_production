@@ -301,7 +301,7 @@ class DistributionInvoiceController extends Controller
         try {
             $invoice = DB::transaction(fn () => $this->createInvoiceRecord($payload, $request));
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         }
                     $this->pushInvoiceLocationToTraccar($invoice);
 
@@ -319,6 +319,56 @@ class DistributionInvoiceController extends Controller
      * created from that DO: stock moves only by the difference from the DO quantities and the
      * DO's source order is marked as invoiced.
      */
+    /**
+     * Pricing rules for invoices (W-05). The reference price is the load's selling price for the item
+     * (or the stock selling price). Lines are kept at the price typed, but any amount below the
+     * reference price counts as a discount, and discounts above the limit need a manager.
+     *
+     * @return array<int, array<string, mixed>> items with unit_price (net) and discount per unit corrected
+     */
+    private function enforceInvoicePricing(array $items, ?int $loadId, float $billDiscount, $user): array
+    {
+        $canApprove = \App\Support\UserAccess::isManager($user);
+        $maxPercent = \App\Support\SalesPolicy::maxDiscountPercent();
+        $loadPrices = $loadId
+            ? LoadItem::where('load_id', $loadId)->pluck('sell_price', 'product_code')->map(fn ($p) => (float) $p)
+            : collect();
+        $stockPrices = InventoryItem::whereIn('id', collect($items)->pluck('inventory_item_id')->filter()->all())
+            ->get(['id', 'code', 'sell_price', 'unit_price'])->keyBy('id');
+
+        $grossTotal = 0.0;
+        foreach ($items as $i => $item) {
+            $net = max((float) $item['unit_price'], 0);
+            $typedDiscount = max((float) ($item['discount'] ?? 0), 0);
+            $stock = !empty($item['inventory_item_id']) ? $stockPrices->get((int) $item['inventory_item_id']) : null;
+            $reference = (float) ($loadPrices[(string) ($item['item_code'] ?? '')] ?? 0);
+            if ($reference <= 0 && $stock) {
+                // Decimal columns arrive as strings ("0.00" is truthy), so compare as numbers.
+                $reference = (float) $stock->sell_price > 0 ? (float) $stock->sell_price : (float) $stock->unit_price;
+            }
+
+            if ($reference > 0) {
+                // Whatever the screen says, the discount is the gap between the reference price and the net price.
+                $discount = max($reference - $net, $typedDiscount, 0);
+                $gross = $net + $discount;
+                if (!$canApprove && $discount - round($gross * $maxPercent / 100, 2) > 0.004) {
+                    $name = (string) ($item['item_name'] ?? $item['item_code'] ?? 'an item');
+                    throw new \RuntimeException("The price of {$name} is more than {$maxPercent}% below its selling price of " . number_format($reference, 2) . '. Ask a manager to approve the discount.');
+                }
+                $items[$i]['discount'] = round($discount, 2);
+            } elseif (!$canApprove && $typedDiscount > 0 && $typedDiscount - round(($net + $typedDiscount) * $maxPercent / 100, 2) > 0.004) {
+                throw new \RuntimeException('A line discount is more than ' . $maxPercent . '% of its price. Ask a manager to approve it.');
+            }
+            $grossTotal += (float) $item['quantity'] * ($net + (float) ($items[$i]['discount'] ?? 0));
+        }
+
+        if (!$canApprove && $billDiscount - round($grossTotal * $maxPercent / 100, 2) > 0.004) {
+            throw new \RuntimeException("The bill discount is more than {$maxPercent}% of the bill. Ask a manager to approve it.");
+        }
+
+        return $items;
+    }
+
     private function createInvoiceRecord(array $payload, Request $request): DistributionInvoice
     {
             $user = $request->user();
@@ -355,6 +405,8 @@ class DistributionInvoiceController extends Controller
                     ->orderByDesc('id')
                     ->first();
             }
+
+            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $activeLoad?->id ? (int) $activeLoad->id : null, (float) ($payload['discount'] ?? 0), $user);
 
             $subtotal = 0;
             $lineItemDiscountTotal = 0;
@@ -469,8 +521,9 @@ class DistributionInvoiceController extends Controller
                 }
 
                 if (!$handledByLoad && !empty($item['inventory_item_id'])) {
-                    $inventory = InventoryItem::find($item['inventory_item_id']);
+                    $inventory = InventoryItem::query()->lockForUpdate()->find($item['inventory_item_id']);
                     if ($inventory) {
+                        \App\Support\StockShortage::check((int) $inventory->id, (string) $inventory->name, (float) $item['quantity'], (float) $inventory->current_stock, 'invoice');
                         $inventory->current_stock = max(0, (float) $inventory->current_stock - (float) $item['quantity']);
                         $inventory->save();
                     }
@@ -883,6 +936,12 @@ class DistributionInvoiceController extends Controller
 
         $payload = $validator->validated();
 
+        try {
+            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $invoice->load_id ? (int) $invoice->load_id : null, (float) ($payload['discount'] ?? 0), $request->user());
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
+        }
+
         $invoice = DB::transaction(function () use ($invoice, $payload) {
             $subtotal = 0;
             $lineItemDiscountTotal = 0;
@@ -995,6 +1054,9 @@ class DistributionInvoiceController extends Controller
 
     public function destroy(Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'an invoice')) {
+            return $denied;
+        }
         $invoice = DistributionInvoice::with(['items', 'payments', 'customer'])->find($id);
 
         if (!$invoice) {
@@ -1003,6 +1065,7 @@ class DistributionInvoiceController extends Controller
                 'message' => 'Distribution invoice not found',
             ], 404);
         }
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $invoice, 'invoice ' . ($invoice->invoice_number ?? $invoice->id) . ' (stock returned)');
 
         $result = DB::transaction(function () use ($invoice, $request) {
             $restoredToLoadQty = 0;

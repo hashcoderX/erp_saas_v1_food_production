@@ -912,69 +912,59 @@ export default function DistributionSalesSummaryReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-cyan-50 to-slate-100">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-slate-100 text-slate-800">
-      <nav className="bg-white/85 backdrop-blur border-b border-white/60 shadow">
-        <div className="w-full px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between">
-          <Link href="/dashboard/reports" className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-            ← Back to Reports
-          </Link>
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700">
-            Distribution
-          </span>
-        </div>
-      </nav>
+    <div className="text-stone-900">
 
-      <main className="w-full py-7 px-3 sm:px-4 lg:px-6 space-y-6">
-        <section className="rounded-3xl border border-white/60 bg-white/85 shadow-xl p-6">
-          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">Sales Summary Report</h1>
-          <p className="mt-2 text-slate-600">
+      <main className="w-full space-y-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-6">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">Sales Summary Report</h2>
+          <p className="mt-2 text-stone-600">
             Latest sales details with load/date filters and sales-ref allocated load preview.
           </p>
           {errorMessage && (
-            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {errorMessage}
             </div>
           )}
           {stepMessage && (
-            <div className="mt-4 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-800">
+            <div className="mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-800">
               {stepMessage}
             </div>
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow">
+        <section className="rounded-lg border border-stone-200 bg-white p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-stone-700">
               From date
               <input
                 type="date"
                 value={fromDate}
                 onChange={(event) => setFromDate(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
               />
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-stone-700">
               To date
               <input
                 type="date"
                 value={toDate}
                 onChange={(event) => setToDate(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
               />
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-stone-700">
               Load
               <select
                 value={loadFilter}
                 onChange={(event) => setLoadFilter(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
               >
                 <option value="all">All Loads</option>
                 {loadOptions.map((option) => (
@@ -982,12 +972,12 @@ export default function DistributionSalesSummaryReportPage() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-stone-700">
               Sales ref
               <select
                 value={salesRefFilter}
                 onChange={(event) => setSalesRefFilter(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
               >
                 <option value="all">All Sales Refs</option>
                 {salesRefOptions.map((option) => (
@@ -995,14 +985,14 @@ export default function DistributionSalesSummaryReportPage() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-stone-700">
               Search
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Invoice, customer, load..."
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
               />
             </label>
           </div>
@@ -1017,14 +1007,14 @@ export default function DistributionSalesSummaryReportPage() {
                 setSearchTerm('');
                 setSalesRefFilter(isSalesRefUser && currentEmployeeId > 0 ? String(currentEmployeeId) : 'all');
               }}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
             >
               Reset Filters
             </button>
             <button
               type="button"
               onClick={() => void loadReportData()}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
             >
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </button>
@@ -1032,53 +1022,53 @@ export default function DistributionSalesSummaryReportPage() {
         </section>
 
         <section className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <article className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Loads</p>
-            <p className="mt-2 text-2xl font-black text-emerald-900">{totals.loadCount}</p>
+          <article className="rounded-lg border border-emerald-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Loads</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{totals.loadCount}</p>
           </article>
-          <article className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Invoices</p>
-            <p className="mt-2 text-2xl font-black text-blue-900">{totals.invoiceCount}</p>
+          <article className="rounded-lg border border-blue-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Invoices</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{totals.invoiceCount}</p>
           </article>
-          <article className="rounded-2xl border border-cyan-200 bg-white p-4 shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-700">Gross Sales</p>
-            <p className="mt-2 text-2xl font-black text-cyan-900">{money(totals.grossSales)}</p>
+          <article className="rounded-lg border border-cyan-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Gross Sales</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{money(totals.grossSales)}</p>
           </article>
-          <article className="rounded-2xl border border-teal-200 bg-white p-4 shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700">Collected</p>
-            <p className="mt-2 text-2xl font-black text-teal-900">{money(totals.collected)}</p>
+          <article className="rounded-lg border border-teal-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Collected</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{money(totals.collected)}</p>
           </article>
-          <article className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">Outstanding</p>
-            <p className="mt-2 text-2xl font-black text-amber-900">{money(totals.outstanding)}</p>
-            <p className="mt-1 text-xs text-amber-700">Collection Rate: {totals.collectionRate.toFixed(2)}%</p>
+          <article className="rounded-lg border border-amber-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Outstanding</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{money(totals.outstanding)}</p>
+            <p className="mt-1 text-xs text-stone-500">Collection Rate: {totals.collectionRate.toFixed(2)}%</p>
           </article>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-slate-50">
-            <h2 className="font-semibold text-slate-900">Data Accuracy Checks (Standard)</h2>
-            <p className="text-xs text-slate-600 mt-0.5">Reconciliation and data-quality checks aligned with standard sales summary controls.</p>
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-stone-100 bg-stone-50">
+            <h2 className="font-semibold text-stone-900">Data Accuracy Checks (Standard)</h2>
+            <p className="text-xs text-stone-600 mt-0.5">Reconciliation and data-quality checks aligned with standard sales summary controls.</p>
           </div>
           <div className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 text-sm">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Reconciliation Delta</p>
-              <p className="mt-1 font-semibold text-slate-900">{money(qualityChecks.reconciledDelta)}</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-3">
+              <p className="text-xs text-stone-500">Reconciliation Delta</p>
+              <p className="mt-1 font-semibold text-stone-900">{money(qualityChecks.reconciledDelta)}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Over-Collected Invoices</p>
-              <p className="mt-1 font-semibold text-slate-900">{qualityChecks.overCollectedInvoices} ({money(qualityChecks.overCollectedAmount)})</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-3">
+              <p className="text-xs text-stone-500">Over-Collected Invoices</p>
+              <p className="mt-1 font-semibold text-stone-900">{qualityChecks.overCollectedInvoices} ({money(qualityChecks.overCollectedAmount)})</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Missing Load/Route Refs</p>
-              <p className="mt-1 font-semibold text-slate-900">{qualityChecks.missingLoadRefs} / {qualityChecks.missingRouteRefs}</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-3">
+              <p className="text-xs text-stone-500">Missing Load/Route Refs</p>
+              <p className="mt-1 font-semibold text-stone-900">{qualityChecks.missingLoadRefs} / {qualityChecks.missingRouteRefs}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Orphan Payments</p>
-              <p className="mt-1 font-semibold text-slate-900">{qualityChecks.orphanPaymentCount} ({money(qualityChecks.orphanPaymentAmount)})</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-3">
+              <p className="text-xs text-stone-500">Orphan Payments</p>
+              <p className="mt-1 font-semibold text-stone-900">{qualityChecks.orphanPaymentCount} ({money(qualityChecks.orphanPaymentAmount)})</p>
             </div>
           </div>
-          <div className="px-5 pb-4 text-xs text-slate-600 flex flex-wrap items-center gap-2">
+          <div className="px-5 pb-4 text-xs text-stone-600 flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2 py-1 font-semibold ${qualityChecks.isHealthy ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
               {qualityChecks.isHealthy ? 'Accuracy Status: OK' : 'Accuracy Status: Needs Review'}
             </span>
@@ -1086,39 +1076,39 @@ export default function DistributionSalesSummaryReportPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-slate-50">
-            <h2 className="font-semibold text-slate-900">Sales Ref Allocated Load Details</h2>
-            <p className="text-xs text-slate-600 mt-0.5">Preview of allocated loads for selected sales ref.</p>
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-stone-100 bg-stone-50">
+            <h2 className="font-semibold text-stone-900">Sales Ref Allocated Load Details</h2>
+            <p className="text-xs text-stone-600 mt-0.5">Preview of allocated loads for selected sales ref.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Load</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Sales Ref</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Route(s)</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Vehicle</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Driver</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Load Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Load</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Sales Ref</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Route(s)</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Vehicle</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Driver</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Load Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-stone-100 bg-white">
                 {allocatedLoads.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500">No allocated loads found for current sales-ref filter.</td>
+                    <td colSpan={7} className="px-4 py-8 text-center text-stone-500">No allocated loads found for current sales-ref filter.</td>
                   </tr>
                 ) : (
                   paginatedAllocatedLoads.map((row) => (
                     <tr key={row.id}>
-                      <td className="px-4 py-3 font-medium text-slate-800">{row.loadNumber}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.salesRefLabel}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.routeValue}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.vehicleLabel}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.driverLabel}</td>
-                      <td className="px-4 py-3 text-slate-700">{dateLabel(row.loadDate)}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.status}</td>
+                      <td className="px-4 py-3 font-medium text-stone-800">{row.loadNumber}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.salesRefLabel}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.routeValue}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.vehicleLabel}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.driverLabel}</td>
+                      <td className="px-4 py-3 text-stone-700">{dateLabel(row.loadDate)}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.status}</td>
                     </tr>
                   ))
                 )}
@@ -1126,8 +1116,8 @@ export default function DistributionSalesSummaryReportPage() {
             </table>
           </div>
           {allocatedLoads.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-slate-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
-              <p className="text-sm text-slate-600">
+            <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
+              <p className="text-sm text-stone-600">
                 {(() => {
                   const startRow = (allocatedPage - 1) * allocatedRowsPerPage + 1;
                   const endRow = Math.min(allocatedLoads.length, allocatedPage * allocatedRowsPerPage);
@@ -1135,12 +1125,12 @@ export default function DistributionSalesSummaryReportPage() {
                 })()}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-sm text-slate-600" htmlFor="allocated-loads-rows-per-page">Rows</label>
+                <label className="text-sm text-stone-600" htmlFor="allocated-loads-rows-per-page">Rows</label>
                 <select
                   id="allocated-loads-rows-per-page"
                   value={allocatedRowsPerPage}
                   onChange={(event) => setAllocatedRowsPerPage(Number(event.target.value))}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+                  className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm text-stone-700"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
@@ -1151,16 +1141,16 @@ export default function DistributionSalesSummaryReportPage() {
                   type="button"
                   onClick={() => setAllocatedPage((page) => Math.max(1, page - 1))}
                   disabled={allocatedPage <= 1}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-slate-700">Page {allocatedPage} of {allocatedTotalPages}</span>
+                <span className="text-sm text-stone-700">Page {allocatedPage} of {allocatedTotalPages}</span>
                 <button
                   type="button"
                   onClick={() => setAllocatedPage((page) => Math.min(allocatedTotalPages, page + 1))}
                   disabled={allocatedPage >= allocatedTotalPages}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -1169,41 +1159,41 @@ export default function DistributionSalesSummaryReportPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-slate-50">
-            <h2 className="font-semibold text-slate-900">Load-wise Sales Summary</h2>
-            <p className="text-xs text-slate-600 mt-0.5">Summary after applying current filters.</p>
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-stone-100 bg-stone-50">
+            <h2 className="font-semibold text-stone-900">Load-wise Sales Summary</h2>
+            <p className="text-xs text-stone-600 mt-0.5">Summary after applying current filters.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Load</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Route</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Invoices</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Customers</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Gross</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Collected</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Outstanding</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Rate</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Load</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Route</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Invoices</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Customers</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Gross</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Collected</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Outstanding</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-stone-100 bg-white">
                 {summaryRows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">No summary rows for current filters.</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-stone-500">No summary rows for current filters.</td>
                   </tr>
                 ) : (
                   paginatedSummaryRows.map((row) => (
                     <tr key={row.key}>
-                      <td className="px-4 py-3 font-medium text-slate-800">{row.loadLabel}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.routeName}</td>
-                      <td className="px-4 py-3 text-right text-slate-700">{row.invoiceCount}</td>
-                      <td className="px-4 py-3 text-right text-slate-700">{row.customerCount}</td>
+                      <td className="px-4 py-3 font-medium text-stone-800">{row.loadLabel}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.routeName}</td>
+                      <td className="px-4 py-3 text-right text-stone-700">{row.invoiceCount}</td>
+                      <td className="px-4 py-3 text-right text-stone-700">{row.customerCount}</td>
                       <td className="px-4 py-3 text-right font-semibold text-cyan-700">{money(row.grossSales)}</td>
                       <td className="px-4 py-3 text-right font-semibold text-teal-700">{money(row.collected)}</td>
                       <td className="px-4 py-3 text-right font-semibold text-amber-700">{money(row.outstanding)}</td>
-                      <td className="px-4 py-3 text-right text-slate-700">{row.collectionRate.toFixed(2)}%</td>
+                      <td className="px-4 py-3 text-right text-stone-700">{row.collectionRate.toFixed(2)}%</td>
                     </tr>
                   ))
                 )}
@@ -1211,8 +1201,8 @@ export default function DistributionSalesSummaryReportPage() {
             </table>
           </div>
           {summaryRows.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-slate-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
-              <p className="text-sm text-slate-600">
+            <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
+              <p className="text-sm text-stone-600">
                 {(() => {
                   const startRow = (summaryPage - 1) * summaryRowsPerPage + 1;
                   const endRow = Math.min(summaryRows.length, summaryPage * summaryRowsPerPage);
@@ -1220,12 +1210,12 @@ export default function DistributionSalesSummaryReportPage() {
                 })()}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-sm text-slate-600" htmlFor="summary-rows-per-page">Rows</label>
+                <label className="text-sm text-stone-600" htmlFor="summary-rows-per-page">Rows</label>
                 <select
                   id="summary-rows-per-page"
                   value={summaryRowsPerPage}
                   onChange={(event) => setSummaryRowsPerPage(Number(event.target.value))}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+                  className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm text-stone-700"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
@@ -1236,16 +1226,16 @@ export default function DistributionSalesSummaryReportPage() {
                   type="button"
                   onClick={() => setSummaryPage((page) => Math.max(1, page - 1))}
                   disabled={summaryPage <= 1}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-slate-700">Page {summaryPage} of {summaryTotalPages}</span>
+                <span className="text-sm text-stone-700">Page {summaryPage} of {summaryTotalPages}</span>
                 <button
                   type="button"
                   onClick={() => setSummaryPage((page) => Math.min(summaryTotalPages, page + 1))}
                   disabled={summaryPage >= summaryTotalPages}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -1254,45 +1244,45 @@ export default function DistributionSalesSummaryReportPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-slate-50">
-            <h2 className="font-semibold text-slate-900">Latest Sales Details</h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-stone-100 bg-stone-50">
+            <h2 className="font-semibold text-stone-900">Latest Sales Details</h2>
+            <p className="text-xs text-stone-600 mt-0.5">
               Auto-loaded on page open; currently showing {latestSalesRows.length} invoices after filters.
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Invoice</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Customer</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Load</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Route</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Gross</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Collected</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">Outstanding</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Invoice</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Customer</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Load</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Route</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Gross</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Collected</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-600">Outstanding</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-600">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-stone-100 bg-white">
                 {latestSalesRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-slate-500">No invoices match current filters.</td>
+                    <td colSpan={9} className="px-4 py-8 text-center text-stone-500">No invoices match current filters.</td>
                   </tr>
                 ) : (
                   paginatedLatestSalesRows.map((row) => (
                     <tr key={row.id}>
-                      <td className="px-4 py-3 font-medium text-slate-800">{row.invoiceNumber}</td>
-                      <td className="px-4 py-3 text-slate-700">{dateLabel(row.invoiceDate)}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.customerName} ({row.customerCode})</td>
-                      <td className="px-4 py-3 text-slate-700">{row.loadLabel}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.routeName}</td>
+                      <td className="px-4 py-3 font-medium text-stone-800">{row.invoiceNumber}</td>
+                      <td className="px-4 py-3 text-stone-700">{dateLabel(row.invoiceDate)}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.customerName} ({row.customerCode})</td>
+                      <td className="px-4 py-3 text-stone-700">{row.loadLabel}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.routeName}</td>
                       <td className="px-4 py-3 text-right font-semibold text-cyan-700">{money(row.gross)}</td>
                       <td className="px-4 py-3 text-right font-semibold text-teal-700">{money(row.collected)}</td>
                       <td className="px-4 py-3 text-right font-semibold text-amber-700">{money(row.outstanding)}</td>
-                      <td className="px-4 py-3 text-slate-700">{row.status}</td>
+                      <td className="px-4 py-3 text-stone-700">{row.status}</td>
                     </tr>
                   ))
                 )}
@@ -1300,8 +1290,8 @@ export default function DistributionSalesSummaryReportPage() {
             </table>
           </div>
           {latestSalesRows.length > 0 && (
-            <div className="flex flex-col gap-3 border-t border-slate-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
-              <p className="text-sm text-slate-600">
+            <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 md:flex-row md:items-center md:justify-between">
+              <p className="text-sm text-stone-600">
                 {(() => {
                   const startRow = (latestPage - 1) * latestRowsPerPage + 1;
                   const endRow = Math.min(latestSalesRows.length, latestPage * latestRowsPerPage);
@@ -1309,12 +1299,12 @@ export default function DistributionSalesSummaryReportPage() {
                 })()}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-sm text-slate-600" htmlFor="latest-rows-per-page">Rows</label>
+                <label className="text-sm text-stone-600" htmlFor="latest-rows-per-page">Rows</label>
                 <select
                   id="latest-rows-per-page"
                   value={latestRowsPerPage}
                   onChange={(event) => setLatestRowsPerPage(Number(event.target.value))}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700"
+                  className="rounded-md border border-stone-300 bg-white px-2 py-1 text-sm text-stone-700"
                 >
                   <option value={10}>10</option>
                   <option value={25}>25</option>
@@ -1325,16 +1315,16 @@ export default function DistributionSalesSummaryReportPage() {
                   type="button"
                   onClick={() => setLatestPage((page) => Math.max(1, page - 1))}
                   disabled={latestPage <= 1}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-slate-700">Page {latestPage} of {latestTotalPages}</span>
+                <span className="text-sm text-stone-700">Page {latestPage} of {latestTotalPages}</span>
                 <button
                   type="button"
                   onClick={() => setLatestPage((page) => Math.min(latestTotalPages, page + 1))}
                   disabled={latestPage >= latestTotalPages}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>

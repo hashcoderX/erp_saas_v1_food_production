@@ -2,9 +2,9 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { Badge, Empty, HideButton, Notice, PageHeader, Stat, SuperAdminModal, statusTone, ui } from '../_components/ui';
 
 type BatchRow = {
   id: number;
@@ -115,8 +115,6 @@ export default function QualityControlPage() {
   const router = useRouter();
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
   const hiddenWidgetCount = productionQcWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
-  const inputClass =
-    'w-full rounded-xl border border-violet-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 focus:outline-none';
 
   const authHeaders = (authToken: string) => ({ Authorization: `Bearer ${authToken}` });
 
@@ -566,273 +564,383 @@ export default function QualityControlPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    router.push('/');
-  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-pink-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
+  const qty = (v: number | string | null | undefined) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
+  const checklist: { key: string; label: string; checked: boolean; set: (v: boolean) => void }[] = [
+    { key: 'temperature', label: 'Temperature', checked: temperatureCheck, set: setTemperatureCheck },
+    { key: 'hygiene', label: 'Hygiene', checked: hygieneCheck, set: setHygieneCheck },
+    { key: 'packaging', label: 'Packaging', checked: packagingCheck, set: setPackagingCheck },
+    { key: 'label', label: 'Label', checked: labelCheck, set: setLabelCheck },
+  ];
+  const selectedBatch = completedBatchesSorted.find((b) => Number(b.id) === Number(selectedBatchId));
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-pink-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-violet-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
-
-      {isWidgetVisible('production-qc-nav-bar') && <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">Quality Control</h1>
-              <p className="text-xs text-gray-600">Inspection, batch approval/rejection, food safety checklist and QC reports</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link href="/dashboard/production" className="px-4 py-2 border border-violet-200 bg-violet-50 text-violet-700 rounded-md text-sm font-medium hover:bg-violet-100">Back to Production</Link>
-              <button onClick={handleLogout} className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-5 py-2 rounded-full text-sm font-medium">Logout</button>
-            </div>
+    <div className={ui.page}>
+      <main className={ui.main}>
+        {isWidgetVisible('production-qc-nav-bar') && (
+          <div className="relative">
+            <PageHeader
+              title="Quality control"
+              description="Inspect finished batches, approve or reject them, and keep the food safety record."
+              actions={
+                <button type="button" onClick={exportQcCsv} className={ui.secondary}>
+                  Download CSV
+                </button>
+              }
+            />
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-qc-nav-bar', false)} className="absolute right-0 top-0" />
+            )}
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="max-w-7xl mx-auto px-4 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('production-qc-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
+        )}
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {message && <div className="rounded-md border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-700">{message}</div>}
+        {message && <Notice tone="info" onClose={() => setMessage('')}>{message}</Notice>}
 
-        {isWidgetVisible('production-qc-summary-cards') && <section className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Total Inspections</div><div className="text-2xl font-bold text-gray-900">{summary.total_inspections}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Approved</div><div className="text-2xl font-bold text-emerald-700">{summary.approved_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Rejected</div><div className="text-2xl font-bold text-red-700">{summary.rejected_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">On Hold</div><div className="text-2xl font-bold text-amber-700">{summary.hold_batches}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Approved Qty</div><div className="text-2xl font-bold text-emerald-700">{Number(summary.approved_quantity || 0).toFixed(3)}</div></div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm"><div className="text-xs text-gray-500">Rejected Qty</div><div className="text-2xl font-bold text-red-700">{Number(summary.rejected_quantity || 0).toFixed(3)}</div></div>
-          {!widgetControlsLocked && <div className="md:col-span-3 xl:col-span-6"><button type="button" onClick={() => stageWidgetVisibilityChange('production-qc-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
+        {isWidgetVisible('production-qc-summary-cards') && (
+          <div className="relative">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-stone-200 bg-stone-200 md:grid-cols-3 xl:grid-cols-6">
+              <Stat label="Inspections" value={summary.total_inspections} />
+              <Stat label="Approved batches" value={<span className="text-emerald-700">{summary.approved_batches}</span>} />
+              <Stat label="Rejected batches" value={<span className="text-rose-700">{summary.rejected_batches}</span>} />
+              <Stat label="On hold" value={<span className="text-amber-700">{summary.hold_batches}</span>} />
+              <Stat label="Approved quantity" value={qty(summary.approved_quantity)} />
+              <Stat label="Rejected quantity" value={qty(summary.rejected_quantity)} />
+            </dl>
+            {!widgetControlsLocked && (
+              <HideButton onClick={() => stageWidgetVisibilityChange('production-qc-summary-cards', false)} className="absolute -right-2 -top-2" />
+            )}
+          </div>
+        )}
 
-        {isWidgetVisible('production-qc-content-panels') && <><div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Quality Inspection Entry</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Completed Batch</label>
-                <select value={selectedBatchId} onChange={(e) => setSelectedBatchId(Number(e.target.value))} className={inputClass}>
-                  <option value={0}>Select completed batch</option>
-                  {completedBatchesSorted.map((batch) => (
-                    <option key={batch.id} value={batch.id}>
-                      #{batch.id} | {batch.product?.code || '-'} - {batch.product?.name || '-'} | {batch.plan?.order_number || '-'}
-                    </option>
-                  ))}
-                </select>
+        {isWidgetVisible('production-qc-content-panels') && (
+          <>
+            <section className={ui.panel}>
+              <div className={ui.panelHead}>
+                <div>
+                  <h2 className={ui.panelTitle}>New inspection</h2>
+                  <p className={ui.panelHint}>Only completed batches that have not been approved yet are listed.</p>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Inspection Date</label>
-                <input type="date" value={inspectionDate} onChange={(e) => setInspectionDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Inspector Name</label>
-                <input value={inspectorName} onChange={(e) => setInspectorName(e.target.value)} className={inputClass} placeholder="Inspector" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Batch Status</label>
-                <select value={qualityStatus} onChange={(e) => setQualityStatus(e.target.value as 'approved' | 'rejected' | 'hold')} className={inputClass}>
-                  <option value="hold">Hold</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Approved Quantity</label>
-                <input type="number" min="0" step="0.001" value={approvedQty} onChange={(e) => setApprovedQty(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Rejected Quantity</label>
-                <input type="number" min="0" step="0.001" value={rejectedQty} onChange={(e) => setRejectedQty(e.target.value)} className={inputClass} />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Defects Notes</label>
-                <input value={defectsNotes} onChange={(e) => setDefectsNotes(e.target.value)} className={inputClass} placeholder="Any defects observed" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">Rejection Reason</label>
-                <input value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} className={inputClass} placeholder="Required if rejected" />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-gray-600 mb-1">QC Report Notes</label>
-                <input value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} className={inputClass} placeholder="Optional report remarks" />
-              </div>
-            </div>
+              <div className={`${ui.panelBody} grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]`}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="qc-batch" className={ui.label}>
+                      Batch <span className="text-rose-600">*</span>
+                    </label>
+                    <select id="qc-batch" value={selectedBatchId} onChange={(e) => setSelectedBatchId(Number(e.target.value))} className={ui.input}>
+                      <option value={0}>
+                        {completedBatchesSorted.length === 0 ? 'No completed batches waiting for QC' : 'Select a completed batch'}
+                      </option>
+                      {completedBatchesSorted.map((batch) => (
+                        <option key={batch.id} value={batch.id}>
+                          {batch.batch_no || `#${batch.id}`} · {batch.product?.code || '—'} {batch.product?.name || ''}
+                          {batch.plan?.order_number ? ` · ${batch.plan.order_number}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedBatch && (
+                      <p className="mt-1 text-xs text-stone-500">
+                        Produced {qty(selectedBatch.produced_quantity)} {selectedBatch.product?.unit || ''}, wasted {qty(selectedBatch.wastage_quantity)}.
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="qc-date" className={ui.label}>
+                      Inspection date
+                    </label>
+                    <input id="qc-date" type="date" value={inspectionDate} onChange={(e) => setInspectionDate(e.target.value)} className={ui.input} />
+                  </div>
+                  <div>
+                    <label htmlFor="qc-inspector" className={ui.label}>
+                      Inspector
+                    </label>
+                    <input id="qc-inspector" value={inspectorName} onChange={(e) => setInspectorName(e.target.value)} className={ui.input} placeholder="Name of the person checking" />
+                  </div>
+                  <div>
+                    <label htmlFor="qc-approved" className={ui.label}>
+                      Approved quantity
+                    </label>
+                    <input
+                      id="qc-approved"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={approvedQty}
+                      onChange={(e) => setApprovedQty(e.target.value)}
+                      className={ui.input}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="qc-rejected" className={ui.label}>
+                      Rejected quantity
+                    </label>
+                    <input
+                      id="qc-rejected"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={rejectedQty}
+                      onChange={(e) => setRejectedQty(e.target.value)}
+                      className={ui.input}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="qc-defects" className={ui.label}>
+                      Defects found
+                    </label>
+                    <input id="qc-defects" value={defectsNotes} onChange={(e) => setDefectsNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                  {qualityStatus === 'rejected' && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="qc-reason" className={ui.label}>
+                        Why it was rejected
+                      </label>
+                      <input id="qc-reason" value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} className={ui.input} />
+                    </div>
+                  )}
+                  <div className="sm:col-span-2">
+                    <label htmlFor="qc-notes" className={ui.label}>
+                      Report notes
+                    </label>
+                    <input id="qc-notes" value={reportNotes} onChange={(e) => setReportNotes(e.target.value)} className={ui.input} placeholder="Optional" />
+                  </div>
+                </div>
 
-            <div className="mt-4">
-              <div className="text-sm font-medium text-gray-700 mb-2">Food Safety Checklist</div>
-              <div className="grid grid-cols-2 gap-2 text-sm text-gray-700">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={temperatureCheck} onChange={(e) => setTemperatureCheck(e.target.checked)} /> Temperature Check</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={hygieneCheck} onChange={(e) => setHygieneCheck(e.target.checked)} /> Hygiene Check</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={packagingCheck} onChange={(e) => setPackagingCheck(e.target.checked)} /> Packaging Check</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={labelCheck} onChange={(e) => setLabelCheck(e.target.checked)} /> Label Check</label>
+                <div className="space-y-5">
+                  <fieldset>
+                    <legend className={ui.label}>Result</legend>
+                    <div className="grid grid-cols-3 overflow-hidden rounded-md border border-stone-300 text-sm">
+                      {(['approved', 'hold', 'rejected'] as const).map((s) => (
+                        <label
+                          key={s}
+                          className={`cursor-pointer border-l border-stone-300 px-2 py-2 text-center capitalize first:border-l-0 ${
+                            qualityStatus === s
+                              ? s === 'approved'
+                                ? 'bg-emerald-600 text-white'
+                                : s === 'rejected'
+                                  ? 'bg-rose-600 text-white'
+                                  : 'bg-amber-500 text-white'
+                              : 'bg-white text-stone-700 hover:bg-stone-50'
+                          }`}
+                        >
+                          <input type="radio" name="qc-status" value={s} checked={qualityStatus === s} onChange={() => setQualityStatus(s)} className="sr-only" />
+                          {s === 'hold' ? 'On hold' : s}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset>
+                    <legend className={ui.label}>Food safety checks</legend>
+                    <div className="divide-y divide-stone-100 rounded-md border border-stone-200">
+                      {checklist.map((c) => (
+                        <label key={c.key} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm text-stone-700 hover:bg-stone-50">
+                          {c.label}
+                          <input type="checkbox" checked={c.checked} onChange={(e) => c.set(e.target.checked)} className="h-4 w-4 accent-stone-900" />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
               </div>
-            </div>
+              <div className="flex justify-end border-t border-stone-200 bg-stone-50 px-5 py-3">
+                <button type="button" disabled={saving} onClick={saveInspection} className={ui.primary}>
+                  {saving ? 'Saving…' : 'Save inspection'}
+                </button>
+              </div>
+            </section>
 
-            <button type="button" disabled={saving} onClick={saveInspection} className="mt-4 px-4 py-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-md text-sm font-medium hover:from-violet-700 hover:to-purple-700 disabled:opacity-50">Save QC Inspection</button>
-          </section>
+            <section className={ui.panel}>
+              <div className={ui.panelHead}>
+                <div>
+                  <h2 className={ui.panelTitle}>Inspection records</h2>
+                  <p className={ui.panelHint}>{qcRows.length} records</p>
+                </div>
+              </div>
+              <div className="grid gap-3 border-b border-stone-200 bg-stone-50 px-5 py-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] sm:items-end">
+                <div>
+                  <label htmlFor="qc-from" className={ui.label}>
+                    From
+                  </label>
+                  <input id="qc-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={ui.input} />
+                </div>
+                <div>
+                  <label htmlFor="qc-to" className={ui.label}>
+                    To
+                  </label>
+                  <input id="qc-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={ui.input} />
+                </div>
+                <div>
+                  <label htmlFor="qc-filter-status" className={ui.label}>
+                    Result
+                  </label>
+                  <select
+                    id="qc-filter-status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as 'approved' | 'rejected' | 'hold' | '')}
+                    className={ui.input}
+                  >
+                    <option value="">Any result</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="hold">On hold</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="qc-search" className={ui.label}>
+                    Search
+                  </label>
+                  <input id="qc-search" value={search} onChange={(e) => setSearch(e.target.value)} className={ui.input} placeholder="Inspector, product or order" />
+                </div>
+                <button type="button" onClick={applyFilters} className={ui.primary}>
+                  Filter
+                </button>
+              </div>
 
-          <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">QC Reports Filter</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">From Date</label>
-                <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">To Date</label>
-                <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">QC Status</label>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'approved' | 'rejected' | 'hold' | '')} className={inputClass}>
-                  <option value="">All</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                  <option value="hold">Hold</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Search</label>
-                <input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass} placeholder="Inspector/Product/Order" />
-              </div>
-            </div>
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={applyFilters} className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md text-sm font-medium hover:from-blue-700 hover:to-indigo-700">Apply Filters</button>
-              <button type="button" onClick={exportQcCsv} className="px-4 py-2 border border-slate-300 bg-white text-slate-700 rounded-md text-sm font-medium hover:bg-slate-50">Download CSV</button>
-            </div>
-          </section>
-        </div>
-
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-violet-50 to-purple-50 text-sm font-semibold text-gray-800">QC Inspection Records</div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Batch No</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Order</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Inspector</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Approved</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Rejected</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Update Status</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Food Safety</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {qcRows.length === 0 ? (
-                  <tr><td colSpan={11} className="px-4 py-8 text-center text-sm text-gray-500">No QC records found.</td></tr>
-                ) : (
-                  pagedQcRows.map((row) => {
-                    const productionOrder = row.productionOrder || row.production_order;
-
-                    return (
-                      <tr key={row.id} className="hover:bg-violet-50/40 transition-colors">
-                        <td className="px-4 py-2.5 text-sm text-gray-700" title={row.inspection_date}>{formatInspectionDate(row.inspection_date)}</td>
-                        <td className="px-4 py-2.5 text-xs text-indigo-700 font-semibold">{productionOrder?.batch_no || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-indigo-700">{productionOrder?.plan?.order_number || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-gray-700">{productionOrder?.product?.code || '-'} - {productionOrder?.product?.name || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-gray-700">{row.inspector_name}</td>
-                        <td className="px-4 py-2.5 text-sm text-right text-emerald-700 font-medium">{Number(row.approved_quantity || 0).toFixed(3)}</td>
-                        <td className="px-4 py-2.5 text-sm text-right text-red-700 font-medium">{Number(row.rejected_quantity || 0).toFixed(3)}</td>
-                        <td className="px-4 py-2.5 text-sm font-semibold">
-                          <span className={row.quality_status === 'approved' ? 'text-emerald-700' : row.quality_status === 'rejected' ? 'text-red-700' : 'text-amber-700'}>{row.quality_status}</span>
-                        </td>
-                        <td className="px-4 py-2.5 text-sm">
-                          <div className="flex items-center gap-2">
-                            <select
-                              value={statusDrafts[row.id] || row.quality_status}
-                              onChange={(e) => setStatusDrafts((prev) => ({ ...prev, [row.id]: e.target.value as 'approved' | 'rejected' | 'hold' }))}
-                              className="rounded-md border border-violet-200 bg-white px-2 py-1 text-xs text-gray-800"
-                            >
-                              <option value="hold">Hold</option>
-                              <option value="approved">Approved</option>
-                              <option value="rejected">Rejected</option>
-                            </select>
-                            <button
-                              type="button"
-                              disabled={updatingStatusId === row.id}
-                              onClick={() => updateInspectionStatus(row)}
-                              className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50"
-                            >
-                              {updatingStatusId === row.id ? 'Saving...' : 'Save'}
-                            </button>
-                          </div>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-gray-600">
-                          T:{row.food_safety_checklist?.temperature_check ? 'Y' : 'N'} |
-                          H:{row.food_safety_checklist?.hygiene_check ? 'Y' : 'N'} |
-                          P:{row.food_safety_checklist?.packaging_check ? 'Y' : 'N'} |
-                          L:{row.food_safety_checklist?.label_check ? 'Y' : 'N'}
-                        </td>
-                        <td className="px-4 py-2.5 text-sm">
-                          <button
-                            type="button"
-                            disabled={deletingInspectionId === row.id}
-                            onClick={() => removeInspection(row)}
-                            className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
-                          >
-                            {deletingInspectionId === row.id ? 'Removing...' : 'Remove'}
-                          </button>
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className={ui.tableHead}>
+                    <tr>
+                      <th className={ui.th}>Date</th>
+                      <th className={ui.th}>Batch</th>
+                      <th className={ui.th}>Product</th>
+                      <th className={ui.th}>Inspector</th>
+                      <th className={ui.thRight}>Approved</th>
+                      <th className={ui.thRight}>Rejected</th>
+                      <th className={ui.th}>Food safety</th>
+                      <th className={ui.th}>Result</th>
+                      <th className={ui.thRight}>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={ui.tableBody}>
+                    {qcRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={9}>
+                          <Empty>No inspections found.</Empty>
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-          {qcRows.length > 0 && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-gray-600 sm:px-6">
-              <p>
-                Showing {qcStartIndex + 1}
-                {' '}-{' '}
-                {Math.min(qcStartIndex + qcPageSize, qcRows.length)}
-                {' '}of{' '}
-                {qcRows.length} QC records
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQcCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={qcCurrentPage <= 1}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <span className="text-[11px] text-gray-500">
-                  Page {qcCurrentPage} of {qcTotalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQcCurrentPage((prev) => Math.min(qcTotalPages, prev + 1))}
-                  disabled={qcCurrentPage >= qcTotalPages}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Next
+                    ) : (
+                      pagedQcRows.map((row) => {
+                        const productionOrder = row.productionOrder || row.production_order;
+                        const checks = row.food_safety_checklist || {};
+                        const passed = [checks.temperature_check, checks.hygiene_check, checks.packaging_check, checks.label_check].filter(Boolean).length;
+                        const draft = statusDrafts[row.id] || row.quality_status;
+                        return (
+                          <tr key={row.id} className={ui.row}>
+                            <td className={`${ui.td} whitespace-nowrap`} title={row.inspection_date}>
+                              {formatInspectionDate(row.inspection_date)}
+                            </td>
+                            <td className={ui.td}>
+                              <p className="font-medium text-stone-900">{productionOrder?.batch_no || '—'}</p>
+                              {productionOrder?.plan?.order_number && <p className="text-xs text-stone-500">{productionOrder.plan.order_number}</p>}
+                            </td>
+                            <td className={ui.td}>
+                              {productionOrder?.product?.code || '—'} · {productionOrder?.product?.name || '—'}
+                            </td>
+                            <td className={ui.td}>{row.inspector_name}</td>
+                            <td className={ui.tdRight}>{qty(row.approved_quantity)}</td>
+                            <td className={`${ui.tdRight} ${Number(row.rejected_quantity) > 0 ? 'text-rose-700' : ''}`}>{qty(row.rejected_quantity)}</td>
+                            <td
+                              className={ui.td}
+                              title={`Temperature ${checks.temperature_check ? 'yes' : 'no'}, hygiene ${checks.hygiene_check ? 'yes' : 'no'}, packaging ${checks.packaging_check ? 'yes' : 'no'}, label ${checks.label_check ? 'yes' : 'no'}`}
+                            >
+                              <span className={passed === 4 ? 'text-emerald-700' : 'text-amber-700'}>{passed} of 4</span>
+                            </td>
+                            <td className={ui.td}>
+                              <div className="flex items-center gap-1.5">
+                                <select
+                                  aria-label="Result"
+                                  value={draft}
+                                  onChange={(e) => setStatusDrafts((prev) => ({ ...prev, [row.id]: e.target.value as 'approved' | 'rejected' | 'hold' }))}
+                                  className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-800"
+                                >
+                                  <option value="hold">On hold</option>
+                                  <option value="approved">Approved</option>
+                                  <option value="rejected">Rejected</option>
+                                </select>
+                                {draft !== row.quality_status ? (
+                                  <button type="button" disabled={updatingStatusId === row.id} onClick={() => updateInspectionStatus(row)} className={ui.smallDark}>
+                                    {updatingStatusId === row.id ? 'Saving…' : 'Save'}
+                                  </button>
+                                ) : (
+                                  <Badge tone={statusTone(row.quality_status)}>{row.quality_status === 'hold' ? 'on hold' : row.quality_status}</Badge>
+                                )}
+                              </div>
+                            </td>
+                            <td className={`${ui.td} text-right`}>
+                              <button type="button" disabled={deletingInspectionId === row.id} onClick={() => removeInspection(row)} className={ui.danger}>
+                                {deletingInspectionId === row.id ? 'Removing…' : 'Remove'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {qcRows.length > 0 && (
+                <div className="flex items-center justify-between border-t border-stone-200 px-5 py-3 text-xs text-stone-500">
+                  <p>
+                    {qcStartIndex + 1}–{Math.min(qcStartIndex + qcPageSize, qcRows.length)} of {qcRows.length}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setQcCurrentPage((prev) => Math.max(1, prev - 1))} disabled={qcCurrentPage <= 1} className={ui.small}>
+                      Previous
+                    </button>
+                    <span>
+                      Page {qcCurrentPage} of {qcTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQcCurrentPage((prev) => Math.min(qcTotalPages, prev + 1))}
+                      disabled={qcCurrentPage >= qcTotalPages}
+                      className={ui.small}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {!widgetControlsLocked && (
+              <div className="flex justify-end">
+                <button type="button" onClick={() => stageWidgetVisibilityChange('production-qc-content-panels', false)} className="text-xs text-stone-400 hover:text-stone-700">
+                  Hide QC panels
                 </button>
               </div>
-            </div>
-          )}
-        </section>
-        {!widgetControlsLocked && <div><button type="button" onClick={() => stageWidgetVisibilityChange('production-qc-content-panels', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </>}
+            )}
+          </>
+        )}
       </main>
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{productionQcWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+
+      {showSuperAdminConfirmModal && (
+        <SuperAdminModal
+          mode={superAdminModalMode}
+          email={superAdminEmail}
+          password={superAdminPassword}
+          onEmail={setSuperAdminEmail}
+          onPassword={setSuperAdminPassword}
+          loading={superAdminConfirmLoading}
+          hiddenItems={productionQcWidgetItems.filter((item) => widgetVisibility[item.id] === false)}
+          showList={restoreWidgetListVisible}
+          restoringKey={restoreWidgetLoadingKey}
+          onRestoreOne={restoreHiddenWidgetOneByOne}
+          onShowList={showRestoreWidgetList}
+          onCancel={rollbackPendingWidgetChanges}
+          onConfirm={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
+        />
+      )}
     </div>
   );
 }

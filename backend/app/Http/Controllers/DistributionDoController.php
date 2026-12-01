@@ -294,8 +294,9 @@ class DistributionDoController extends Controller
                 }
 
                 if (!$handledByLoad && !empty($item['inventory_item_id'])) {
-                    $inventory = InventoryItem::find($item['inventory_item_id']);
+                    $inventory = InventoryItem::query()->lockForUpdate()->find($item['inventory_item_id']);
                     if ($inventory) {
+                        \App\Support\StockShortage::check((int) $inventory->id, (string) $inventory->name, (float) $item['quantity'], (float) $inventory->current_stock, 'delivery order');
                         $inventory->current_stock = max(0, (float) $inventory->current_stock - (float) $item['quantity']);
                         $inventory->save();
                     }

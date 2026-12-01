@@ -875,15 +875,15 @@ export default function DistributionPage() {
   };
 
   const modules = [
-    { name: 'Load Availability', icon: '🚛', path: '#load-availability', stat: loadAvailabilityCount, desc: 'See in-transit loads for your allocated route', widgetKey: 'distribution-module-load-availability-card' },
-    { name: 'Customers (Shops)', icon: '🏪', path: '/dashboard/distribution/customers', stat: customerCount, desc: 'Register and manage shops', widgetKey: 'distribution-module-customers-card' },
-    { name: 'Invoices', icon: '🧾', path: '/dashboard/distribution/invoices', stat: invoiceCount, desc: 'Create and track invoices', widgetKey: 'distribution-module-invoices-card' },
-    { name: 'Returns', icon: '↩️', path: '/dashboard/distribution/returns', stat: returnCount, desc: 'Manage customer returns', widgetKey: 'distribution-module-returns-card' },
-    { name: 'Payments', icon: '💳', path: '/dashboard/distribution/payments', stat: paymentCount, desc: 'Check, cash, and bank transfers', widgetKey: 'distribution-module-payments-card' },
-    { name: 'Outstanding Payment', icon: '🧮', path: '/dashboard/distribution/payments?entry=outstanding', stat: paymentCount, desc: 'Collect outstanding without creating a new invoice', widgetKey: 'distribution-module-outstanding-payment-card' },
-    { name: 'Delivery Expenses', icon: '🧾', path: '/dashboard/distribution/delivery-expenses', stat: 0, desc: 'Add delivery expenses in a dedicated section', widgetKey: 'distribution-module-delivery-expenses-card' },
-    { name: 'Live Locations', icon: '📍', path: '/dashboard/distribution/live-locations', stat: 0, desc: 'Track all ref locations on map', widgetKey: 'distribution-module-live-locations-card' },
-    { name: 'Reports', icon: '📊', path: '/dashboard/reports', stat: 2, desc: 'Sales and delivery balance reports', widgetKey: 'distribution-module-reports-card' },
+    { name: 'Load Availability', icon: '/icons/modules/vehicle-loading.png', path: '#load-availability', stat: loadAvailabilityCount, desc: 'See in-transit loads for your allocated route', widgetKey: 'distribution-module-load-availability-card' },
+    { name: 'Customers (Shops)', icon: '/icons/modules/outlets.png', path: '/dashboard/distribution/customers', stat: customerCount, desc: 'Register and manage shops', widgetKey: 'distribution-module-customers-card' },
+    { name: 'Invoices', icon: '/icons/hrm/payslip.png', path: '/dashboard/distribution/invoices', stat: invoiceCount, desc: 'Create and track invoices', widgetKey: 'distribution-module-invoices-card' },
+    { name: 'Returns', icon: '/icons/modules/orders.png', path: '/dashboard/distribution/returns', stat: returnCount, desc: 'Manage customer returns', widgetKey: 'distribution-module-returns-card' },
+    { name: 'Payments', icon: '/icons/hrm/salary-envelope.png', path: '/dashboard/distribution/payments', stat: paymentCount, desc: 'Check, cash, and bank transfers', widgetKey: 'distribution-module-payments-card' },
+    { name: 'Outstanding Payment', icon: '/icons/modules/accounts.png', path: '/dashboard/distribution/payments?entry=outstanding', stat: paymentCount, desc: 'Collect outstanding without creating a new invoice', widgetKey: 'distribution-module-outstanding-payment-card' },
+    { name: 'Delivery Expenses', icon: '/icons/hrm/tax-deductions.png', path: '/dashboard/distribution/delivery-expenses', stat: null as number | null, desc: 'Add delivery expenses in a dedicated section', widgetKey: 'distribution-module-delivery-expenses-card' },
+    { name: 'Live Locations', icon: '/icons/modules/distribution.png', path: '/dashboard/distribution/live-locations', stat: null as number | null, desc: 'Track all ref locations on map', widgetKey: 'distribution-module-live-locations-card' },
+    { name: 'Reports', icon: '/icons/modules/reports.png', path: '/dashboard/reports', stat: null as number | null, desc: 'Sales and delivery balance reports', widgetKey: 'distribution-module-reports-card' },
   ];
 
   const hasAllocatedRoute = assignedRouteIds.length > 0 || Boolean(assignedRouteId);
@@ -1095,265 +1095,236 @@ export default function DistributionPage() {
     };
   }, [loadDetailRows, loadDetailTotals, selectedLoadItems, selectedLoadSummary]);
 
+  const hideBtnClass =
+    'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const HideIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+      <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+  const HideButton = ({ widgetKey, label, className = '' }: { widgetKey: string; label: string; className?: string }) =>
+    widgetControlsLocked ? null : (
+      <button
+        type="button"
+        onClick={() => stageWidgetVisibilityChange(widgetKey, false)}
+        className={`${hideBtnClass} ${className}`}
+        aria-label={`Hide ${label}`}
+        title="Hide"
+      >
+        <HideIcon />
+      </button>
+    );
+
   const renderModalCardCloseButton = (widgetKey: string) => {
     if (widgetControlsLocked || !isWidgetVisible(widgetKey)) return null;
     return (
       <button
         type="button"
         onClick={() => stageWidgetVisibilityChange(widgetKey, false)}
-        className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-700 shadow-sm hover:bg-slate-100"
+        className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
         title="Hide card"
+        aria-label="Hide card"
       >
-        ✕
+        <HideIcon />
       </button>
     );
   };
 
   if (!token) return null;
 
+  const routeLine = routeResolving
+    ? 'Detecting assigned route…'
+    : isSuperAdminView
+    ? 'Super admin view: showing all active loads.'
+    : assignedRouteId
+    ? `Route: ${assignedRouteNames.length > 0 ? assignedRouteNames.join(', ') : assignedRouteName || `#${assignedRouteId}`}`
+    : '';
+
+  const cardModules = visibleModules.filter((module) => isWidgetVisible(module.widgetKey));
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50">
-      <nav className="bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              {isWidgetVisible('distribution-nav-back-button') && (
-                <>
-                  <Link href="/dashboard" className="flex items-center space-x-2 text-gray-700 hover:text-green-600">
-                    <span>←</span>
-                    <span className="font-medium text-sm sm:text-base">Back to Dashboard</span>
-                  </Link>
-                  {!widgetControlsLocked && (
-                    <button
-                      type="button"
-                      onClick={() => stageWidgetVisibilityChange('distribution-nav-back-button', false)}
-                      className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </>
-              )}
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <main className="w-full space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        {/* Header */}
+        {isWidgetVisible('distribution-hero-card') && (
+          <header className="page-enter flex items-end justify-between gap-4 border-b border-stone-200 pb-5">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Distribution</h1>
+              <p className="mt-1 text-sm text-stone-500">Shops, invoices, returns and payments on the road.</p>
+              {routeLine && <p className="mt-2 text-sm font-medium text-emerald-700">{routeLine}</p>}
             </div>
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Distribution Active</span>
-            </div>
-          </div>
-        </div>
-      </nav>
+            <HideButton widgetKey="distribution-hero-card" label="page header" />
+          </header>
+        )}
 
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-8">
-        {isWidgetVisible('distribution-offline-status-card') && <section className={`rounded-2xl border px-4 py-3 ${isOnline ? 'border-emerald-200 bg-emerald-50/90' : 'border-amber-200 bg-amber-50/90'}`}>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-            <p className={`text-sm font-medium ${isOnline ? 'text-emerald-800' : 'text-amber-800'}`}>
-              {isOnline ? 'Online mode: distribution entries sync to the server.' : 'Offline mode: distribution entries are saved locally and synced when internet returns.'}
+        {/* Sync status: quiet when online, prominent when offline */}
+        {isWidgetVisible('distribution-offline-status-card') && (
+          <section
+            aria-label="Sync status"
+            className={`flex flex-col gap-2 rounded-md border px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between ${
+              isOnline ? 'border-stone-200 bg-white text-stone-600' : 'border-amber-300 bg-amber-50 text-amber-900'
+            }`}
+          >
+            <p className="flex items-center gap-2">
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              {isOnline
+                ? 'Online. Entries sync to the server.'
+                : 'Offline. Entries are saved on this device and sync when the connection returns.'}
             </p>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold text-slate-700">
-                Pending Sync: Invoices {pendingOfflineCounts.invoices} | Payments {pendingOfflineCounts.payments} | Returns {pendingOfflineCounts.returns}
+            <div className="flex items-center gap-3">
+              <p className="text-xs tabular-nums text-stone-500">
+                Waiting to sync: {pendingOfflineCounts.invoices} invoices · {pendingOfflineCounts.payments} payments · {pendingOfflineCounts.returns} returns
               </p>
-              {!widgetControlsLocked && (
-                <button
-                  type="button"
-                  onClick={() => stageWidgetVisibilityChange('distribution-offline-status-card', false)}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  ✕
-                </button>
-              )}
+              <HideButton widgetKey="distribution-offline-status-card" label="sync status" />
             </div>
-          </div>
-        </section>}
-
-        {isWidgetVisible('distribution-hero-card') && <div className="text-center">
-          <div className="inline-block p-1 bg-gradient-to-r from-green-500 to-teal-500 rounded-full mb-4">
-            <div className="bg-white rounded-full p-4 text-4xl">🚚</div>
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900">Distribution Management</h1>
-          <p className="text-sm sm:text-base md:text-lg text-gray-600 mt-2 px-2">Manage shops, invoices, returns, and payments.</p>
-          {routeResolving ? (
-            <p className="text-sm text-gray-500 mt-3">Detecting assigned route...</p>
-          ) : isSuperAdminView ? (
-            <p className="text-sm text-green-700 mt-3 font-medium">
-              Superadmin view: showing all active loads.
-            </p>
-          ) : assignedRouteId ? (
-            <p className="text-sm text-green-700 mt-3 font-medium">
-              Auto route enabled: {assignedRouteNames.length > 0
-                ? assignedRouteNames.join(' | ')
-                : (assignedRouteName || `Route #${assignedRouteId}`)}
-            </p>
-          ) : null}
-          {!widgetControlsLocked && (
-            <div className="mt-3">
-              <button
-                type="button"
-                onClick={() => stageWidgetVisibilityChange('distribution-hero-card', false)}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-        </div>}
-
-        {isWidgetVisible('distribution-modules-grid') && <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {visibleModules
-            .filter((module) => isWidgetVisible(module.widgetKey))
-            .map((module) => (
-              <div key={module.name} className="relative">
-                {!widgetControlsLocked && (
-                  <button
-                    type="button"
-                    onClick={() => stageWidgetVisibilityChange(module.widgetKey, false)}
-                    className="absolute right-3 top-3 z-10 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    ✕
-                  </button>
-                )}
-                <Link href={getModulePath(module.path)} className="group block bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl border border-white/20 p-6 transition-all hover:-translate-y-1">
-                  <div className="flex items-start justify-between mb-4 pr-8">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-r from-green-500 to-teal-500 text-white text-2xl flex items-center justify-center">{module.icon}</div>
-                    <div className="text-xs text-gray-500">{loading ? '...' : `${module.stat} records`}</div>
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900">{module.name}</h3>
-                  <p className="text-sm text-gray-600 mt-1">{module.desc}</p>
-                </Link>
-              </div>
-            ))}
-          {!widgetControlsLocked && (
-            <div className="md:col-span-2 lg:col-span-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => stageWidgetVisibilityChange('distribution-modules-grid', false)}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-        </div>}
-
-        {isSalesRefWithoutAllocatedRoute && (
-          <section className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Security notice: no allocated route was found for this sales ref user. Invoices, Returns, and Delivery Expenses are hidden until a route is assigned.
           </section>
         )}
 
-        {isWidgetVisible('distribution-load-availability-section') && <section id="load-availability" className="mt-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-white/40 rounded-2xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">Sales Ref Load Availability</h2>
-                <p className="text-xs text-gray-500">Only in-transit loads on your allocated route are shown here.</p>
-              </div>
-              {!widgetControlsLocked && (
-                <button
-                  type="button"
-                  onClick={() => stageWidgetVisibilityChange('distribution-load-availability-section', false)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        {isSalesRefWithoutAllocatedRoute && (
+          <p role="alert" className="border-l-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            No route is assigned to your account, so Invoices, Returns and Delivery Expenses are hidden. Ask an administrator to assign a route.
+          </p>
+        )}
+
+        {/* Modules */}
+        {isWidgetVisible('distribution-modules-grid') && (
+          <section aria-labelledby="dist-modules-heading">
+            <div className="flex items-center justify-between">
+              <h2 id="dist-modules-heading" className="text-sm font-medium text-stone-500">Sections</h2>
+              <HideButton widgetKey="distribution-modules-grid" label="sections" />
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {cardModules.map((module, index) => (
+                <div
+                  key={module.name}
+                  style={{ '--enter-delay': `${60 + index * 35}ms` } as React.CSSProperties}
+                  className="page-enter group relative flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300"
                 >
-                  ✕
-                </button>
-              )}
+                  <Link
+                    href={getModulePath(module.path)}
+                    className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    aria-label={`Open ${module.name}`}
+                  />
+                  <img src={module.icon} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" draggable={false} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-semibold leading-snug text-stone-900">{module.name}</h3>
+                    <p className="mt-0.5 text-sm leading-snug text-stone-500">{module.desc}</p>
+                    {typeof module.stat === 'number' && (
+                      <p className="mt-2 text-xs tabular-nums text-stone-400">
+                        {loading ? '…' : `${module.stat} ${module.stat === 1 ? 'record' : 'records'}`}
+                      </p>
+                    )}
+                  </div>
+                  <HideButton widgetKey={module.widgetKey} label={module.name} className="-mr-1.5 -mt-1" />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Load availability */}
+        {isWidgetVisible('distribution-load-availability-section') && (
+          <section id="load-availability" aria-labelledby="loads-heading" className="rounded-lg border border-stone-200 bg-white">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
+              <div>
+                <h2 id="loads-heading" className="text-base font-semibold text-stone-900">Loads on your route</h2>
+                <p className="mt-0.5 text-sm text-stone-500">In-transit loads for your allocated route. Select one for details.</p>
+              </div>
+              <HideButton widgetKey="distribution-load-availability-section" label="loads" />
             </div>
 
             {routeResolving ? (
-              <p className="text-sm text-gray-500">Checking load availability...</p>
+              <p className="px-5 py-6 text-sm text-stone-500">Checking loads…</p>
             ) : loadAvailability.length === 0 ? (
-              <p className="text-sm text-gray-500">No active loads assigned right now.</p>
+              <p className="px-5 py-6 text-sm text-stone-500">No active loads assigned right now.</p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <ul className="divide-y divide-stone-100">
                 {loadAvailability.map((load) => (
-                  <button key={load.id} type="button" onClick={() => openLoadDetailsModal(load)} className="text-left border border-gray-100 rounded-xl p-4 bg-white/70 hover:bg-green-50 transition-colors">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-sm font-semibold text-gray-900">{load.load_number || `Load #${load.id}`}</h3>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full ${load.status === 'in_transit' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>
-                        {String(load.status || '').replace('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-600">Load date: <span className="font-medium text-gray-800">{formatDate(load.load_date)}</span></p>
-                    <p className="text-xs text-gray-600 mt-1">Delivery date: <span className="font-medium text-gray-800">{formatDate(load.delivery_date)}</span></p>
-                    <p className="text-xs text-gray-600 mt-2">Routes: <span className="font-medium text-gray-800">{load.routeNames.length ? load.routeNames.join(' | ') : '-'}</span></p>
-                    <p className="text-[11px] text-green-700 mt-2 font-medium">Click to view load details</p>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>}
-
-        {isWidgetVisible('distribution-customer-performance-section') && <section className="mt-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-white/40 rounded-2xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">New Customer Registration Performance</h2>
-                <p className="text-xs text-gray-500">Compare new customer registrations between previous month and current month.</p>
-              </div>
-              {!widgetControlsLocked && (
-                <div className="flex items-center gap-2">
-                  {isWidgetVisible('distribution-customer-performance-cards') && (
+                  <li key={load.id}>
                     <button
                       type="button"
-                      onClick={() => stageWidgetVisibilityChange('distribution-customer-performance-cards', false)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      onClick={() => openLoadDetailsModal(load)}
+                      className="group grid w-full grid-cols-2 gap-x-4 gap-y-1 px-5 py-3 text-left text-sm transition-colors hover:bg-stone-50 focus-visible:bg-stone-50 focus-visible:outline-none sm:grid-cols-[1.2fr_1fr_1fr_1.5fr_auto] sm:items-center"
                     >
-                      ✕
+                      <span className="font-medium text-stone-900">
+                        {load.load_number || `Load #${load.id}`}
+                        <span className={`ml-2 text-xs font-normal ${load.status === 'in_transit' ? 'text-sky-700' : 'text-amber-700'}`}>
+                          {String(load.status || '').replace('_', ' ')}
+                        </span>
+                      </span>
+                      <span className="text-stone-500">
+                        <span className="sm:hidden">Loaded </span>
+                        {formatDate(load.load_date)}
+                      </span>
+                      <span className="text-stone-500">
+                        <span className="sm:hidden">Delivery </span>
+                        {formatDate(load.delivery_date)}
+                      </span>
+                      <span className="truncate text-stone-600">{load.routeNames.length ? load.routeNames.join(', ') : '–'}</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="hidden h-4 w-4 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-500 sm:block">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => stageWidgetVisibilityChange('distribution-customer-performance-section', false)}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* New customer registrations */}
+        {isWidgetVisible('distribution-customer-performance-section') && (
+          <section aria-labelledby="reg-heading" className="rounded-lg border border-stone-200 bg-white">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
+              <div>
+                <h2 id="reg-heading" className="text-base font-semibold text-stone-900">New shops registered</h2>
+                <p className="mt-0.5 text-sm text-stone-500">This month against last month, within your route scope.</p>
+              </div>
+              <div className="flex items-center">
+                {isWidgetVisible('distribution-customer-performance-cards') && (
+                  <HideButton widgetKey="distribution-customer-performance-cards" label="registration figures" />
+                )}
+                <HideButton widgetKey="distribution-customer-performance-section" label="registrations section" />
+              </div>
             </div>
 
             {customerPerfLoading ? (
-              <p className="text-sm text-gray-500">Loading registration performance...</p>
-            ) : (
-              isWidgetVisible('distribution-customer-performance-cards') ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4">
-                    <p className="text-xs uppercase tracking-wide text-cyan-700">{customerRegistrationPerf.previousLabel || 'Previous Month'}</p>
-                    <p className="mt-1 text-2xl font-bold text-cyan-900">{customerRegistrationPerf.previousMonth}</p>
-                    <div className="mt-3 h-2.5 rounded-full bg-cyan-100">
-                      <div className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${customerPerfTrend.previousBar}%` }} />
+              <p className="px-5 py-6 text-sm text-stone-500">Loading…</p>
+            ) : isWidgetVisible('distribution-customer-performance-cards') ? (
+              <div className="grid grid-cols-1 divide-y divide-stone-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {[
+                  { label: customerRegistrationPerf.previousLabel || 'Last month', value: customerRegistrationPerf.previousMonth, bar: customerPerfTrend.previousBar, color: 'bg-stone-400' },
+                  { label: customerRegistrationPerf.currentLabel || 'This month', value: customerRegistrationPerf.currentMonth, bar: customerPerfTrend.currentBar, color: 'bg-emerald-600' },
+                ].map((m) => (
+                  <div key={m.label} className="px-5 py-4">
+                    <p className="text-sm text-stone-500">{m.label}</p>
+                    <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{m.value}</p>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                      <div className={`h-full rounded-full ${m.color}`} style={{ width: `${Math.max(0, Math.min(100, m.bar))}%` }} />
                     </div>
                   </div>
-
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="text-xs uppercase tracking-wide text-emerald-700">{customerRegistrationPerf.currentLabel || 'Current Month'}</p>
-                    <p className="mt-1 text-2xl font-bold text-emerald-900">{customerRegistrationPerf.currentMonth}</p>
-                    <div className="mt-3 h-2.5 rounded-full bg-emerald-100">
-                      <div className="h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" style={{ width: `${customerPerfTrend.currentBar}%` }} />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <p className="text-xs uppercase tracking-wide text-slate-500">Month-over-Month Trend</p>
-                  <p className={`mt-1 text-base font-semibold ${customerPerfTrend.difference >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                    {customerPerfTrend.difference >= 0 ? '+' : ''}{customerPerfTrend.difference} customers ({customerPerfTrend.difference >= 0 ? '+' : ''}{customerPerfTrend.changePercent.toFixed(1)}%)
+                ))}
+                <div className="px-5 py-4">
+                  <p className="text-sm text-stone-500">Change</p>
+                  <p className={`mt-1 text-3xl font-semibold tabular-nums tracking-tight ${customerPerfTrend.difference >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {customerPerfTrend.difference >= 0 ? '+' : ''}
+                    {customerPerfTrend.difference}
                   </p>
-                  <p className="mt-1 text-xs text-slate-600">Based on customer registrations within your currently allocated route scope.</p>
+                  <p className="mt-1 text-xs tabular-nums text-stone-500">
+                    {customerPerfTrend.difference >= 0 ? '+' : ''}
+                    {customerPerfTrend.changePercent.toFixed(1)}% month over month
+                  </p>
                 </div>
               </div>
-              ) : (
-                <p className="text-sm text-slate-500">Performance cards are hidden.</p>
-              )
+            ) : (
+              <p className="px-5 py-6 text-sm text-stone-500">Registration figures are hidden.</p>
             )}
-          </div>
-        </section>}
+          </section>
+        )}
 
         {isWidgetVisible('distribution-load-details-modal-pane') && isLoadDetailModalOpen && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-5xl rounded-2xl bg-white shadow-2xl max-h-[90vh] overflow-hidden">
+            <div className="w-full max-w-5xl rounded-lg bg-white shadow-xl max-h-[90vh] overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
                 {isWidgetVisible('distribution-load-details-modal-heading') && (
                   <div>
@@ -1362,7 +1333,7 @@ export default function DistributionPage() {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={closeLoadDetailsModal} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Close</button>
+                  <button type="button" onClick={closeLoadDetailsModal} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100">Close</button>
                 </div>
               </div>
 
@@ -1375,107 +1346,107 @@ export default function DistributionPage() {
                   isWidgetVisible('distribution-load-details-cards') ? (
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-vehicle') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      {isWidgetVisible('distribution-load-details-card-vehicle') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-vehicle')}
-                        <p className="text-[11px] uppercase text-slate-500">Vehicle</p>
+                        <p className="text-xs text-stone-500">Vehicle</p>
                         <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.vehicleLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-sales-ref') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      {isWidgetVisible('distribution-load-details-card-sales-ref') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-sales-ref')}
-                        <p className="text-[11px] uppercase text-slate-500">Sales Ref</p>
+                        <p className="text-xs text-stone-500">Sales Ref</p>
                         <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.salesRefLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-driver') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      {isWidgetVisible('distribution-load-details-card-driver') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-driver')}
-                        <p className="text-[11px] uppercase text-slate-500">Driver</p>
+                        <p className="text-xs text-stone-500">Driver</p>
                         <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.driverLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-routes') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      {isWidgetVisible('distribution-load-details-card-routes') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-routes')}
-                        <p className="text-[11px] uppercase text-slate-500">Routes</p>
+                        <p className="text-xs text-stone-500">Routes</p>
                         <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.routeNames?.length ? selectedLoad.routeNames.join(' | ') : '-'}</p>
                       </div>}
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-loaded-qty') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50"><p className="text-[11px] uppercase text-slate-500">Loaded Qty</p>{renderModalCardCloseButton('distribution-load-details-card-loaded-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.loadedQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-sold-qty') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50"><p className="text-[11px] uppercase text-slate-500">Sold Qty</p>{renderModalCardCloseButton('distribution-load-details-card-sold-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.soldQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-return-qty') && <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50"><p className="text-[11px] uppercase text-slate-500">Return Qty</p>{renderModalCardCloseButton('distribution-load-details-card-return-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.returnQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-available-qty') && <div className="relative rounded-xl border border-emerald-200 p-3 bg-emerald-50"><p className="text-[11px] uppercase text-emerald-700">Available Qty</p>{renderModalCardCloseButton('distribution-load-details-card-available-qty')}<p className="text-lg font-semibold text-emerald-800">{formatNumber(loadDetailTotals.availableQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-loaded-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Loaded Qty</p>{renderModalCardCloseButton('distribution-load-details-card-loaded-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.loadedQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-sold-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Sold Qty</p>{renderModalCardCloseButton('distribution-load-details-card-sold-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.soldQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-return-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Return Qty</p>{renderModalCardCloseButton('distribution-load-details-card-return-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.returnQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-available-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Available Qty</p>{renderModalCardCloseButton('distribution-load-details-card-available-qty')}<p className="text-lg font-semibold tabular-nums text-emerald-700">{formatNumber(loadDetailTotals.availableQty)}</p></div>}
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-invoices') && <div className="relative rounded-xl border border-slate-200 p-3"><p className="text-[11px] uppercase text-slate-500">Invoices</p>{renderModalCardCloseButton('distribution-load-details-card-invoices')}<p className="text-base font-semibold text-slate-900">{loadDetailTotals.invoiceCount}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-total-sales') && <div className="relative rounded-xl border border-slate-200 p-3"><p className="text-[11px] uppercase text-slate-500">Total Sales</p>{renderModalCardCloseButton('distribution-load-details-card-total-sales')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalSales)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-collected') && <div className="relative rounded-xl border border-slate-200 p-3"><p className="text-[11px] uppercase text-slate-500">Collected</p>{renderModalCardCloseButton('distribution-load-details-card-collected')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalCollected)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-outstanding') && <div className="relative rounded-xl border border-slate-200 p-3"><p className="text-[11px] uppercase text-slate-500">Outstanding</p>{renderModalCardCloseButton('distribution-load-details-card-outstanding')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.outstanding)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-invoices') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Invoices</p>{renderModalCardCloseButton('distribution-load-details-card-invoices')}<p className="text-base font-semibold text-slate-900">{loadDetailTotals.invoiceCount}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-total-sales') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Total Sales</p>{renderModalCardCloseButton('distribution-load-details-card-total-sales')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalSales)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-collected') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Collected</p>{renderModalCardCloseButton('distribution-load-details-card-collected')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalCollected)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-outstanding') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Outstanding</p>{renderModalCardCloseButton('distribution-load-details-card-outstanding')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.outstanding)}</p></div>}
                     </div>
 
-                    {isWidgetVisible('distribution-load-details-card-selling-performance') && <div className="relative rounded-xl border border-slate-200 p-4 bg-white">
+                    {isWidgetVisible('distribution-load-details-card-selling-performance') && <div className="relative rounded-md border border-stone-200 bg-white p-4">
                       {renderModalCardCloseButton('distribution-load-details-card-selling-performance')}
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="text-sm font-semibold text-slate-900">Selling Performance Preview</h4>
-                        <span className="text-xs text-slate-500">Graphical KPI View</span>
+                        
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                          <div className="flex items-center justify-between text-xs text-emerald-800 mb-1"><span>Collection Rate</span><span>{performanceMetrics.collectionRate.toFixed(1)}%</span></div>
-                          <div className="h-2.5 rounded-full bg-emerald-100">
-                            <div className="h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-green-500" style={{ width: `${performanceMetrics.collectionRate}%` }} />
+                        <div className="rounded-md border border-stone-200 p-3">
+                          <div className="flex items-center justify-between mb-1.5 text-xs text-stone-600"><span>Collection Rate</span><span>{performanceMetrics.collectionRate.toFixed(1)}%</span></div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-stone-100">
+                            <div className="h-full rounded-full bg-emerald-600" style={{ width: `${performanceMetrics.collectionRate}%` }} />
                           </div>
                         </div>
 
-                        <div className="rounded-lg border border-violet-200 bg-violet-50 p-3">
-                          <div className="flex items-center justify-between text-xs text-violet-800 mb-1"><span>Sold Ratio</span><span>{performanceMetrics.soldVsHandledRate.toFixed(1)}%</span></div>
-                          <div className="h-2.5 rounded-full bg-violet-100">
-                            <div className="h-2.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" style={{ width: `${performanceMetrics.soldVsHandledRate}%` }} />
+                        <div className="rounded-md border border-stone-200 p-3">
+                          <div className="flex items-center justify-between mb-1.5 text-xs text-stone-600"><span>Sold Ratio</span><span>{performanceMetrics.soldVsHandledRate.toFixed(1)}%</span></div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-stone-100">
+                            <div className="h-full rounded-full bg-sky-600" style={{ width: `${performanceMetrics.soldVsHandledRate}%` }} />
                           </div>
                         </div>
 
-                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                          <div className="flex items-center justify-between text-xs text-amber-800 mb-1"><span>Return Rate</span><span>{performanceMetrics.returnRate.toFixed(1)}%</span></div>
-                          <div className="h-2.5 rounded-full bg-amber-100">
-                            <div className="h-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500" style={{ width: `${performanceMetrics.returnRate}%` }} />
+                        <div className="rounded-md border border-stone-200 p-3">
+                          <div className="flex items-center justify-between mb-1.5 text-xs text-stone-600"><span>Return Rate</span><span>{performanceMetrics.returnRate.toFixed(1)}%</span></div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-stone-100">
+                            <div className="h-full rounded-full bg-amber-500" style={{ width: `${performanceMetrics.returnRate}%` }} />
                           </div>
                         </div>
                       </div>
 
                       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="rounded-lg border border-slate-200 p-3 bg-slate-50">
-                          <p className="text-[11px] uppercase text-slate-500">Collection Efficiency</p>
+                        <div className="rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                          <p className="text-xs text-stone-500">Collection Efficiency</p>
                           <p className="text-base font-semibold text-slate-900">{performanceMetrics.collectionRate >= 85 ? 'High' : performanceMetrics.collectionRate >= 60 ? 'Medium' : 'Needs Attention'}</p>
                         </div>
                       </div>
                     </div>}
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-cash-collection') && <div className="relative rounded-xl border border-emerald-200 p-3 bg-emerald-50">
+                      {isWidgetVisible('distribution-load-details-card-cash-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-cash-collection')}
-                        <p className="text-[11px] uppercase text-emerald-700">Cash Collection</p>
-                        <p className="text-base font-semibold text-emerald-900 mt-1">{formatNumber(collectionByMethod.cash)}</p>
+                        <p className="text-xs text-stone-500">Cash Collection</p>
+                        <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.cash)}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-bank-transfer') && <div className="relative rounded-xl border border-blue-200 p-3 bg-blue-50">
+                      {isWidgetVisible('distribution-load-details-card-bank-transfer') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-bank-transfer')}
-                        <p className="text-[11px] uppercase text-blue-700">Bank Transfer</p>
-                        <p className="text-base font-semibold text-blue-900 mt-1">{formatNumber(collectionByMethod.bankTransfer)}</p>
+                        <p className="text-xs text-stone-500">Bank Transfer</p>
+                        <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.bankTransfer)}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-cheque-collection') && <div className="relative rounded-xl border border-amber-200 p-3 bg-amber-50">
+                      {isWidgetVisible('distribution-load-details-card-cheque-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-cheque-collection')}
-                        <p className="text-[11px] uppercase text-amber-700">Cheque Collection</p>
-                        <p className="text-base font-semibold text-amber-900 mt-1">{formatNumber(collectionByMethod.cheque)}</p>
+                        <p className="text-xs text-stone-500">Cheque Collection</p>
+                        <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.cheque)}</p>
                       </div>}
                     </div>
 
                     {selectedLoadSummary?.payments?.cheques?.length ? (
-                      isWidgetVisible('distribution-load-details-card-cheque-details') ? <div className="relative rounded-xl border border-slate-200 overflow-hidden">
+                      isWidgetVisible('distribution-load-details-card-cheque-details') ? <div className="relative rounded-md border border-stone-200 overflow-hidden">
                         {renderModalCardCloseButton('distribution-load-details-card-cheque-details')}
-                        <div className="px-3 py-2 bg-slate-50 border-b border-slate-200">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Collected Cheque Details</p>
+                        <div className="border-b border-stone-200 bg-stone-50 px-3 py-2">
+                          <p className="text-sm font-medium text-stone-700">Collected Cheque Details</p>
                         </div>
                         <div className="overflow-x-auto">
                           <table className="min-w-full text-sm">
-                            <thead className="bg-white text-slate-600 uppercase text-xs">
+                            <thead className="bg-white text-xs font-medium text-stone-500">
                               <tr>
                                 <th className="px-3 py-2 text-left">Payment #</th>
                                 <th className="px-3 py-2 text-left">Date</th>
@@ -1501,21 +1472,21 @@ export default function DistributionPage() {
                         </div>
                       </div> : null
                     ) : (
-                      isWidgetVisible('distribution-load-details-card-no-cheque') ? <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      isWidgetVisible('distribution-load-details-card-no-cheque') ? <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-no-cheque')}
                         <p className="text-xs text-slate-600">No cheque collections recorded for this load.</p>
                       </div> : null
                     )}
 
                     {selectedLoadSummary?.returns?.length ? (
-                      isWidgetVisible('distribution-load-details-card-return-details') ? <div className="relative rounded-xl border border-slate-200 overflow-hidden">
+                      isWidgetVisible('distribution-load-details-card-return-details') ? <div className="relative rounded-md border border-stone-200 overflow-hidden">
                         {renderModalCardCloseButton('distribution-load-details-card-return-details')}
-                        <div className="px-3 py-2 bg-slate-50 border-b border-slate-200">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Return Details</p>
+                        <div className="border-b border-stone-200 bg-stone-50 px-3 py-2">
+                          <p className="text-sm font-medium text-stone-700">Return Details</p>
                         </div>
                         <div className="overflow-x-auto">
                           <table className="min-w-full text-sm">
-                            <thead className="bg-white text-slate-600 uppercase text-xs">
+                            <thead className="bg-white text-xs font-medium text-stone-500">
                               <tr>
                                 <th className="px-3 py-2 text-left">Return #</th>
                                 <th className="px-3 py-2 text-left">Date</th>
@@ -1558,17 +1529,17 @@ export default function DistributionPage() {
                         </div>
                       </div> : null
                     ) : (
-                      isWidgetVisible('distribution-load-details-card-no-returns') ? <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      isWidgetVisible('distribution-load-details-card-no-returns') ? <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-no-returns')}
                         <p className="text-xs text-slate-600">No returns recorded for this load period.</p>
                       </div> : null
                     )}
 
-                    {isWidgetVisible('distribution-load-details-card-item-table') && <div className="relative rounded-xl border border-slate-200 overflow-hidden">
+                    {isWidgetVisible('distribution-load-details-card-item-table') && <div className="relative rounded-md border border-stone-200 overflow-hidden">
                       {renderModalCardCloseButton('distribution-load-details-card-item-table')}
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-slate-50 text-slate-600 uppercase text-xs">
+                          <thead className="bg-stone-50 text-xs font-medium text-stone-500">
                             <tr>
                               <th className="px-3 py-2 text-left">Item</th>
                               <th className="px-3 py-2 text-right">Loaded Qty</th>
@@ -1591,12 +1562,12 @@ export default function DistributionPage() {
                                     <div className="flex flex-col items-end gap-1">
                                       <span>{formatNumber(row.returnQty)}</span>
                                       {row.exchangeReturnQty > 0 && (
-                                        <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+                                        <span className="text-[11px] text-indigo-700">
                                           Exchange {formatNumber(row.exchangeReturnQty)}
                                         </span>
                                       )}
                                       {row.damagedReturnQty > 0 && (
-                                        <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                                        <span className="text-[11px] text-rose-700">
                                           Damage {formatNumber(row.damagedReturnQty)}
                                         </span>
                                       )}
@@ -1613,7 +1584,7 @@ export default function DistributionPage() {
                     </div>}
 
                     {selectedLoadSummary?.period && isWidgetVisible('distribution-load-details-card-period') && (
-                      <div className="relative rounded-xl border border-slate-200 p-3 bg-slate-50">
+                      <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-period')}
                         <p className="text-xs text-slate-500">Period: {formatDate(selectedLoadSummary.period.from)} to {formatDate(selectedLoadSummary.period.to)}</p>
                       </div>
@@ -1629,83 +1600,54 @@ export default function DistributionPage() {
         )}
 
         {assignedRouteId && isWidgetVisible('distribution-route-customers-section') && (
-          <section className="mt-8">
-            <div className="bg-white/80 backdrop-blur-sm border border-white/40 rounded-2xl shadow-lg p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">Allocated Route Customers</h2>
-                  <p className="text-xs text-gray-500">
-                    Shops on your auto-assigned route.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {isWidgetVisible('distribution-route-customers-action-link') && <Link
-                    href={getModulePath('/dashboard/distribution/customers')}
-                    className="text-xs font-medium text-green-700 hover:text-green-900"
-                  >
-                    View all →
-                  </Link>}
-                  {!widgetControlsLocked && isWidgetVisible('distribution-route-customers-action-link') && (
-                    <button
-                      type="button"
-                      onClick={() => stageWidgetVisibilityChange('distribution-route-customers-action-link', false)}
-                      className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      ✕
-                    </button>
-                  )}
-                  {!widgetControlsLocked && (
-                    <button
-                      type="button"
-                      onClick={() => stageWidgetVisibilityChange('distribution-route-customers-section', false)}
-                      className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      ✕
-                    </button>
-                  )}
-                  {!widgetControlsLocked && isWidgetVisible('distribution-route-customers-cards') && (
-                    <button
-                      type="button"
-                      onClick={() => stageWidgetVisibilityChange('distribution-route-customers-cards', false)}
-                      className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+          <section aria-labelledby="route-customers-heading" className="rounded-lg border border-stone-200 bg-white">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
+              <div>
+                <h2 id="route-customers-heading" className="text-base font-semibold text-stone-900">Shops on your route</h2>
+                <p className="mt-0.5 text-sm text-stone-500">Customers on your assigned route, with outstanding balances.</p>
               </div>
-
-              {routeCustomersLoading ? (
-                <p className="text-sm text-gray-500">Loading customers...</p>
-              ) : routeCustomers.length === 0 ? (
-                <p className="text-sm text-gray-500">No customers found for this route.</p>
-              ) : isWidgetVisible('distribution-route-customers-cards') ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {routeCustomers.slice(0, 9).map((customer) => (
-                    <div
-                      key={customer.id}
-                      className="border border-gray-100 rounded-xl p-4 bg-white/70 hover:bg-green-50 transition-colors"
+              <div className="flex items-center gap-1">
+                {isWidgetVisible('distribution-route-customers-action-link') && (
+                  <>
+                    <Link
+                      href={getModulePath('/dashboard/distribution/customers')}
+                      className="rounded-md px-2.5 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <h3 className="text-sm font-semibold text-gray-900 truncate">
-                          {customer.shop_name}
-                        </h3>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                          {customer.customer_code}
-                        </span>
-                      </div>
-                      {typeof customer.outstanding === 'number' && (
-                        <p className="text-xs text-gray-700 mt-1">
-                          Outstanding: <span className="font-semibold">{customer.outstanding.toFixed(2)}</span>
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-gray-500">Route customer cards are hidden.</p>
-              )}
+                      View all
+                    </Link>
+                    <HideButton widgetKey="distribution-route-customers-action-link" label="view all link" />
+                  </>
+                )}
+                {isWidgetVisible('distribution-route-customers-cards') && (
+                  <HideButton widgetKey="distribution-route-customers-cards" label="shop list" />
+                )}
+                <HideButton widgetKey="distribution-route-customers-section" label="shops section" />
+              </div>
             </div>
+
+            {routeCustomersLoading ? (
+              <p className="px-5 py-6 text-sm text-stone-500">Loading shops…</p>
+            ) : routeCustomers.length === 0 ? (
+              <p className="px-5 py-6 text-sm text-stone-500">No shops found for this route.</p>
+            ) : isWidgetVisible('distribution-route-customers-cards') ? (
+              <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-b [&>li]:border-stone-100 sm:[&>li]:border-r">
+                {routeCustomers.slice(0, 9).map((customer) => (
+                  <li key={customer.id} className="flex items-baseline justify-between gap-3 px-5 py-3 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-stone-900">{customer.shop_name}</span>
+                      <span className="text-xs text-stone-400">{customer.customer_code}</span>
+                    </span>
+                    {typeof customer.outstanding === 'number' && (
+                      <span className={`shrink-0 tabular-nums ${customer.outstanding > 0 ? 'text-stone-900' : 'text-stone-400'}`}>
+                        {customer.outstanding.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-5 py-6 text-sm text-stone-500">The shop list is hidden.</p>
+            )}
           </section>
         )}
 

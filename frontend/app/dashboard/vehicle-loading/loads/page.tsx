@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { escapeHtml } from '@/lib/escapeHtml';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
@@ -1499,11 +1500,11 @@ export default function LoadsPage() {
     const rows = selectedLoadItems
       .map((item) => `
         <tr>
-          <td style="padding:8px;border:1px solid #ddd;">${item.product_code}</td>
-          <td style="padding:8px;border:1px solid #ddd;">${item.name}</td>
-          <td style="padding:8px;border:1px solid #ddd;">${item.type}</td>
-          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${Number(item.qty).toFixed(2)}</td>
-          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${Number(item.sell_price).toFixed(2)}</td>
+          <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(item.product_code)}</td>
+          <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(item.name)}</td>
+          <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(item.type)}</td>
+          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(item.qty).toFixed(2))}</td>
+          <td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(item.sell_price).toFixed(2))}</td>
         </tr>
       `)
       .join('');
@@ -1511,20 +1512,20 @@ export default function LoadsPage() {
     win.document.write(`
       <html>
         <head>
-          <title>Load ${selectedLoadDetails.load_number}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+          <title>Load ${escapeHtml(selectedLoadDetails.load_number)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
         </head>
         <body style="font-family: &quot;DM Sans&quot;, sans-serif; padding: 20px; color: #111;">
           <h2 style="margin-bottom: 6px;">Vehicle Load Details</h2>
-          <p style="margin: 2px 0;"><strong>Load Number:</strong> ${selectedLoadDetails.load_number}</p>
-          <p style="margin: 2px 0;"><strong>Status:</strong> ${selectedLoadDetails.status.replace('_', ' ')}</p>
-          <p style="margin: 2px 0;"><strong>Load Date:</strong> ${new Date(selectedLoadDetails.load_date).toLocaleDateString()}</p>
-          <p style="margin: 2px 0;"><strong>Delivery Date:</strong> ${getDeliveryDateDisplay(selectedLoadDetails)}</p>
-          <p style="margin: 2px 0;"><strong>Vehicle:</strong> ${selectedLoadDetails.vehicle?.registration_number || '-'} (${selectedLoadDetails.vehicle?.type || '-'})</p>
-          <p style="margin: 2px 0;"><strong>Driver:</strong> ${getDriverDisplayName(selectedLoadDetails)}</p>
-          <p style="margin: 2px 0;"><strong>Sales Ref:</strong> ${selectedLoadDetails.sales_ref?.name || `${selectedLoadDetails.sales_ref?.first_name || ''} ${selectedLoadDetails.sales_ref?.last_name || ''}`.trim() || '-'}</p>
-          <p style="margin: 2px 0;"><strong>Route:</strong> ${selectedLoadDetails.route?.name || '-'} (${selectedLoadDetails.route?.origin || '-'} → ${selectedLoadDetails.route?.destination || '-'})</p>
-          <p style="margin: 2px 0;"><strong>Total Weight:</strong> ${Number(selectedLoadDetails.total_weight).toFixed(2)} kg</p>
-          <p style="margin: 2px 0;"><strong>Notes:</strong> ${selectedLoadDetails.notes || '-'}</p>
+          <p style="margin: 2px 0;"><strong>Load Number:</strong> ${escapeHtml(selectedLoadDetails.load_number)}</p>
+          <p style="margin: 2px 0;"><strong>Status:</strong> ${escapeHtml(selectedLoadDetails.status.replace('_', ' '))}</p>
+          <p style="margin: 2px 0;"><strong>Load Date:</strong> ${escapeHtml(new Date(selectedLoadDetails.load_date).toLocaleDateString())}</p>
+          <p style="margin: 2px 0;"><strong>Delivery Date:</strong> ${escapeHtml(getDeliveryDateDisplay(selectedLoadDetails))}</p>
+          <p style="margin: 2px 0;"><strong>Vehicle:</strong> ${escapeHtml(selectedLoadDetails.vehicle?.registration_number || '-')} (${escapeHtml(selectedLoadDetails.vehicle?.type || '-')})</p>
+          <p style="margin: 2px 0;"><strong>Driver:</strong> ${escapeHtml(getDriverDisplayName(selectedLoadDetails))}</p>
+          <p style="margin: 2px 0;"><strong>Sales Ref:</strong> ${escapeHtml(selectedLoadDetails.sales_ref?.name || `${selectedLoadDetails.sales_ref?.first_name || ''} ${selectedLoadDetails.sales_ref?.last_name || ''}`.trim() || '-')}</p>
+          <p style="margin: 2px 0;"><strong>Route:</strong> ${escapeHtml(selectedLoadDetails.route?.name || '-')} (${escapeHtml(selectedLoadDetails.route?.origin || '-')} → ${escapeHtml(selectedLoadDetails.route?.destination || '-')})</p>
+          <p style="margin: 2px 0;"><strong>Total Weight:</strong> ${escapeHtml(Number(selectedLoadDetails.total_weight).toFixed(2))} kg</p>
+          <p style="margin: 2px 0;"><strong>Notes:</strong> ${escapeHtml(selectedLoadDetails.notes || '-')}</p>
 
           <h3 style="margin-top: 16px;">Load Items</h3>
           <table style="margin-top: 8px; width: 100%; border-collapse: collapse;">
@@ -1614,7 +1615,7 @@ export default function LoadsPage() {
   const getStatusColor = (load: Load) => {
     const status = load.status;
     if (status === 'delivered' && load.has_vehicle_balance) {
-      return 'border border-orange-200 bg-orange-100 text-orange-700';
+      return 'border border-stone-200 bg-stone-100 text-stone-800';
     }
 
     switch (status) {
@@ -1622,7 +1623,7 @@ export default function LoadsPage() {
       case 'in_transit': return 'border border-blue-200 bg-blue-100 text-blue-700';
       case 'delivered': return 'border border-emerald-200 bg-emerald-100 text-emerald-700';
       case 'cancelled': return 'border border-rose-200 bg-rose-100 text-rose-700';
-      default: return 'border border-slate-200 bg-slate-100 text-slate-700';
+      default: return 'border border-stone-200 bg-stone-100 text-stone-700';
     }
   };
 
@@ -1781,12 +1782,12 @@ export default function LoadsPage() {
     }
   };
 
-  const modalInputClass = 'w-full rounded-xl border border-emerald-200/80 bg-white/90 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100';
-  const modalInputReadonlyClass = 'w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-600 shadow-sm cursor-not-allowed';
-  const modalSectionClass = 'rounded-2xl border border-white/70 bg-gradient-to-br from-white to-emerald-50/45 p-4 shadow-sm';
-  const modalLabelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500';
-  const detailsCardClass = 'rounded-xl border border-white/70 bg-gradient-to-br from-white to-slate-50 p-3 shadow-sm';
-  const detailsTableWrapClass = 'overflow-x-auto rounded-2xl border border-white/70 bg-white/95 shadow-sm';
+  const modalInputClass = 'w-full rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm placeholder:text-stone-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100';
+  const modalInputReadonlyClass = 'w-full rounded-xl border border-stone-200 bg-stone-100 px-3.5 py-2.5 text-sm text-stone-600 shadow-sm cursor-not-allowed';
+  const modalSectionClass = 'rounded-lg border border-stone-200 bg-white p-4 shadow-sm';
+  const modalLabelClass = 'mb-1.5 block text-xs font-semibold text-stone-500';
+  const detailsCardClass = 'rounded-xl border border-stone-200 bg-white p-3 shadow-sm';
+  const detailsTableWrapClass = 'overflow-x-auto rounded-lg border border-stone-200 bg-white shadow-sm';
 
   const filteredLoads = useMemo(() => {
     return loads.filter((load) => {
@@ -1835,7 +1836,7 @@ export default function LoadsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -1843,27 +1844,11 @@ export default function LoadsPage() {
 
   return (
     <div className="relative space-y-6">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_26%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_55%,_#f8fafc_100%)]" />
-
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      {isWidgetVisible('vehicle-loading-loads-hero-card') && <section className="page-enter">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-          </div>
-        </div>
-      </section>
-
-      {isWidgetVisible('vehicle-loading-loads-hero-card') && <section className="rounded-[28px] border border-white/70 bg-white/85 px-6 py-6 shadow-[0_26px_90px_-45px_rgba(16,185,129,0.5)] backdrop-blur-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Loads Management</h1>
-            <p className="mt-1 text-sm text-slate-600">Plan, track, and review vehicle loads with delivery status visibility.</p>
+            <h2 className="text-lg font-semibold text-stone-900">Loads</h2>
+            <p className="mt-1 text-sm text-stone-600">Plan, track, and review vehicle loads with delivery status visibility.</p>
           </div>
           <button
             onClick={() => {
@@ -1872,32 +1857,32 @@ export default function LoadsPage() {
               setFormData((prev) => ({ ...prev, load_number: generateLoadNumber() }));
               setShowModal(true);
             }}
-            className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700"
+            className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
           >
             Add New Load
           </button>
         </div>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
-      {isWidgetVisible('vehicle-loading-loads-filters-card') && <section className="rounded-2xl border border-white/60 bg-white/90 p-5 shadow-[0_18px_65px_-35px_rgba(30,64,175,0.45)] backdrop-blur-lg">
+      {isWidgetVisible('vehicle-loading-loads-filters-card') && <section className="rounded-lg border border-stone-200 bg-white p-5">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px]">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Search Loads</label>
+            <label className="mb-1.5 block text-xs font-semibold text-stone-500">Search Loads</label>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by load no, vehicle, driver, route or notes"
-              className="w-full rounded-xl border border-emerald-200 bg-gradient-to-b from-white to-emerald-50/40 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+              className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Status Filter</label>
+            <label className="mb-1.5 block text-xs font-semibold text-stone-500">Status Filter</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | Load['status'])}
-              className="w-full rounded-xl border border-blue-200 bg-gradient-to-b from-white to-blue-50/35 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -1907,72 +1892,72 @@ export default function LoadsPage() {
             </select>
           </div>
         </div>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-filters-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-filters-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
-      {isWidgetVisible('vehicle-loading-loads-table-card') && <section className="overflow-hidden rounded-2xl border border-white/60 bg-white/90 shadow-[0_18px_65px_-35px_rgba(16,185,129,0.45)] backdrop-blur-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">Load Preview Table</h2>
-          <div className="text-sm text-slate-600">Showing {rowStart} to {rowEnd} of {filteredLoads.length}</div>
+      {isWidgetVisible('vehicle-loading-loads-table-card') && <section className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 px-5 py-4">
+          <h2 className="text-lg font-semibold text-stone-900">Load Preview Table</h2>
+          <div className="text-sm text-stone-600">Showing {rowStart} to {rowEnd} of {filteredLoads.length}</div>
         </div>
-        {!widgetControlsLocked && <div className="flex flex-wrap gap-2 border-b border-slate-200/70 px-5 py-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-table-headings', false)} disabled={!isLoadsTableHeadingsVisible} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">✕ Headings</button><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-row-action-buttons', false)} disabled={!isLoadsTableActionsVisible} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">✕ Action Buttons</button></div>}
+        {!widgetControlsLocked && <div className="flex flex-wrap gap-2 border-b border-stone-200/70 px-5 py-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-table-headings', false)} disabled={!isLoadsTableHeadingsVisible} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-50">✕ Headings</button><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-row-action-buttons', false)} disabled={!isLoadsTableActionsVisible} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-50">✕ Action Buttons</button></div>}
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
-            {isLoadsTableHeadingsVisible && <thead className="bg-slate-100/80">
+          <table className="min-w-full divide-y divide-stone-200">
+            {isLoadsTableHeadingsVisible && <thead className="bg-stone-100/80">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Load Number
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Vehicle
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Driver
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Route
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Weight (kg)
                 </th>
-                {isLoadsTableActionsVisible && <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                {isLoadsTableActionsVisible && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                   Actions
                 </th>}
               </tr>
             </thead>}
-            <tbody className="bg-white divide-y divide-slate-100">
+            <tbody className="bg-white divide-y divide-stone-100">
               {paginatedLoads.map((load) => (
                 <tr key={load.id} className="transition hover:bg-emerald-50/35">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-900">
                     {load.load_number}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                     {load.vehicle?.registration_number || '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                     {getDriverDisplayName(load)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                     <span
                       title={getRouteTooltip(load)}
                       aria-label={`Allocated routes: ${getRouteTooltip(load).replace(/\n/g, ', ')}`}
-                      className="inline-block max-w-xs cursor-help truncate border-b border-dashed border-slate-300"
+                      className="inline-block max-w-xs cursor-help truncate border-b border-dashed border-stone-300"
                     >
                       {getRouteDisplayLabel(load)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold uppercase ${getStatusColor(load)}`}>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusColor(load)}`}>
                       {load.status === 'delivered' && load.has_vehicle_balance
                         ? 'delivered (balance in vehicle)'
                         : load.status.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                     {load.total_weight.toLocaleString()}
                   </td>
                   {isLoadsTableActionsVisible && <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -2021,8 +2006,8 @@ export default function LoadsPage() {
               {paginatedLoads.length === 0 && (
                 <tr>
                   <td colSpan={isLoadsTableActionsVisible ? 7 : 6} className="px-6 py-10 text-center">
-                    <div className="text-base font-medium text-slate-800">No Loads Found</div>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <div className="text-base font-medium text-stone-800">No Loads Found</div>
+                    <p className="mt-1 text-sm text-stone-500">
                       {searchTerm || statusFilter !== 'all'
                         ? 'Try adjusting your search or filter criteria.'
                         : 'Add your first load to get started.'}
@@ -2034,14 +2019,14 @@ export default function LoadsPage() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-200/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-slate-600">Page {currentPage} of {totalPages}</div>
+        <div className="flex flex-col gap-3 border-t border-stone-200/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-stone-600">Page {currentPage} of {totalPages}</div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Previous
             </button>
@@ -2054,7 +2039,7 @@ export default function LoadsPage() {
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                   currentPage === pageNo
                     ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    : 'border border-stone-200 text-stone-700 hover:bg-stone-50'
                 }`}
               >
                 {pageNo}
@@ -2065,48 +2050,48 @@ export default function LoadsPage() {
               type="button"
               onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
             </button>
           </div>
         </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-table-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="px-5 pb-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-table-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
       {isWidgetVisible('vehicle-loading-loads-summary-cards') && <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Pending Loads</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{loads.filter((load) => load.status === 'pending').length}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Pending Loads</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{loads.filter((load) => load.status === 'pending').length}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">In Transit</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{loads.filter((load) => load.status === 'in_transit').length}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">In Transit</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{loads.filter((load) => load.status === 'in_transit').length}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Delivered</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{loads.filter((load) => load.status === 'delivered').length}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Delivered</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{loads.filter((load) => load.status === 'delivered').length}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Total Weight</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Total Weight</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">
             {loads.reduce((sum, load) => sum + Number(load.total_weight || 0), 0).toFixed(2)} kg
           </p>
         </div>
-        {!widgetControlsLocked && <div className="md:col-span-2 xl:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="md:col-span-2 xl:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-loads-summary-cards', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
       {isWidgetVisible('vehicle-loading-loads-details-modal-pane') && showDetailsModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/45 px-4 py-8">
           <div className="mx-auto w-full max-w-7xl">
-            <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/90 shadow-[0_30px_120px_-50px_rgba(16,185,129,0.55)] backdrop-blur-xl">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
             <div className="mt-0">
-              <div className="flex items-start justify-between border-b border-white/70 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 px-6 py-5 text-white">
+              <div className="flex items-start justify-between border-b border-stone-200 bg-stone-900 px-6 py-5 text-white">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100">Route Intelligence</p>
+                  <p className="text-xs font-semibold text-emerald-100">Route Intelligence</p>
                   <h3 className="mt-1 text-2xl font-bold">Vehicle Load Details</h3>
                   <p className="mt-1 text-sm text-emerald-50/90">Review operational, payment, and profitability data in one consolidated view.</p>
                 </div>
@@ -2125,34 +2110,34 @@ export default function LoadsPage() {
                     setExpenseError('');
                     setExpenseSuccess('');
                   }}
-                  className="rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
+                  className="rounded-full border border-stone-200 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
                 >
                   Close
                 </button>
               </div>
 
               {detailsLoading ? (
-                <div className="py-12 text-center text-slate-600">Loading details...</div>
+                <div className="py-12 text-center text-stone-600">Loading details...</div>
               ) : !selectedLoadDetails ? (
-                <div className="py-12 text-center text-slate-600">No details found.</div>
+                <div className="py-12 text-center text-stone-600">No details found.</div>
               ) : (
                 <div className="space-y-6 px-6 py-6">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Load Number</p>
-                      <p className="text-sm font-semibold text-slate-900">{selectedLoadDetails.load_number}</p>
+                      <p className="text-xs text-stone-500">Load Number</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedLoadDetails.load_number}</p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Status</p>
-                      <p className="text-sm font-semibold text-slate-900">{selectedLoadDetails.status.replace('_', ' ')}</p>
+                      <p className="text-xs text-stone-500">Status</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedLoadDetails.status.replace('_', ' ')}</p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Load Date</p>
-                      <p className="text-sm font-semibold text-slate-900">{new Date(selectedLoadDetails.load_date).toLocaleDateString()}</p>
+                      <p className="text-xs text-stone-500">Load Date</p>
+                      <p className="text-sm font-semibold text-stone-900">{new Date(selectedLoadDetails.load_date).toLocaleDateString()}</p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Delivery Date</p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-stone-500">Delivery Date</p>
+                      <p className="text-sm font-semibold text-stone-900">
                         {getDeliveryDateDisplay(selectedLoadDetails)}
                       </p>
                     </div>
@@ -2160,28 +2145,28 @@ export default function LoadsPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Vehicle</p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-stone-500">Vehicle</p>
+                      <p className="text-sm font-semibold text-stone-900">
                         {selectedLoadDetails.vehicle?.registration_number || '-'} ({selectedLoadDetails.vehicle?.type || '-'})
                       </p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Driver</p>
-                      <p className="text-sm font-semibold text-slate-900">{getDriverDisplayName(selectedLoadDetails)}</p>
+                      <p className="text-xs text-stone-500">Driver</p>
+                      <p className="text-sm font-semibold text-stone-900">{getDriverDisplayName(selectedLoadDetails)}</p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Sales Ref</p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-stone-500">Sales Ref</p>
+                      <p className="text-sm font-semibold text-stone-900">
                         {selectedLoadDetails.sales_ref?.name || `${selectedLoadDetails.sales_ref?.first_name || ''} ${selectedLoadDetails.sales_ref?.last_name || ''}`.trim() || '-'}
                       </p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Route</p>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-stone-500">Route</p>
+                      <p className="text-sm font-semibold text-stone-900">
                         {selectedLoadDetails.route?.name || '-'} ({selectedLoadDetails.route?.origin || '-'} → {selectedLoadDetails.route?.destination || '-'})
                       </p>
                       {getOrderedRoutesForLoad(selectedLoadDetails).length > 1 && (
-                        <div className="mt-2 space-y-1 text-xs text-slate-600">
+                        <div className="mt-2 space-y-1 text-xs text-stone-600">
                           {getOrderedRoutesForLoad(selectedLoadDetails).map((entry) => (
                             <div key={`${selectedLoadDetails.id}-route-${entry.id || entry.sequence_no}`}>
                               Stop {entry.sequence_no}: {entry.route?.name || '-'} ({entry.route?.origin || '-'} → {entry.route?.destination || '-'})
@@ -2194,24 +2179,24 @@ export default function LoadsPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Total Weight</p>
-                      <p className="text-sm font-semibold text-slate-900">{Number(selectedLoadDetails.total_weight).toFixed(2)} kg</p>
+                      <p className="text-xs text-stone-500">Total Weight</p>
+                      <p className="text-sm font-semibold text-stone-900">{Number(selectedLoadDetails.total_weight).toFixed(2)} kg</p>
                     </div>
                     <div className={detailsCardClass}>
-                      <p className="text-xs uppercase tracking-[0.12em] text-slate-500">Total Items</p>
-                      <p className="text-sm font-semibold text-slate-900">{selectedLoadItems.length}</p>
+                      <p className="text-xs text-stone-500">Total Items</p>
+                      <p className="text-sm font-semibold text-stone-900">{selectedLoadItems.length}</p>
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-white/70 bg-white/80 p-3">
-                    <p className="text-xs uppercase tracking-[0.12em] text-slate-500 mb-1">Notes</p>
-                    <p className="text-sm text-slate-700">{selectedLoadDetails.notes || '-'}</p>
+                  <div className="rounded-xl border border-stone-200 bg-white p-3">
+                    <p className="text-xs text-stone-500 mb-1">Notes</p>
+                    <p className="text-sm text-stone-700">{selectedLoadDetails.notes || '-'}</p>
                   </div>
 
-                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-cyan-50/40 p-4 shadow-sm">
+                  <div className="rounded-lg border border-blue-100 bg-white/40 p-4 shadow-sm">
                     <div className="flex flex-col gap-2 border-b border-blue-100 pb-3 md:flex-row md:items-center md:justify-between">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Load Expenses</p>
+                        <p className="text-xs font-semibold text-blue-600">Load Expenses</p>
                         <h4 className="text-base font-semibold text-blue-900">Fuel and Trip Expenses</h4>
                       </div>
                       <div className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700">
@@ -2221,20 +2206,20 @@ export default function LoadsPage() {
 
                     <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5">
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">Date</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-blue-700">Date</label>
                         <input
                           type="date"
                           value={expenseForm.date}
                           onChange={(e) => setExpenseForm((prev) => ({ ...prev, date: e.target.value }))}
-                          className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                         />
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">Category</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-blue-700">Category</label>
                         <select
                           value={expenseForm.category}
                           onChange={(e) => setExpenseForm((prev) => ({ ...prev, category: e.target.value }))}
-                          className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                         >
                           <option value="fuel">Fuel</option>
                           <option value="toll">Toll</option>
@@ -2244,7 +2229,7 @@ export default function LoadsPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">Amount</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-blue-700">Amount</label>
                         <input
                           type="number"
                           min="0"
@@ -2252,17 +2237,17 @@ export default function LoadsPage() {
                           value={expenseForm.amount}
                           onChange={(e) => setExpenseForm((prev) => ({ ...prev, amount: e.target.value }))}
                           placeholder="0.00"
-                          className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-blue-700">Note</label>
+                        <label className="mb-1.5 block text-xs font-semibold text-blue-700">Note</label>
                         <input
                           type="text"
                           value={expenseForm.note}
                           onChange={(e) => setExpenseForm((prev) => ({ ...prev, note: e.target.value }))}
                           placeholder="Fuel refill, toll gate, etc."
-                          className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                         />
                       </div>
                     </div>
@@ -2275,7 +2260,7 @@ export default function LoadsPage() {
                         type="button"
                         onClick={handleAddLoadExpense}
                         disabled={expenseSaving}
-                        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:from-blue-700 hover:to-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {expenseSaving ? 'Saving...' : 'Add Expense'}
                       </button>
@@ -2296,27 +2281,27 @@ export default function LoadsPage() {
                       <table className="min-w-full divide-y divide-blue-100 text-xs">
                         <thead className="bg-blue-50">
                           <tr>
-                            <th className="px-3 py-2 text-left font-medium text-blue-700 uppercase">Date</th>
-                            <th className="px-3 py-2 text-left font-medium text-blue-700 uppercase">Category</th>
-                            <th className="px-3 py-2 text-left font-medium text-blue-700 uppercase">Reference</th>
-                            <th className="px-3 py-2 text-left font-medium text-blue-700 uppercase">Note</th>
-                            <th className="px-3 py-2 text-right font-medium text-blue-700 uppercase">Amount</th>
+                            <th className="px-3 py-2 text-left font-medium text-blue-700">Date</th>
+                            <th className="px-3 py-2 text-left font-medium text-blue-700">Category</th>
+                            <th className="px-3 py-2 text-left font-medium text-blue-700">Reference</th>
+                            <th className="px-3 py-2 text-left font-medium text-blue-700">Note</th>
+                            <th className="px-3 py-2 text-right font-medium text-blue-700">Amount</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-blue-50 bg-white">
                           {loadExpenses.length === 0 ? (
                             <tr>
-                              <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                              <td colSpan={5} className="px-3 py-6 text-center text-stone-500">
                                 No expenses added for this load yet.
                               </td>
                             </tr>
                           ) : (
                             loadExpenses.map((expense) => (
                               <tr key={expense.id}>
-                                <td className="px-3 py-2 text-slate-700">{new Date(expense.expense_date).toLocaleDateString()}</td>
-                                <td className="px-3 py-2 text-slate-700">{formatExpenseCategory(expense.expense_type)}</td>
-                                <td className="px-3 py-2 text-slate-700">{expense.reference || '-'}</td>
-                                <td className="px-3 py-2 text-slate-700">{expense.note || '-'}</td>
+                                <td className="px-3 py-2 text-stone-700">{new Date(expense.expense_date).toLocaleDateString()}</td>
+                                <td className="px-3 py-2 text-stone-700">{formatExpenseCategory(expense.expense_type)}</td>
+                                <td className="px-3 py-2 text-stone-700">{expense.reference || '-'}</td>
+                                <td className="px-3 py-2 text-stone-700">{expense.note || '-'}</td>
                                 <td className="px-3 py-2 text-right font-semibold text-rose-700">{Number(expense.amount || 0).toFixed(2)}</td>
                               </tr>
                             ))
@@ -2346,14 +2331,14 @@ export default function LoadsPage() {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Total Sale (Invoices)</p>
+                          <p className="text-xs text-emerald-800">Total Sale (Invoices)</p>
                           <p className="text-base font-semibold text-emerald-900">
                                 {Number(loadSummaryPreview.sales || 0).toFixed(2)}
                           </p>
                           <p className="text-xs text-emerald-700">{deliverySummary.invoices.count} invoice(s)</p>
                         </div>
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Total Collected</p>
+                          <p className="text-xs text-emerald-800">Total Collected</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(deliverySummary.payments.total_collected || 0).toFixed(2)}
                           </p>
@@ -2364,7 +2349,7 @@ export default function LoadsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Balance (Approx)</p>
+                          <p className="text-xs text-emerald-800">Balance (Approx)</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(loadSummaryPreview.balance || 0).toFixed(2)}
                           </p>
@@ -2374,19 +2359,19 @@ export default function LoadsPage() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm mt-3 border-t border-emerald-100 pt-3">
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Total Cost (Estimate)</p>
+                          <p className="text-xs text-emerald-800">Total Cost (Estimate)</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(loadSummaryPreview.cost || 0).toFixed(2)}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Total Profit (Estimate)</p>
+                          <p className="text-xs text-emerald-800">Total Profit (Estimate)</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(loadSummaryPreview.profit || 0).toFixed(2)}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-emerald-800 uppercase">Margin % (Approx)</p>
+                          <p className="text-xs text-emerald-800">Margin % (Approx)</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(loadSummaryPreview.marginPct || 0).toFixed(1)}
                             %
@@ -2396,7 +2381,7 @@ export default function LoadsPage() {
 
                       {deliverySummary.payments.cheques.length > 0 && (
                         <div className="mt-2">
-                          <p className="text-xs text-emerald-800 uppercase mb-1">Cheque Details</p>
+                          <p className="text-xs text-emerald-800 mb-1">Cheque Details</p>
                           <div className="overflow-x-auto border border-emerald-100 rounded-md bg-white">
                             <table className="min-w-full divide-y divide-emerald-100 text-xs">
                               <thead className="bg-emerald-50">
@@ -2429,10 +2414,10 @@ export default function LoadsPage() {
                   )}
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Collected Payment Details (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Collected Payment Details (By Load)</span>
                     </div>
-                    <div className="px-4 py-2 border-b border-slate-100 bg-white flex flex-wrap items-center gap-2 text-[11px]">
+                    <div className="px-4 py-2 border-b border-stone-100 bg-white flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">
                         Cash Collection: {Number(collectedByMethodTotals.cash || 0).toFixed(2)}
                       </span>
@@ -2443,24 +2428,24 @@ export default function LoadsPage() {
                         Bank Collection: {Number(collectedByMethodTotals.bank_transfer || 0).toFixed(2)}
                       </span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Payment #</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Date</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Customer</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Invoice</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Method</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Reference</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Bank</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Status</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Amount</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Payment #</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Date</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Customer</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Invoice</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Method</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Reference</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Bank</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Status</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Amount</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {mergedCollectedPayments.length === 0 ? (
                           <tr>
-                            <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={9} className="px-4 py-8 text-center text-sm text-stone-500">
                               No collected payments found for this load.
                             </td>
                           </tr>
@@ -2470,23 +2455,23 @@ export default function LoadsPage() {
                               key={pay.id}
                               className={String(pay.status || '').trim().toLowerCase() === 'closed' ? 'bg-red-50' : ''}
                             >
-                              <td className="px-4 py-2 text-gray-700">{pay.payment_number || `PAY-${pay.id}`}</td>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">{pay.payment_number || `PAY-${pay.id}`}</td>
+                              <td className="px-4 py-2 text-stone-700">
                                 {pay.payment_date ? new Date(pay.payment_date).toLocaleDateString() : '-'}
                               </td>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">
                                 {pay.customer?.shop_name || (pay.customer_id ? `Customer #${pay.customer_id}` : '-')}
                               </td>
-                              <td className="px-4 py-2 text-gray-700">{pay.invoice?.invoice_number || '-'}</td>
-                              <td className="px-4 py-2 text-gray-700 capitalize">{(pay.payment_method || '-').replace('_', ' ')}</td>
-                              <td className="px-4 py-2 text-gray-700">{pay.reference_no || '-'}</td>
-                              <td className="px-4 py-2 text-gray-700">{pay.bank_name || '-'}</td>
+                              <td className="px-4 py-2 text-stone-700">{pay.invoice?.invoice_number || '-'}</td>
+                              <td className="px-4 py-2 text-stone-700 capitalize">{(pay.payment_method || '-').replace('_', ' ')}</td>
+                              <td className="px-4 py-2 text-stone-700">{pay.reference_no || '-'}</td>
+                              <td className="px-4 py-2 text-stone-700">{pay.bank_name || '-'}</td>
                               <td className="px-4 py-2">
-                                <span className={String(pay.status || '').trim().toLowerCase() === 'closed' ? 'inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700' : 'text-gray-700 capitalize'}>
+                                <span className={String(pay.status || '').trim().toLowerCase() === 'closed' ? 'inline-flex rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700' : 'text-stone-700 capitalize'}>
                                   {pay.status || '-'}
                                 </span>
                               </td>
-                              <td className={`px-4 py-2 text-right ${String(pay.status || '').trim().toLowerCase() === 'closed' ? 'font-semibold text-red-700' : 'text-gray-700'}`}>
+                              <td className={`px-4 py-2 text-right ${String(pay.status || '').trim().toLowerCase() === 'closed' ? 'font-semibold text-red-700' : 'text-stone-700'}`}>
                                 {Number(pay.amount || 0).toFixed(2)}
                               </td>
                             </tr>
@@ -2494,10 +2479,10 @@ export default function LoadsPage() {
                         )}
                       </tbody>
                       {mergedCollectedPayments.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td colSpan={8} className="px-4 py-2 text-right font-semibold text-gray-800">Total Collected (excluding closed)</td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                            <td colSpan={8} className="px-4 py-2 text-right font-semibold text-stone-800">Total Collected (excluding closed)</td>
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {collectedLoadPaymentsTotal.toFixed(2)}
                             </td>
                           </tr>
@@ -2507,46 +2492,46 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Outstanding Collections (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Outstanding Collections (By Load)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Payment #</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Date</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Customer</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Settled Invoice</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Method</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Notes</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Amount</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Payment #</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Date</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Customer</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Settled Invoice</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Method</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Notes</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Amount</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {outstandingCollectionRows.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={7} className="px-4 py-8 text-center text-sm text-stone-500">
                               No outstanding collections found for this load.
                             </td>
                           </tr>
                         ) : (
                           outstandingCollectionRows.map((row) => (
                             <tr key={row.id}>
-                              <td className="px-4 py-2 text-gray-700">{row.payment_number}</td>
-                              <td className="px-4 py-2 text-gray-700">{row.payment_date ? new Date(row.payment_date).toLocaleDateString() : '-'}</td>
-                              <td className="px-4 py-2 text-gray-700">{row.customer_name}</td>
-                              <td className="px-4 py-2 text-gray-700">{row.settled_invoice_number}</td>
-                              <td className="px-4 py-2 text-gray-700 capitalize">{row.payment_method}</td>
-                              <td className="px-4 py-2 text-gray-700">{row.note}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.payment_number}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.payment_date ? new Date(row.payment_date).toLocaleDateString() : '-'}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.customer_name}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.settled_invoice_number}</td>
+                              <td className="px-4 py-2 text-stone-700 capitalize">{row.payment_method}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.note}</td>
                               <td className="px-4 py-2 text-right font-semibold text-amber-700">{Number(row.amount || 0).toFixed(2)}</td>
                             </tr>
                           ))
                         )}
                       </tbody>
                       {outstandingCollectionRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td colSpan={6} className="px-4 py-2 text-right font-semibold text-gray-800">Total Outstanding Collection</td>
+                            <td colSpan={6} className="px-4 py-2 text-right font-semibold text-stone-800">Total Outstanding Collection</td>
                             <td className="px-4 py-2 text-right font-semibold text-amber-800">
                               {outstandingCollectionRows.reduce((sum, row) => sum + Number(row.amount || 0), 0).toFixed(2)}
                             </td>
@@ -2557,43 +2542,43 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Item Returns Details (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Item Returns Details (By Load)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Item</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Return Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Return Value</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Item</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Return Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Return Value</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {itemReturnRows.length === 0 ? (
                           <tr>
-                            <td colSpan={3} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={3} className="px-4 py-8 text-center text-sm text-stone-500">
                               No item return records found for this load.
                             </td>
                           </tr>
                         ) : (
                           itemReturnRows.map((row) => (
                             <tr key={`${row.item_code}-${row.item_name}`}>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.item_name}</span>
-                                  <span className="text-[10px] text-gray-500">{row.item_code}</span>
+                                  <span className="text-[10px] text-stone-500">{row.item_code}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-right text-gray-700">
+                              <td className="px-4 py-2 text-right text-stone-700">
                                 <div className="flex flex-col items-end gap-1">
                                   <span>{row.return_qty.toFixed(2)} {row.unit}</span>
                                   {row.exchange_return_qty > 0 && (
-                                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+                                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
                                       Exchange {row.exchange_return_qty.toFixed(2)}
                                     </span>
                                   )}
                                   {row.damaged_return_qty > 0 && (
-                                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
                                       Damage {row.damaged_return_qty.toFixed(2)}
                                     </span>
                                   )}
@@ -2607,13 +2592,13 @@ export default function LoadsPage() {
                         )}
                       </tbody>
                       {itemReturnRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td className="px-4 py-2 font-semibold text-gray-800">Total</td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {itemReturnRows.reduce((sum, row) => sum + Number(row.return_qty || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {itemReturnRows.reduce((sum, row) => sum + Number(row.return_value || 0), 0).toFixed(2)}
                             </td>
                           </tr>
@@ -2623,57 +2608,57 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Customer Base Summary (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Customer Base Summary (By Load)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Customer</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Invoices</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Total Sale</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Collected</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Balance</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Customer</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Invoices</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Total Sale</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Collected</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Balance</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {customerBaseRows.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-stone-500">
                               No customer base data found for this load.
                             </td>
                           </tr>
                         ) : (
                           customerBaseRows.map((row) => (
                             <tr key={row.customer_id}>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.customer_name}</span>
-                                  <span className="text-[10px] text-gray-500">{row.customer_code}</span>
+                                  <span className="text-[10px] text-stone-500">{row.customer_code}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-right text-gray-700">{row.invoices_count}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.total_sale).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.collected).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right font-semibold text-gray-800">{Number(row.balance).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{row.invoices_count}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.total_sale).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.collected).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right font-semibold text-stone-800">{Number(row.balance).toFixed(2)}</td>
                             </tr>
                           ))
                         )}
                       </tbody>
                       {customerBaseRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td className="px-4 py-2 font-semibold text-gray-800">Total</td>
-                            <td className="px-4 py-2 text-right text-gray-700">
+                            <td className="px-4 py-2 font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right text-stone-700">
                               {customerBaseRows.reduce((sum, row) => sum + Number(row.invoices_count || 0), 0)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {customerBaseRows.reduce((sum, row) => sum + Number(row.total_sale || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {customerBaseRows.reduce((sum, row) => sum + Number(row.collected || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {customerBaseRows.reduce((sum, row) => sum + Number(row.balance || 0), 0).toFixed(2)}
                             </td>
                           </tr>
@@ -2683,53 +2668,53 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Outstanding Details (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Outstanding Details (By Load)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Invoice</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Customer</th>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Date</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Invoice Total</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Collected</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Outstanding</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Invoice</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Customer</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Date</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Invoice Total</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Collected</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Outstanding</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {loadOutstandingRows.length === 0 ? (
                           <tr>
-                            <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">
                               No outstanding invoices found for this load.
                             </td>
                           </tr>
                         ) : (
                           loadOutstandingRows.map((row) => (
                             <tr key={row.invoice_id}>
-                              <td className="px-4 py-2 text-gray-700 font-medium">{row.invoice_number}</td>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700 font-medium">{row.invoice_number}</td>
+                              <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.customer_name}</span>
-                                  <span className="text-[10px] text-gray-500">{row.customer_code}</span>
+                                  <span className="text-[10px] text-stone-500">{row.customer_code}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-gray-700">{row.invoice_date ? new Date(row.invoice_date).toLocaleDateString() : '-'}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.invoice_total).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.collected).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-stone-700">{row.invoice_date ? new Date(row.invoice_date).toLocaleDateString() : '-'}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.invoice_total).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.collected).toFixed(2)}</td>
                               <td className="px-4 py-2 text-right font-semibold text-amber-700">{Number(row.outstanding).toFixed(2)}</td>
                             </tr>
                           ))
                         )}
                       </tbody>
                       {loadOutstandingRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td colSpan={3} className="px-4 py-2 font-semibold text-gray-800">Total</td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td colSpan={3} className="px-4 py-2 font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {loadOutstandingRows.reduce((sum, row) => sum + Number(row.invoice_total || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {loadOutstandingRows.reduce((sum, row) => sum + Number(row.collected || 0), 0).toFixed(2)}
                             </td>
                             <td className="px-4 py-2 text-right font-semibold text-amber-800">
@@ -2743,32 +2728,32 @@ export default function LoadsPage() {
 
                   {/* Loaded items table */}
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Loaded Items (Truck)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Loaded Items (Truck)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product Code</th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty (Current)</th>
-                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Sell Price</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Product Code</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Name</th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Type</th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Qty (Current)</th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Sell Price</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {selectedLoadItems.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">No load items found.</td>
+                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-stone-500">No load items found.</td>
                           </tr>
                         ) : (
                           selectedLoadItems.map((item) => (
                             <tr key={item.id}>
-                              <td className="px-4 py-2 text-sm text-gray-700">{item.product_code}</td>
-                              <td className="px-4 py-2 text-sm text-gray-700">{item.name}</td>
-                              <td className="px-4 py-2 text-sm text-gray-700">{item.type.replace('_', ' ')}</td>
-                              <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(item.qty).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(item.sell_price).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-sm text-stone-700">{item.product_code}</td>
+                              <td className="px-4 py-2 text-sm text-stone-700">{item.name}</td>
+                              <td className="px-4 py-2 text-sm text-stone-700">{item.type.replace('_', ' ')}</td>
+                              <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(item.qty).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(item.sell_price).toFixed(2)}</td>
                             </tr>
                           ))
                         )}
@@ -2777,73 +2762,73 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Sold Items & Profit (By Load)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Sold Items & Profit (By Load)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Item</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Sold Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Avg Sell</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Gross</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Discount</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Net Sale</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Out Price</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Cost</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Profit</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Item</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Sold Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Avg Sell</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Gross</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Discount</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Net Sale</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Out Price</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Cost</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Profit</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {soldItemProfitRows.length === 0 ? (
                           <tr>
-                            <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={9} className="px-4 py-8 text-center text-sm text-stone-500">
                               No sold item data found for this load.
                             </td>
                           </tr>
                         ) : (
                           soldItemProfitRows.map((row) => (
                             <tr key={row.item_code}>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.item_name}</span>
-                                  <span className="text-[10px] text-gray-500">{row.item_code}</span>
+                                  <span className="text-[10px] text-stone-500">{row.item_code}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.sold_qty).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.avg_unit_price).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.gross_sales).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.discount_allocated).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.net_sales).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.out_price).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.cost_value).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right font-semibold text-gray-800">{Number(row.profit).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.sold_qty).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.avg_unit_price).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.gross_sales).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.discount_allocated).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.net_sales).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.out_price).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.cost_value).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right font-semibold text-stone-800">{Number(row.profit).toFixed(2)}</td>
                             </tr>
                           ))
                         )}
                       </tbody>
                       {soldItemProfitRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td className="px-4 py-2 font-semibold text-gray-800">Total</td>
-                            <td className="px-4 py-2 text-right text-gray-700">
+                            <td className="px-4 py-2 font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right text-stone-700">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.sold_qty || 0), 0).toFixed(2)}
                             </td>
                             <td className="px-4 py-2"></td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.gross_sales || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.discount_allocated || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.net_sales || 0), 0).toFixed(2)}
                             </td>
                             <td className="px-4 py-2"></td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.cost_value || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {soldItemProfitRows.reduce((sum, row) => sum + Number(row.profit || 0), 0).toFixed(2)}
                             </td>
                           </tr>
@@ -2853,37 +2838,37 @@ export default function LoadsPage() {
                   </div>
 
                   <div className={detailsTableWrapClass}>
-                    <div className="px-4 pt-3 pb-1 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Load Balance (By Product)</span>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Load Balance (By Product)</span>
                     </div>
-                    <table className="min-w-full divide-y divide-gray-200 text-xs">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase">Item</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Loaded Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Sold Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Exchange Return Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-gray-500 uppercase">Balance Qty</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Item</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Loaded Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Sold Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Exchange Return Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Balance Qty</th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-stone-200">
                         {loadBalanceRows.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
+                            <td colSpan={5} className="px-4 py-8 text-center text-sm text-stone-500">
                               No load balance data found for this load.
                             </td>
                           </tr>
                         ) : (
                           loadBalanceRows.map((row) => (
                             <tr key={row.item_code || row.item_name}>
-                              <td className="px-4 py-2 text-gray-700">
+                              <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.item_name}</span>
-                                  <span className="text-[10px] text-gray-500">{row.item_code}</span>
+                                  <span className="text-[10px] text-stone-500">{row.item_code}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.loaded_qty).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-gray-700">{Number(row.sold_qty).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.loaded_qty).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.sold_qty).toFixed(2)}</td>
                               <td className="px-4 py-2 text-right text-indigo-700 font-semibold">{Number(row.exchange_return_qty || 0).toFixed(2)}</td>
                               <td className={`px-4 py-2 text-right font-semibold ${row.balance_qty < 0 ? 'text-red-700' : 'text-emerald-700'}`}>
                                 {Number(row.balance_qty).toFixed(2)}
@@ -2893,19 +2878,19 @@ export default function LoadsPage() {
                         )}
                       </tbody>
                       {loadBalanceRows.length > 0 && (
-                        <tfoot className="bg-gray-50 border-t border-gray-200">
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
                           <tr>
-                            <td className="px-4 py-2 font-semibold text-gray-800">Total</td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.loaded_qty || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-800">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.sold_qty || 0), 0).toFixed(2)}
                             </td>
                             <td className="px-4 py-2 text-right font-semibold text-indigo-800">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.exchange_return_qty || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.balance_qty || 0), 0).toFixed(2)}
                             </td>
                           </tr>
@@ -2914,65 +2899,65 @@ export default function LoadsPage() {
                     </table>
                   </div>
 
-                  <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-4 shadow-sm">
+                  <div className="rounded-lg border border-emerald-200 bg-white p-4">
                     <div className="mb-3 flex flex-col gap-1 border-b border-emerald-100 pb-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Business Owner Snapshot</span>
-                      <p className="text-xs text-slate-600">Most important business KPIs for this load.</p>
+                      <span className="text-xs font-semibold text-emerald-700">Business Owner Snapshot</span>
+                      <p className="text-xs text-stone-600">Most important business KPIs for this load.</p>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
                       <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Total Sales</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-900">{businessOwnerSnapshot.totalSales.toFixed(2)}</p>
+                        <p className="text-stone-500">Total Sales</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{businessOwnerSnapshot.totalSales.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Total Collected</p>
+                        <p className="text-stone-500">Total Collected</p>
                         <p className="mt-1 text-sm font-semibold text-emerald-700">{businessOwnerSnapshot.totalCollected.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Total Outstanding</p>
+                        <p className="text-stone-500">Total Outstanding</p>
                         <p className="mt-1 text-sm font-semibold text-amber-700">{businessOwnerSnapshot.totalOutstanding.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Collection Rate</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-900">{businessOwnerSnapshot.collectionRate.toFixed(1)}%</p>
+                        <p className="text-stone-500">Collection Rate</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{businessOwnerSnapshot.collectionRate.toFixed(1)}%</p>
                       </div>
                       <div className="rounded-xl border border-amber-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Outstanding Collection Amount</p>
+                        <p className="text-stone-500">Outstanding Collection Amount</p>
                         <p className="mt-1 text-sm font-semibold text-amber-700">{businessOwnerSnapshot.outstandingCollectionTotal.toFixed(2)}</p>
                       </div>
 
                       <div className="rounded-xl border border-cyan-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Cash Collection</p>
+                        <p className="text-stone-500">Cash Collection</p>
                         <p className="mt-1 text-sm font-semibold text-cyan-700">{businessOwnerSnapshot.cashCollection.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-cyan-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Bank Collection</p>
+                        <p className="text-stone-500">Bank Collection</p>
                         <p className="mt-1 text-sm font-semibold text-cyan-700">{businessOwnerSnapshot.bankCollection.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-cyan-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Check Collection</p>
+                        <p className="text-stone-500">Check Collection</p>
                         <p className="mt-1 text-sm font-semibold text-cyan-700">{businessOwnerSnapshot.checkCollection.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-cyan-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Delivery Cash In Hand</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-900">{businessOwnerSnapshot.deliveryCashBalance.toFixed(2)}</p>
+                        <p className="text-stone-500">Delivery Cash In Hand</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{businessOwnerSnapshot.deliveryCashBalance.toFixed(2)}</p>
                       </div>
 
                       <div className="rounded-xl border border-blue-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Gross Profit</p>
+                        <p className="text-stone-500">Gross Profit</p>
                         <p className="mt-1 text-sm font-semibold text-blue-700">{businessOwnerSnapshot.totalProfit.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-blue-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Margin</p>
+                        <p className="text-stone-500">Margin</p>
                         <p className="mt-1 text-sm font-semibold text-blue-700">{businessOwnerSnapshot.marginPct.toFixed(1)}%</p>
                       </div>
                       <div className="rounded-xl border border-rose-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Trip Expenses</p>
+                        <p className="text-stone-500">Trip Expenses</p>
                         <p className="mt-1 text-sm font-semibold text-rose-700">{businessOwnerSnapshot.totalExpenses.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-emerald-100 bg-white px-3 py-2">
-                        <p className="text-slate-500 uppercase">Net Cash After Expenses</p>
+                        <p className="text-stone-500">Net Cash After Expenses</p>
                         <p className={`mt-1 text-sm font-semibold ${businessOwnerSnapshot.netCashAfterExpenses < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                           {businessOwnerSnapshot.netCashAfterExpenses.toFixed(2)}
                         </p>
@@ -2980,9 +2965,9 @@ export default function LoadsPage() {
                     </div>
 
                     <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                      <div className="rounded-xl border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">Collection Mix Chart</p>
-                        <div className="mt-3 h-4 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+                      <div className="rounded-xl border border-stone-200 bg-white p-3">
+                        <p className="text-[11px] font-semibold text-stone-600">Collection Mix Chart</p>
+                        <div className="mt-3 h-4 w-full overflow-hidden rounded-full border border-stone-200 bg-stone-100">
                           <div className="flex h-full w-full">
                             <div
                               className="h-full bg-emerald-500"
@@ -3014,33 +2999,33 @@ export default function LoadsPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-slate-200 bg-white p-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">Performance Ratio Chart</p>
+                      <div className="rounded-xl border border-stone-200 bg-white p-3">
+                        <p className="text-[11px] font-semibold text-stone-600">Performance Ratio Chart</p>
                         <div className="mt-3 space-y-2 text-[11px]">
                           <div>
-                            <div className="mb-1 flex items-center justify-between text-slate-600">
+                            <div className="mb-1 flex items-center justify-between text-stone-600">
                               <span>Collected vs Sales</span>
                               <span>{businessOwnerChartData.collectedVsSalesPct.toFixed(1)}%</span>
                             </div>
-                            <div className="h-2 rounded-full bg-slate-100">
+                            <div className="h-2 rounded-full bg-stone-100">
                               <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${businessOwnerChartData.collectedVsSalesPct}%` }} />
                             </div>
                           </div>
                           <div>
-                            <div className="mb-1 flex items-center justify-between text-slate-600">
+                            <div className="mb-1 flex items-center justify-between text-stone-600">
                               <span>Outstanding vs Sales</span>
                               <span>{businessOwnerChartData.outstandingVsSalesPct.toFixed(1)}%</span>
                             </div>
-                            <div className="h-2 rounded-full bg-slate-100">
+                            <div className="h-2 rounded-full bg-stone-100">
                               <div className="h-2 rounded-full bg-amber-500" style={{ width: `${businessOwnerChartData.outstandingVsSalesPct}%` }} />
                             </div>
                           </div>
                           <div>
-                            <div className="mb-1 flex items-center justify-between text-slate-600">
+                            <div className="mb-1 flex items-center justify-between text-stone-600">
                               <span>Profit vs Sales</span>
                               <span>{businessOwnerChartData.profitVsSalesPct.toFixed(1)}%</span>
                             </div>
-                            <div className="h-2 rounded-full bg-slate-100">
+                            <div className="h-2 rounded-full bg-stone-100">
                               <div className="h-2 rounded-full bg-blue-500" style={{ width: `${businessOwnerChartData.profitVsSalesPct}%` }} />
                             </div>
                           </div>
@@ -3055,7 +3040,7 @@ export default function LoadsPage() {
                         type="button"
                         onClick={handleCompleteFromDetails}
                         disabled={detailsCompleting}
-                        className="rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-green-700 disabled:opacity-50"
+                        className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:opacity-50"
                       >
                         {detailsCompleting ? 'Completing...' : 'Confirm Complete Load'}
                       </button>
@@ -3063,14 +3048,14 @@ export default function LoadsPage() {
                     <button
                       type="button"
                       onClick={handlePrintDetails}
-                      className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700"
+                      className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                     >
                       Print
                     </button>
                     <button
                       type="button"
                       onClick={handleDownloadDetails}
-                      className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200/70 transition hover:from-blue-700 hover:to-cyan-700"
+                      className="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                     >
                       Download CSV
                     </button>
@@ -3084,10 +3069,10 @@ export default function LoadsPage() {
       )}
 
       {alertModal.open && (
-        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/55 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/70 bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-slate-900">{alertModal.title}</h3>
-            <p className="mt-3 text-sm text-slate-700">{alertModal.message}</p>
+        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-stone-900/55 p-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-stone-900">{alertModal.title}</h3>
+            <p className="mt-3 text-sm text-stone-700">{alertModal.message}</p>
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
@@ -3102,12 +3087,12 @@ export default function LoadsPage() {
       )}
 
       {confirmAction && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+        <div className="fixed inset-0 bg-stone-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-11/12 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-3">
+            <h3 className="text-lg font-semibold text-stone-900 mb-3">
               Delete Load
             </h3>
-            <p className="text-sm text-gray-700 mb-4">
+            <p className="text-sm text-stone-700 mb-4">
               {`Are you sure you want to delete load ${confirmAction.load.load_number}? This action cannot be undone.`}
             </p>
             <div className="flex justify-end gap-3">
@@ -3118,7 +3103,7 @@ export default function LoadsPage() {
                   if (confirming) return;
                   setConfirmAction(null);
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="px-4 py-2 border border-stone-300 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -3145,13 +3130,13 @@ export default function LoadsPage() {
       )}
 
       {completeDecisionOpen && selectedLoadDetails && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center px-4">
-          <div className="w-full max-w-lg rounded-2xl border border-white/70 bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-slate-900">Complete Load Confirmation</h3>
-            <p className="mt-3 text-sm text-slate-700">
+        <div className="fixed inset-0 z-[60] bg-stone-900/55 flex items-center justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border border-stone-200 bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-stone-900">Complete Load Confirmation</h3>
+            <p className="mt-3 text-sm text-stone-700">
               Would you like to add balance qty to main stock?
             </p>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-stone-500">
               Load: {selectedLoadDetails.load_number}
             </p>
 
@@ -3164,7 +3149,7 @@ export default function LoadsPage() {
                   setPendingStockAddDecision(null);
                   setCashTransferDecisionOpen(false);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -3198,13 +3183,13 @@ export default function LoadsPage() {
       )}
 
       {cashTransferDecisionOpen && selectedLoadDetails && pendingStockAddDecision !== null && (
-        <div className="fixed inset-0 z-[61] bg-slate-900/55 flex items-center justify-center px-4">
-          <div className="w-full max-w-lg rounded-2xl border border-white/70 bg-white p-6 shadow-2xl">
-            <h3 className="text-lg font-semibold text-slate-900">Collected Cash Main-Account Approval</h3>
-            <p className="mt-3 text-sm text-slate-700">
+        <div className="fixed inset-0 z-[61] bg-stone-900/55 flex items-center justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border border-stone-200 bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-stone-900">Collected Cash Main-Account Approval</h3>
+            <p className="mt-3 text-sm text-stone-700">
               Send collected cash to Main Account pending acceptance after completing this load?
             </p>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-stone-500">
               Load: {selectedLoadDetails.load_number}
             </p>
 
@@ -3216,7 +3201,7 @@ export default function LoadsPage() {
                   setCashTransferDecisionOpen(false);
                   setCompleteDecisionOpen(true);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50"
               >
                 Back
               </button>
@@ -3242,12 +3227,12 @@ export default function LoadsPage() {
       )}
 
       {isWidgetVisible('vehicle-loading-loads-form-modal-pane') && showModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/45 px-4 py-8">
           <div className="mx-auto w-full max-w-5xl">
-            <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/90 shadow-[0_30px_120px_-50px_rgba(16,185,129,0.55)] backdrop-blur-xl">
-              <div className="flex items-start justify-between border-b border-white/70 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 px-6 py-5 text-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+              <div className="flex items-start justify-between border-b border-stone-200 bg-stone-900 px-6 py-5 text-white">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100">Load Planner</p>
+                  <p className="text-xs font-semibold text-emerald-100">Load Planner</p>
                   <h3 className="mt-1 text-2xl font-bold">
                     {editingLoad ? 'Edit Load' : 'Create New Load'}
                   </h3>
@@ -3259,7 +3244,7 @@ export default function LoadsPage() {
                     setEditingLoad(null);
                     resetForm();
                   }}
-                  className="rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
+                  className="rounded-full border border-stone-200 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
                 >
                   Close
                 </button>
@@ -3268,7 +3253,7 @@ export default function LoadsPage() {
               <form onSubmit={handleSubmit} className="max-h-[80vh] space-y-5 overflow-y-auto px-6 py-6">
                 {/* Basic Information */}
                 <div className={modalSectionClass}>
-                  <h4 className="mb-4 text-base font-semibold text-slate-900">Basic Information</h4>
+                  <h4 className="mb-4 text-base font-semibold text-stone-900">Basic Information</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className={modalLabelClass}>Load Number</label>
@@ -3296,7 +3281,7 @@ export default function LoadsPage() {
 
                 {/* Assignment Information */}
                 <div className={modalSectionClass}>
-                  <h4 className="mb-4 text-base font-semibold text-slate-900">Assignment</h4>
+                  <h4 className="mb-4 text-base font-semibold text-stone-900">Assignment</h4>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <label className={modalLabelClass}>Vehicle</label>
@@ -3370,7 +3355,7 @@ export default function LoadsPage() {
                     <div className="mt-5 rounded-xl border border-violet-100 bg-violet-50/60 p-4">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-700">Assigned Route Sequence</p>
+                          <p className="text-xs font-semibold text-violet-700">Assigned Route Sequence</p>
                           <p className="text-xs text-violet-700/90">Primary route is locked. You can remove only added routes.</p>
                         </div>
                         <button
@@ -3388,7 +3373,7 @@ export default function LoadsPage() {
                             key={`edit-load-route-${entry.id || entry.sequence_no}`}
                             className="flex flex-col gap-2 rounded-lg border border-violet-100 bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                           >
-                            <div className="text-xs text-slate-700">
+                            <div className="text-xs text-stone-700">
                               <span className="font-semibold text-violet-700">Stop {entry.sequence_no}:</span>{' '}
                               {entry.route?.name || '-'} ({entry.route?.origin || '-'} to {entry.route?.destination || '-'})
                               {entry.is_primary ? ' [Primary]' : ''}
@@ -3412,7 +3397,7 @@ export default function LoadsPage() {
 
                 {/* Additional Information */}
                 <div className={modalSectionClass}>
-                  <h4 className="mb-4 text-base font-semibold text-slate-900">Additional Information</h4>
+                  <h4 className="mb-4 text-base font-semibold text-stone-900">Additional Information</h4>
                   <div>
                     <label className={modalLabelClass}>Notes</label>
                     <textarea
@@ -3425,7 +3410,7 @@ export default function LoadsPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-3 border-t border-slate-200/80 pt-4">
+                <div className="flex justify-end gap-3 border-t border-stone-200/80 pt-4">
                   <button
                     type="button"
                     onClick={() => {
@@ -3433,13 +3418,13 @@ export default function LoadsPage() {
                       setEditingLoad(null);
                       resetForm();
                     }}
-                    className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                    className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700"
+                    className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700"
                   >
                     {editingLoad ? 'Update Load' : 'Create Load'}
                   </button>
@@ -3451,12 +3436,12 @@ export default function LoadsPage() {
       )}
 
       {showAddRouteModal && routeAssignLoad && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/45 px-4 py-8 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/45 px-4 py-8">
           <div className="mx-auto w-full max-w-lg">
-            <div className="overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-[0_30px_120px_-50px_rgba(139,92,246,0.55)] backdrop-blur-xl">
-              <div className="flex items-start justify-between border-b border-white/70 bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 px-6 py-5 text-white">
+            <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+              <div className="flex items-start justify-between border-b border-stone-200 bg-stone-900 px-6 py-5 text-white">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-100">Multi Route</p>
+                  <p className="text-xs font-semibold text-violet-100">Multi Route</p>
                   <h3 className="mt-1 text-xl font-bold">Add Additional Route</h3>
                   <p className="mt-1 text-sm text-violet-50/90">Load: {routeAssignLoad.load_number}</p>
                 </div>
@@ -3467,7 +3452,7 @@ export default function LoadsPage() {
                     setAdditionalRouteId('');
                     setRouteAssignError('');
                   }}
-                  className="rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
+                  className="rounded-full border border-stone-200 bg-white/20 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/30"
                 >
                   Close
                 </button>
@@ -3509,7 +3494,7 @@ export default function LoadsPage() {
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 border-t border-slate-200/80 pt-4">
+                <div className="flex justify-end gap-3 border-t border-stone-200/80 pt-4">
                   <button
                     type="button"
                     onClick={() => {
@@ -3518,7 +3503,7 @@ export default function LoadsPage() {
                       setAdditionalRouteId('');
                       setRouteAssignError('');
                     }}
-                    className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                    className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
                   >
                     Cancel
                   </button>
@@ -3526,7 +3511,7 @@ export default function LoadsPage() {
                     type="button"
                     disabled={routeAssigning}
                     onClick={handleAssignAdditionalRoute}
-                    className="rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-200/70 transition hover:from-violet-700 hover:to-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {routeAssigning ? 'Adding...' : 'Add Route'}
                   </button>
@@ -3536,7 +3521,7 @@ export default function LoadsPage() {
           </div>
         </div>
       )}
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{vehicleLoadingLoadsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{vehicleLoadingLoadsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

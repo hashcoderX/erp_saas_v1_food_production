@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { endSession } from '@/lib/signOut';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAxiosError } from 'axios';
@@ -698,125 +699,28 @@ export default function Leaves() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    endSession();
     router.push('/');
   };
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div>
 
-      {/* Modern Navigation */}
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              {isWidgetVisible('hrm-leaves-nav-back-button') && (
-                <a href="/dashboard/hrm" className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 transition-colors duration-300">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  <span className="font-medium text-sm sm:text-base">Back to HRM</span>
-                </a>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>Leave Management Active</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                  📅
-                </div>
-                <span className="font-medium text-gray-900">Leave Management</span>
-              </div>
-              {isWidgetVisible('hrm-leaves-nav-logout-button') && (
-                <button
-                  onClick={handleLogout}
-                  className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
-                >
-                  Logout
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        {/* Hero Section */}
-        {isWidgetVisible('hrm-leaves-hero-card') && (
-          <div className="text-center mb-12 rounded-2xl border border-gray-200 bg-white/90 shadow-sm p-6 relative">
-            {!widgetControlsLocked && (
-              <button
-                onClick={() => stageWidgetVisibilityChange('hrm-leaves-hero-card', false)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-red-500 text-white hover:bg-red-600 flex items-center justify-center text-sm"
-                title="Hide this widget"
-              >
-                ×
-              </button>
-            )}
-            <div className="inline-block p-1 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full mb-6">
-              <div className="bg-white rounded-full p-4">
-                <span className="text-4xl">🏖️</span>
-              </div>
-            </div>
-            {isWidgetVisible('hrm-leaves-hero-title') && (
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                Leave <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">Management</span>
-              </h2>
-            )}
-            {isWidgetVisible('hrm-leaves-hero-subtitle') && (
-              <p className="text-base sm:text-lg md:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed mb-6 px-2">
-                Manage employee leave requests with a streamlined two-stage approval process.
-                From request submission to final HR approval, handle everything efficiently.
-              </p>
-            )}
-            {isWidgetVisible('hrm-leaves-hero-stats') && (
-              <div className="flex flex-col sm:flex-row justify-center gap-4 sm:space-x-6 sm:gap-0">
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-bold text-blue-600">
-                    {leaves.filter(l => l.status === 'pending').length}
-                  </div>
-                  <div className="text-sm text-gray-500">Pending Requests</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-bold text-green-600">
-                    {leaves.filter(l => l.status === 'approved').length}
-                  </div>
-                  <div className="text-sm text-gray-500">Approved This Month</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl sm:text-2xl font-bold text-purple-600">
-                    {leaveTypes.length}
-                  </div>
-                  <div className="text-sm text-gray-500">Leave Types</div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
+      <main className="w-full">
         {/* Action Buttons */}
         {isWidgetVisible('hrm-leaves-action-buttons') && (
           <div className="flex flex-wrap gap-4 mb-8">
             <button
               onClick={() => setShowForm(true)}
-              className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center space-x-2"
+              className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg flex items-center space-x-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -825,7 +729,7 @@ export default function Leaves() {
             </button>
             <button
               onClick={() => setShowLeaveTypesModal(true)}
-              className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center space-x-2"
+              className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform shadow-lg flex items-center space-x-2"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -837,7 +741,7 @@ export default function Leaves() {
 
         {/* Leave Requests List */}
         {isWidgetVisible('hrm-leaves-list-card') && (
-        <div className="bg-white/70 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 overflow-hidden relative">
+        <div className="bg-white shadow-xl rounded-lg border border-stone-200 overflow-hidden relative">
           {!widgetControlsLocked && (
             <button
               onClick={() => stageWidgetVisibilityChange('hrm-leaves-list-card', false)}
@@ -848,10 +752,11 @@ export default function Leaves() {
             </button>
           )}
           {isWidgetVisible('hrm-leaves-list-heading') && (
-          <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6">
+          <div className="bg-stone-900 p-6">
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
-                📋
+              <div className="w-12 h-12 rounded-xl p-1.5 shrink-0 flex items-center justify-center bg-white ring-1 ring-stone-200 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/icons/hrm/leave-approval.png" alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white">Leave Requests</h3>
@@ -862,50 +767,50 @@ export default function Leaves() {
           )}
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-full divide-y divide-stone-200">
               {isWidgetVisible('hrm-leaves-list-table-headings') && (
-              <thead className="bg-gray-50">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Employee
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Leave Type
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Duration
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Status
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Section Head
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     HR Approval
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-stone-600">
                     Actions
                   </th>
                 </tr>
               </thead>
               )}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {leaves.map((leave) => (
-                  <tr key={leave.id} className="hover:bg-gray-50 transition-colors duration-200">
+                  <tr key={leave.id} className="hover:bg-stone-50 transition-colors duration-200">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-semibold text-gray-900">
+                      <div className="text-sm font-semibold text-stone-900">
                         {leave.employee.first_name} {leave.employee.last_name}
                       </div>
-                      <div className="text-sm text-gray-500">{leave.employee.employee_code}</div>
+                      <div className="text-sm text-stone-500">{leave.employee.employee_code}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       {leave.leave_type}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       <div>{new Date(leave.start_date).toLocaleDateString()}</div>
-                      <div className="text-gray-500">to {new Date(leave.end_date).toLocaleDateString()}</div>
-                      <div className="text-xs text-gray-500">{leave.days_requested} days</div>
+                      <div className="text-stone-500">to {new Date(leave.end_date).toLocaleDateString()}</div>
+                      <div className="text-xs text-stone-500">{leave.days_requested} days</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
@@ -915,27 +820,27 @@ export default function Leaves() {
                           ? 'bg-red-100 text-red-800'
                           : leave.status === 'section_head_approved'
                           ? 'bg-yellow-100 text-yellow-800'
-                          : 'bg-gray-100 text-gray-800'
+                          : 'bg-stone-100 text-stone-800'
                       }`}>
                         {leave.status.replace('_', ' ').toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       <div className={`w-3 h-3 rounded-full mx-auto ${
-                        leave.section_head_approved ? 'bg-green-500' : 'bg-gray-300'
+                        leave.section_head_approved ? 'bg-green-500' : 'bg-stone-300'
                       }`}></div>
                       {leave.section_head_approved && leave.sectionHeadApprover && (
-                        <div className="text-xs text-gray-500 mt-1 text-center">
+                        <div className="text-xs text-stone-500 mt-1 text-center">
                           {leave.sectionHeadApprover.first_name}
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                       <div className={`w-3 h-3 rounded-full mx-auto ${
-                        leave.hr_approved ? 'bg-green-500' : 'bg-gray-300'
+                        leave.hr_approved ? 'bg-green-500' : 'bg-stone-300'
                       }`}></div>
                       {leave.hr_approved && leave.hrApprover && (
-                        <div className="text-xs text-gray-500 mt-1 text-center">
+                        <div className="text-xs text-stone-500 mt-1 text-center">
                           {leave.hrApprover.first_name}
                         </div>
                       )}
@@ -961,7 +866,7 @@ export default function Leaves() {
                         )}
                         <button
                           onClick={() => handleEdit(leave)}
-                          className="text-gray-600 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 px-3 py-1 rounded text-xs"
+                          className="text-stone-600 hover:text-stone-900 bg-stone-50 hover:bg-stone-100 px-3 py-1 rounded text-xs"
                         >
                           Edit
                         </button>
@@ -986,19 +891,19 @@ export default function Leaves() {
       {showSuperAdminConfirmModal && (
         <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/50"
             onClick={() => {
               if (!superAdminConfirmLoading) rollbackPendingWidgetChanges();
             }}
           />
-          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-gray-200">
-            <div className="px-6 py-4 border-b border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900">
+          <div className="relative w-full max-w-lg rounded-lg bg-white shadow-xl border border-stone-200">
+            <div className="px-6 py-4 border-b border-stone-100">
+              <h3 className="text-lg font-semibold text-stone-900">
                 {superAdminModalMode === 'apply' && 'Super Admin Confirmation'}
                 {superAdminModalMode === 'restore' && 'Restore Hidden Widgets'}
                 {superAdminModalMode === 'unlock' && 'Unlock Widget Controls'}
               </h3>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-stone-600">
                 {superAdminModalMode === 'apply' && 'Confirm credentials to apply and lock widget controls.'}
                 {superAdminModalMode === 'restore' && 'Confirm credentials to list and restore hidden widgets.'}
                 {superAdminModalMode === 'unlock' && 'Confirm credentials to unlock widget controls.'}
@@ -1006,32 +911,32 @@ export default function Leaves() {
             </div>
             <div className="px-6 py-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Email</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Email</label>
                 <input
                   type="email"
                   value={superAdminEmail}
                   onChange={(e) => setSuperAdminEmail(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="superadmin@company.com"
                   disabled={superAdminConfirmLoading}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Super Admin Password</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Super Admin Password</label>
                 <input
                   type="password"
                   value={superAdminPassword}
                   onChange={(e) => setSuperAdminPassword(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="Enter password"
                   disabled={superAdminConfirmLoading}
                 />
               </div>
               {superAdminModalMode === 'restore' && restoreWidgetListVisible && (
-                <div className="max-h-56 overflow-auto rounded-lg border border-gray-200 divide-y divide-gray-100">
+                <div className="max-h-56 overflow-auto rounded-lg border border-stone-200 divide-y divide-stone-100">
                   {leaveWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => (
                     <div key={item.id} className="px-3 py-2 flex items-center justify-between gap-2">
-                      <div className="text-sm text-gray-800">{item.name}</div>
+                      <div className="text-sm text-stone-800">{item.name}</div>
                       <button
                         onClick={() => restoreHiddenWidgetOneByOne(item.id)}
                         disabled={restoreWidgetLoadingKey === item.id}
@@ -1042,16 +947,16 @@ export default function Leaves() {
                     </div>
                   ))}
                   {leaveWidgetItems.filter((item) => widgetVisibility[item.id] === false).length === 0 && (
-                    <div className="px-3 py-3 text-sm text-gray-500">All widgets are visible.</div>
+                    <div className="px-3 py-3 text-sm text-stone-500">All widgets are visible.</div>
                   )}
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-stone-100 flex justify-end gap-3">
               <button
                 onClick={rollbackPendingWidgetChanges}
                 disabled={superAdminConfirmLoading}
-                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1077,7 +982,7 @@ export default function Leaves() {
                 <button
                   onClick={unlockWidgetControls}
                   disabled={superAdminConfirmLoading}
-                  className="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-stone-900 text-white hover:bg-stone-900 disabled:opacity-50"
                 >
                   {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                 </button>
@@ -1089,9 +994,9 @@ export default function Leaves() {
 
       {/* Leave Request Form Modal */}
       {showForm && isWidgetVisible('hrm-leaves-form-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6 rounded-t-2xl">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-stone-900 p-6 rounded-t-2xl">
               {isWidgetVisible('hrm-leaves-form-heading') && (
                 <h3 className="text-xl font-bold text-white">
                   {editingLeave ? 'Edit Leave Request' : 'New Leave Request'}
@@ -1101,7 +1006,7 @@ export default function Leaves() {
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Employee</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">Employee</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -1118,13 +1023,13 @@ export default function Leaves() {
                         }, 120);
                       }}
                       placeholder="Type name, code, or email"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 text-black"
                       required
                     />
                     {isEmployeeSearchOpen && (
-                      <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                      <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-stone-200 bg-white shadow-lg">
                         {filteredActiveEmployees.length === 0 ? (
-                          <div className="px-3 py-2 text-sm text-gray-500">No matching employee found.</div>
+                          <div className="px-3 py-2 text-sm text-stone-500">No matching employee found.</div>
                         ) : (
                           filteredActiveEmployees.map((employee) => (
                             <button
@@ -1139,10 +1044,10 @@ export default function Leaves() {
                               }}
                               className="w-full px-3 py-2 text-left hover:bg-blue-50 focus:bg-blue-50"
                             >
-                              <div className="text-sm font-medium text-gray-900">
+                              <div className="text-sm font-medium text-stone-900">
                                 {employee.first_name} {employee.last_name}
                               </div>
-                              <div className="text-xs text-gray-500">
+                              <div className="text-xs text-stone-500">
                                 {employee.employee_code} {employee.email ? `• ${employee.email}` : ''}
                               </div>
                             </button>
@@ -1153,11 +1058,11 @@ export default function Leaves() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Leave Type</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">Leave Type</label>
                   <select
                     value={leaveType}
                     onChange={(e) => setLeaveType(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 text-black"
                     required
                   >
                     <option value="">Select Leave Type</option>
@@ -1169,33 +1074,33 @@ export default function Leaves() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">Start Date</label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 text-black"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">End Date</label>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 text-black"
                     required
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Reason</label>
+                <label className="block text-sm font-medium text-stone-700 mb-2">Reason</label>
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={4}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-black"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500 text-black"
                   placeholder="Please provide a reason for your leave request..."
                   required
                 />
@@ -1208,13 +1113,13 @@ export default function Leaves() {
                     setShowForm(false);
                     resetForm();
                   }}
-                  className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-300"
+                  className="px-6 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50 transition-colors duration-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105"
+                  className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform"
                 >
                   {editingLeave ? 'Update Request' : 'Submit Request'}
                 </button>
@@ -1227,9 +1132,9 @@ export default function Leaves() {
 
       {/* Leave Types Management Modal */}
       {showLeaveTypesModal && isWidgetVisible('hrm-leaves-types-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="bg-gradient-to-r from-green-500 to-emerald-500 p-6 rounded-t-2xl">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-stone-900 p-6 rounded-t-2xl">
               {isWidgetVisible('hrm-leaves-types-heading') && (
                 <h3 className="text-xl font-bold text-white">Leave Types Management</h3>
               )}
@@ -1237,18 +1142,18 @@ export default function Leaves() {
             <div className="p-6">
               {/* Leave Types List */}
               <div className="mb-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">Existing Leave Types</h4>
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">Existing Leave Types</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {leaveTypes.map((type) => (
-                    <div key={type.id} className="bg-gray-50 rounded-lg p-4 border">
+                    <div key={type.id} className="bg-stone-50 rounded-lg p-4 border">
                       <div className="flex justify-between items-start mb-2">
-                        <h5 className="font-semibold text-gray-900">{type.name}</h5>
+                        <h5 className="font-semibold text-stone-900">{type.name}</h5>
                         <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                           {type.code}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-600 mb-2">{type.description}</p>
-                      <div className="text-xs text-gray-500 space-y-1">
+                      <p className="text-sm text-stone-600 mb-2">{type.description}</p>
+                      <div className="text-xs text-stone-500 space-y-1">
                         <div>Max Days: {type.max_days_per_year}</div>
                         <div>Requires Docs: {type.requires_documentation ? 'Yes' : 'No'}</div>
                         <div>Status: {type.is_active ? 'Active' : 'Inactive'}</div>
@@ -1274,37 +1179,37 @@ export default function Leaves() {
 
               {/* Add/Edit Form */}
               <form onSubmit={handleLeaveTypeSubmit} className="border-t pt-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">
+                <h4 className="text-lg font-semibold text-stone-900 mb-4">
                   {editingLeaveType ? 'Edit Leave Type' : 'Add New Leave Type'}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Name</label>
                     <input
                       type="text"
                       value={leaveTypeName}
                       onChange={(e) => setLeaveTypeName(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-black"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-stone-500 text-black"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Code</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Code</label>
                     <input
                       type="text"
                       value={leaveTypeCode}
                       onChange={(e) => setLeaveTypeCode(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-black"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-stone-500 text-black"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Max Days Per Year</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-2">Max Days Per Year</label>
                     <input
                       type="number"
                       value={maxDaysPerYear}
                       onChange={(e) => setMaxDaysPerYear(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-black"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-stone-500 text-black"
                       required
                     />
                   </div>
@@ -1314,28 +1219,28 @@ export default function Leaves() {
                         type="checkbox"
                         checked={requiresDocumentation}
                         onChange={(e) => setRequiresDocumentation(e.target.checked)}
-                        className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        className="rounded border-stone-300 text-green-600 focus:ring-green-500"
                       />
-                      <span className="ml-2 text-sm text-gray-700">Requires Documentation</span>
+                      <span className="ml-2 text-sm text-stone-700">Requires Documentation</span>
                     </label>
                     <label className="flex items-center">
                       <input
                         type="checkbox"
                         checked={isActive}
                         onChange={(e) => setIsActive(e.target.checked)}
-                        className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        className="rounded border-stone-300 text-green-600 focus:ring-green-500"
                       />
-                      <span className="ml-2 text-sm text-gray-700">Active</span>
+                      <span className="ml-2 text-sm text-stone-700">Active</span>
                     </label>
                   </div>
                 </div>
                 <div className="mt-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">Description</label>
                   <textarea
                     value={leaveTypeDescription}
                     onChange={(e) => setLeaveTypeDescription(e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent text-black"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-stone-500 text-black"
                   />
                 </div>
                 {isWidgetVisible('hrm-leaves-types-action-buttons') && (
@@ -1346,13 +1251,13 @@ export default function Leaves() {
                       setShowLeaveTypesModal(false);
                       resetLeaveTypeForm();
                     }}
-                    className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-300"
+                    className="px-6 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50 transition-colors duration-300"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105"
+                    className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform"
                   >
                     {editingLeaveType ? 'Update Type' : 'Add Type'}
                   </button>
@@ -1366,9 +1271,9 @@ export default function Leaves() {
 
       {/* Approval Modal */}
       {showApprovalModal && currentLeave && isWidgetVisible('hrm-leaves-approval-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
-            <div className="bg-gradient-to-r from-blue-500 to-cyan-500 p-6 rounded-t-2xl">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+            <div className="bg-stone-900 p-6 rounded-t-2xl">
               {isWidgetVisible('hrm-leaves-approval-heading') && (
                 <h3 className="text-xl font-bold text-white">
                   {approvalStage === 'section_head' ? 'Section Head' : 'HR'} Approval
@@ -1377,18 +1282,18 @@ export default function Leaves() {
             </div>
             <div className="p-6">
               <div className="mb-4">
-                <h4 className="font-semibold text-gray-900">
+                <h4 className="font-semibold text-stone-900">
                   {currentLeave.employee.first_name} {currentLeave.employee.last_name}
                 </h4>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-stone-600">
                   {currentLeave.leave_type} - {currentLeave.days_requested} days
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-stone-600">
                   {new Date(currentLeave.start_date).toLocaleDateString()} to {new Date(currentLeave.end_date).toLocaleDateString()}
                 </p>
               </div>
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Decision</label>
+                <label className="block text-sm font-medium text-stone-700 mb-2">Decision</label>
                 <div className="flex space-x-4">
                   <label className="flex items-center">
                     <input
@@ -1399,7 +1304,7 @@ export default function Leaves() {
                       onChange={(e) => setApprovalAction(e.target.value as 'approve' | 'reject')}
                       className="text-blue-600 focus:ring-blue-500"
                     />
-                    <span className="ml-2 text-sm text-gray-700">Approve</span>
+                    <span className="ml-2 text-sm text-stone-700">Approve</span>
                   </label>
                   <label className="flex items-center">
                     <input
@@ -1410,17 +1315,17 @@ export default function Leaves() {
                       onChange={(e) => setApprovalAction(e.target.value as 'approve' | 'reject')}
                       className="text-red-600 focus:ring-red-500"
                     />
-                    <span className="ml-2 text-sm text-gray-700">Reject</span>
+                    <span className="ml-2 text-sm text-stone-700">Reject</span>
                   </label>
                 </div>
               </div>
               <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Comments (Optional)</label>
+                <label className="block text-sm font-medium text-stone-700 mb-2">Comments (Optional)</label>
                 <textarea
                   value={approvalNotes}
                   onChange={(e) => setApprovalNotes(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-600/20 focus:border-stone-500"
                   placeholder="Add any comments or notes..."
                 />
               </div>
@@ -1432,16 +1337,16 @@ export default function Leaves() {
                     setCurrentLeave(null);
                     setApprovalNotes('');
                   }}
-                  className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-300"
+                  className="px-6 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50 transition-colors duration-300"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleApproval}
-                  className={`px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 ${
+                  className={`px-6 py-2 rounded-lg font-medium transition-all duration-300 transform  ${
                     approvalAction === 'approve'
-                      ? 'bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white'
-                      : 'bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white'
+                      ? 'bg-stone-900 hover:bg-stone-700 text-white'
+                      : 'bg-stone-900 hover:bg-stone-700 text-white'
                   }`}
                 >
                   {approvalAction === 'approve' ? 'Approve' : 'Reject'} Leave
@@ -1455,8 +1360,8 @@ export default function Leaves() {
 
       {/* Notification Modal */}
       {noticeOpen && isWidgetVisible('hrm-leaves-notice-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center space-x-4 mb-4">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
@@ -1468,15 +1373,15 @@ export default function Leaves() {
                 </div>
                 <div>
                   {isWidgetVisible('hrm-leaves-notice-heading') && (
-                    <h3 className="text-lg font-semibold text-gray-900">{noticeTitle}</h3>
+                    <h3 className="text-lg font-semibold text-stone-900">{noticeTitle}</h3>
                   )}
-                  <p className="text-gray-600">{noticeMessage}</p>
+                  <p className="text-stone-600">{noticeMessage}</p>
                 </div>
               </div>
               <div className="flex justify-end">
                 <button
                   onClick={closeNotice}
-                  className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105"
+                  className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform"
                 >
                   OK
                 </button>
@@ -1488,8 +1393,8 @@ export default function Leaves() {
 
       {/* Confirmation Modal */}
       {confirmOpen && isWidgetVisible('hrm-leaves-confirm-pane') && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center space-x-4 mb-4">
                 <div className="w-12 h-12 bg-yellow-100 text-yellow-600 rounded-full w-12 h-12 flex items-center justify-center">
@@ -1497,16 +1402,16 @@ export default function Leaves() {
                 </div>
                 <div>
                   {isWidgetVisible('hrm-leaves-confirm-heading') && (
-                    <h3 className="text-lg font-semibold text-gray-900">{confirmTitle}</h3>
+                    <h3 className="text-lg font-semibold text-stone-900">{confirmTitle}</h3>
                   )}
-                  <p className="text-gray-600">{confirmMessage}</p>
+                  <p className="text-stone-600">{confirmMessage}</p>
                 </div>
               </div>
               {isWidgetVisible('hrm-leaves-confirm-action-buttons') && (
               <div className="flex justify-end space-x-4">
                 <button
                   onClick={() => setConfirmOpen(false)}
-                  className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-300"
+                  className="px-6 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-50 transition-colors duration-300"
                 >
                   Cancel
                 </button>
@@ -1517,7 +1422,7 @@ export default function Leaves() {
                     }
                     setConfirmOpen(false);
                   }}
-                  className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform hover:scale-105"
+                  className="bg-stone-900 hover:bg-stone-700 text-white px-6 py-2 rounded-lg font-medium transition-all duration-300 transform"
                 >
                   Confirm
                 </button>

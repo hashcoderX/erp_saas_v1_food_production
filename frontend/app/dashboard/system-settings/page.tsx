@@ -398,13 +398,38 @@ export default function SystemSettingsPage() {
     );
   };
 
-  const uptimeMode = systemEnabled ? 'Live' : 'Maintenance';
-  const accessHealth = systemEnabled ? 100 : 35;
-  const accessHealthLabel = systemEnabled ? 'Healthy' : 'Restricted';
+  const primaryButton =
+    'inline-flex items-center justify-center gap-2 rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+  const secondaryButton =
+    'inline-flex items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+
+  const maintenanceActions: { key: 'cache' | 'garbage' | 'full'; label: string; runningLabel: string; title: string; description: string }[] = [
+    {
+      key: 'cache',
+      label: 'Clear cache',
+      runningLabel: 'Cache Clearing',
+      title: 'Clear runtime cache',
+      description: 'Use this if recent changes are not showing up.',
+    },
+    {
+      key: 'garbage',
+      label: 'Clean up',
+      runningLabel: 'Garbage Cleaning',
+      title: 'Remove stale files',
+      description: 'Deletes old temporary files and logs to free up space.',
+    },
+    {
+      key: 'full',
+      label: 'Optimize',
+      runningLabel: 'Full Optimization',
+      title: 'Full optimization',
+      description: 'Clears the cache, cleans up, then rebuilds the cache. Takes a little longer.',
+    },
+  ];
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -414,281 +439,196 @@ export default function SystemSettingsPage() {
     return null;
   }
 
+  const sectionClass = 'grid gap-4 border-t border-stone-200 py-8 md:grid-cols-[240px_1fr] md:gap-10';
+  const panelClass = 'rounded-lg border border-stone-200 bg-white';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-40 pointer-events-none">
-        <div className="absolute -top-10 -left-16 w-72 h-72 bg-emerald-200/60 rounded-full blur-3xl"></div>
-        <div className="absolute top-24 right-0 w-80 h-80 bg-teal-200/50 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-cyan-200/50 rounded-full blur-3xl"></div>
-      </div>
-
-      <nav className="relative z-10 bg-white/80 backdrop-blur-md shadow-sm border-b border-white/60">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <h1 className="text-lg font-semibold text-gray-900">System Settings</h1>
-              <p className="text-xs text-gray-500">Control global system access and platform operating mode.</p>
-            </div>
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              Back to Dashboard
-            </button>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <div className="w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+        {/* Page header */}
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-6">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">System settings</h1>
+            <p className="mt-1 text-sm text-stone-500">Sign-in access, backups and housekeeping for the whole system.</p>
           </div>
+          <button type="button" onClick={() => router.push('/dashboard')} className={secondaryButton}>
+            Back to dashboard
+          </button>
         </div>
-      </nav>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        <section className="rounded-2xl border border-white/70 bg-white/80 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900">System Operations Center</h2>
-              <p className="text-sm text-gray-600 mt-1">Toggle platform accessibility and supervise login posture in real time.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                Mode: {uptimeMode}
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-700 border border-cyan-200">
-                Access: {accessHealthLabel}
-              </span>
-            </div>
+        {/* Login access */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold">Employee sign-in</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Turn this off during maintenance or stock counts. Admins can always sign in.
+            </p>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-emerald-700 font-semibold">Platform Status</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{systemEnabled ? 'Online' : 'Limited'}</p>
-              <p className="text-xs text-gray-600 mt-1">{systemEnabled ? 'All employee logins are enabled.' : 'Non-admin employee login is blocked.'}</p>
-            </div>
-            <div className="rounded-xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-teal-700 font-semibold">Access Health</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{accessHealth}%</p>
-              <div className="mt-3 h-2 w-full rounded-full bg-teal-100 overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 transition-all duration-500" style={{ width: `${accessHealth}%` }}></div>
-              </div>
-            </div>
-            <div className="rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50 to-white p-4">
-              <p className="text-xs uppercase tracking-wide text-cyan-700 font-semibold">Admin Override</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">Always On</p>
-              <p className="text-xs text-gray-600 mt-1">Admins retain secure access during restricted mode.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">System Access Control</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            Use this switch to control whether employees can log in. Admin users can still log in when disabled.
-          </p>
-
-          {loading ? (
-            <div className="text-sm text-gray-500">Loading current setting...</div>
-          ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
-              <div>
-                <p className="text-sm font-medium text-gray-900">System Status</p>
-                <p className="text-xs text-gray-500 mt-1">
-                  {systemEnabled
-                    ? 'System is enabled. Employees can log in.'
-                    : 'System is disabled. Employee login is blocked.'}
-                </p>
-              </div>
-
-              <label className="inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={systemEnabled}
-                  onChange={(e) => setSystemEnabled(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="relative w-12 h-6 bg-gray-200 rounded-full peer peer-checked:bg-emerald-600 transition-colors duration-200 shadow-inner">
-                  <span className="absolute top-0.5 left-0.5 h-5 w-5 bg-white rounded-full transition-transform duration-200 peer-checked:translate-x-6"></span>
+          <div className={panelClass}>
+            {loading ? (
+              <p className="px-5 py-4 text-sm text-stone-500">Loading current setting…</p>
+            ) : (
+              <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4">
+                <div>
+                  <p className="text-sm font-medium">Allow employees to sign in</p>
+                  <p className="mt-0.5 text-sm text-stone-500">
+                    {systemEnabled ? 'Everyone with an account can sign in.' : 'Only admin users can sign in right now.'}
+                  </p>
                 </div>
-                <span className="ml-3 text-sm font-medium text-gray-700">
-                  {systemEnabled ? 'Enabled' : 'Disabled'}
+                <span className="relative inline-flex shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={systemEnabled}
+                    onChange={(e) => setSystemEnabled(e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <span className="h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-focus-visible:ring-offset-2" />
+                  <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
                 </span>
               </label>
-            </div>
-          )}
+            )}
 
-          <div className="mt-5 flex gap-2">
-            <button
-              type="button"
-              onClick={requestSaveConfirmation}
-              disabled={loading || saving}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 shadow-lg shadow-emerald-200/50 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button
-              type="button"
-              onClick={() => fetchSystemSetting()}
-              disabled={loading || saving}
-              className="px-5 py-2.5 bg-white border border-gray-300 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              Refresh
-            </button>
+            {!systemEnabled && !loading && (
+              <p className="border-t border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
+                Employee sign-in will be blocked once you save.
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">
+              <button type="button" onClick={() => fetchSystemSetting()} disabled={loading || saving} className={secondaryButton}>
+                Revert
+              </button>
+              <button type="button" onClick={requestSaveConfirmation} disabled={loading || saving} className={primaryButton}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </div>
           </div>
-
-          {!systemEnabled && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Employee login is currently restricted. Only admin-level users can sign in.
-            </div>
-          )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">Database Backup</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            Generate an on-demand SQL dump of the full database and download it to this device.
-          </p>
+        {/* Backup */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold">Database backup</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Download a full copy of the database as a .sql file. Keep it somewhere safe, as it contains all business and staff data.
+            </p>
+          </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
+          <div className={`${panelClass} flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between`}>
             <div>
-              <p className="text-sm font-medium text-gray-900">Full Database Export (.sql)</p>
-              <p className="text-xs text-gray-500 mt-1">
-                {lastBackupAt
-                  ? `Last downloaded at ${lastBackupAt}.`
-                  : 'Includes table structures and all records. Large databases may take a moment.'}
+              <p className="text-sm font-medium">Full database export</p>
+              <p className="mt-0.5 text-sm text-stone-500">
+                {lastBackupAt ? `Last downloaded ${lastBackupAt}` : 'Large databases can take a minute to prepare.'}
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={requestBackupConfirmation}
-              disabled={backupDownloading}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 shadow-lg shadow-emerald-200/50 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-            >
-              {backupDownloading ? 'Preparing backup...' : 'Download Backup'}
+            <button type="button" onClick={requestBackupConfirmation} disabled={backupDownloading} className={`${primaryButton} shrink-0`}>
+              {backupDownloading ? 'Preparing…' : 'Download backup'}
             </button>
-          </div>
-
-          <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-            Store downloaded backups securely; they contain complete business and user data.
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">System Optimization</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            Clean runtime cache and remove stale garbage files to keep the system stable and responsive.
-          </p>
+        {/* Maintenance */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold">Maintenance</h2>
+            <p className="mt-1 text-sm text-stone-500">Housekeeping tasks that keep the system quick. Safe to run during the day.</p>
+            {lastMaintenanceAt && <p className="mt-3 text-xs text-stone-400">Last run {lastMaintenanceAt}</p>}
+          </div>
 
-          <div className="rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <ul className={`${panelClass} divide-y divide-stone-200`}>
+              {maintenanceActions.map((action) => {
+                const running = maintenanceRunning && maintenanceModeLabel === action.runningLabel;
+                return (
+                  <li key={action.key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium">{action.title}</p>
+                      <p className="mt-0.5 text-sm text-stone-500">{action.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => requestMaintenanceConfirmation(action.key)}
+                      disabled={maintenanceRunning}
+                      className={`${secondaryButton} shrink-0 sm:w-28`}
+                    >
+                      {running ? 'Running…' : action.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {maintenanceMessage && <p className="mt-3 text-sm text-stone-600">{maintenanceMessage}</p>}
+          </div>
+        </section>
+
+        {/* Company logo */}
+        <section className={sectionClass}>
+          <div>
+            <h2 className="text-sm font-semibold">Company logo</h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Shown in the sidebar and on printed documents. Change it in{' '}
               <button
                 type="button"
-                onClick={() => requestMaintenanceConfirmation('cache')}
-                disabled={maintenanceRunning}
-                className="px-4 py-2.5 bg-white border border-emerald-300 rounded-md text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                onClick={() => router.push('/dashboard/company-settings')}
+                className="font-medium text-stone-900 underline underline-offset-2 hover:text-emerald-700"
               >
-                {maintenanceRunning && maintenanceModeLabel === 'Cache Clearing' ? 'Clearing Cache...' : 'Clear Cache'}
+                Company settings
               </button>
+              .
+            </p>
+          </div>
 
-              <button
-                type="button"
-                onClick={() => requestMaintenanceConfirmation('garbage')}
-                disabled={maintenanceRunning}
-                className="px-4 py-2.5 bg-white border border-amber-300 rounded-md text-sm font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-              >
-                {maintenanceRunning && maintenanceModeLabel === 'Garbage Cleaning' ? 'Cleaning Garbage...' : 'Garbage Clean'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => requestMaintenanceConfirmation('full')}
-                disabled={maintenanceRunning}
-                className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 shadow-lg shadow-emerald-200/50 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-              >
-                {maintenanceRunning && maintenanceModeLabel === 'Full Optimization' ? 'Optimizing...' : 'Optimize System'}
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
-                <p className="text-xs uppercase tracking-wide text-emerald-700 font-semibold">Last Action</p>
-                <p className="text-sm text-emerald-900 mt-1">{maintenanceModeLabel || 'No maintenance action running'}</p>
+          <div className={`${panelClass} flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between`}>
+            {logoLoading ? (
+              <p className="text-sm text-stone-500">Loading logo…</p>
+            ) : companyLogoUrl && !logoLoadError ? (
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="flex h-16 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md border border-stone-200 bg-white p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={companyLogoUrl}
+                    alt={`${companyName || 'Company'} logo`}
+                    className="max-h-full max-w-full object-contain"
+                    onError={() => setLogoLoadError(true)}
+                  />
+                </div>
+                <p className="truncate text-sm font-medium">{companyName || 'Company'}</p>
               </div>
-              <div className="rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-2">
-                <p className="text-xs uppercase tracking-wide text-cyan-700 font-semibold">Last Completed</p>
-                <p className="text-sm text-cyan-900 mt-1">{lastMaintenanceAt || 'Not run yet'}</p>
-              </div>
-            </div>
-
-            {maintenanceMessage && (
-              <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                {maintenanceMessage}
-              </div>
+            ) : (
+              <p className="text-sm text-stone-500">No logo found. Upload one in Company settings.</p>
             )}
-          </div>
-        </section>
-      </main>
-
-      <section className="relative z-10 w-full px-3 sm:px-4 lg:px-6 pb-8">
-        <div className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-5 md:p-6">
-          <h3 className="text-sm font-semibold text-gray-900 mb-2">Company Logo</h3>
-          <p className="text-sm text-gray-600 mb-4">This logo is loaded from Company Settings and used for branding across the system.</p>
-
-          {logoLoading ? (
-            <div className="text-sm text-gray-500">Loading logo...</div>
-          ) : companyLogoUrl && !logoLoadError ? (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="h-20 w-44 rounded-xl border border-gray-200 bg-white p-2 flex items-center justify-center overflow-hidden">
-                <img
-                  src={companyLogoUrl}
-                  alt={`${companyName || 'Company'} logo`}
-                  className="max-h-full max-w-full object-contain"
-                  onError={() => setLogoLoadError(true)}
-                />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-800">{companyName || 'Company'}</p>
-                <p className="text-xs text-gray-500 mt-1 break-all">{companyLogoUrl}</p>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Logo not available or failed to load. Please verify logo upload in Company Settings.
-            </div>
-          )}
-
-          <div className="mt-4">
             <button
               type="button"
-              onClick={() => fetchCompanyLogo()}
-              className="px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              onClick={() => {
+                setLogoLoadError(false);
+                void fetchCompanyLogo();
+              }}
+              className={`${secondaryButton} shrink-0`}
             >
-              Reload Logo
+              Reload
             </button>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {modalState.open && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-2xl">
-            <div className="border-b border-slate-200 px-5 py-4">
-              <h4 className="text-base font-semibold text-slate-900">{modalState.title}</h4>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-stone-950/50 p-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white shadow-xl">
+            <div className="px-5 pt-5">
+              <h4 className="text-base font-semibold text-stone-900">{modalState.title}</h4>
+              <p className="mt-2 text-sm text-stone-600">{modalState.message}</p>
             </div>
-            <div className="px-5 py-4">
-              <p className="text-sm text-slate-700">{modalState.message}</p>
-            </div>
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">
               {modalState.mode === 'confirm' && (
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
+                <button type="button" onClick={closeModal} className={secondaryButton}>
                   {modalState.cancelText}
                 </button>
               )}
               <button
                 type="button"
                 onClick={modalState.mode === 'confirm' ? handleModalConfirm : closeModal}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                className={primaryButton}
               >
                 {modalState.confirmText}
               </button>

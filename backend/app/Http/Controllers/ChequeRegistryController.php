@@ -176,7 +176,13 @@ class ChequeRegistryController extends Controller
         $payload = $validator->validated();
 
         $updated = DB::transaction(function () use ($entry, $payload) {
-            $bankAccount = CompanyBankAccount::findOrFail($payload['company_bank_account_id']);
+            // W-16: lock the cheque and check its status again inside the transaction, so a double
+            // click or two people at once can't post the same cheque twice.
+            $entry = ChequeRegistryEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            if ($entry->lifecycle_status === 'deposited' || $entry->lifecycle_status === 'cleared') {
+                throw new HttpResponseException(response()->json(['success' => false, 'message' => 'This cheque was already deposited.'], 409));
+            }
+            $bankAccount = CompanyBankAccount::query()->lockForUpdate()->findOrFail($payload['company_bank_account_id']);
 
             if ($entry->company_id && (int) $entry->company_id !== (int) $bankAccount->company_id) {
                 throw new HttpResponseException(response()->json([
@@ -254,6 +260,12 @@ class ChequeRegistryController extends Controller
         $payload = $validator->validated();
 
         $updated = DB::transaction(function () use ($entry, $payload, $request) {
+            // W-16: lock the cheque and check its status again inside the transaction, so a double
+            // click or two people at once can't post the same cheque twice.
+            $entry = ChequeRegistryEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            if ($entry->lifecycle_status === 'bounced') {
+                throw new HttpResponseException(response()->json(['success' => false, 'message' => 'This cheque was already returned.'], 409));
+            }
             $amount = (float) $entry->amount;
             $wasDeposited = $entry->lifecycle_status === 'cleared';
 
@@ -262,20 +274,20 @@ class ChequeRegistryController extends Controller
                 $bankAccount = null;
 
                 if (!empty($entry->company_bank_account_id)) {
-                    $bankAccount = CompanyBankAccount::query()
+                    $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                         ->whereKey((int) $entry->company_bank_account_id)
                         ->first();
                 }
 
                 if (!$bankAccount && !empty($entry->company_id) && !empty($entry->account_no)) {
-                    $bankAccount = CompanyBankAccount::query()
+                    $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                         ->where('company_id', $entry->company_id)
                         ->where('account_no', $entry->account_no)
                         ->first();
                 }
 
                 if (!$bankAccount && !empty($entry->company_id) && !empty($entry->bank_name)) {
-                    $bankAccount = CompanyBankAccount::query()
+                    $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                         ->where('company_id', $entry->company_id)
                         ->where('bank_name', $entry->bank_name)
                         ->orderBy('id')
@@ -393,6 +405,12 @@ class ChequeRegistryController extends Controller
         $payload = $validator->validated();
 
         $updated = DB::transaction(function () use ($entry, $payload, $request) {
+            // W-16: lock the cheque and check its status again inside the transaction, so a double
+            // click or two people at once can't post the same cheque twice.
+            $entry = ChequeRegistryEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            if ($entry->lifecycle_status === 'cleared') {
+                throw new HttpResponseException(response()->json(['success' => false, 'message' => 'This cheque was already cleared.'], 409));
+            }
             $amount = (float) $entry->amount;
             $companyId = (int) ($entry->company_id ?? 0);
 
@@ -406,20 +424,20 @@ class ChequeRegistryController extends Controller
             $bankAccount = null;
 
             if (!empty($entry->company_bank_account_id)) {
-                $bankAccount = CompanyBankAccount::query()
+                $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                     ->whereKey((int) $entry->company_bank_account_id)
                     ->first();
             }
 
             if (!$bankAccount && !empty($entry->account_no)) {
-                $bankAccount = CompanyBankAccount::query()
+                $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                     ->where('company_id', $companyId)
                     ->where('account_no', $entry->account_no)
                     ->first();
             }
 
             if (!$bankAccount && !empty($entry->bank_name)) {
-                $bankAccount = CompanyBankAccount::query()
+                $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                     ->where('company_id', $companyId)
                     ->where('bank_name', $entry->bank_name)
                     ->orderBy('id')
@@ -427,7 +445,7 @@ class ChequeRegistryController extends Controller
             }
 
             if (!$bankAccount) {
-                $bankAccount = CompanyBankAccount::query()
+                $bankAccount = CompanyBankAccount::query()->lockForUpdate()
                     ->where('company_id', $companyId)
                     ->orderBy('id')
                     ->first();
@@ -561,7 +579,7 @@ class ChequeRegistryController extends Controller
             $accountNo = $payload['account_no'] ?? null;
 
             if (!empty($payload['company_bank_account_id'])) {
-                $bankAccount = CompanyBankAccount::findOrFail($payload['company_bank_account_id']);
+                $bankAccount = CompanyBankAccount::query()->lockForUpdate()->findOrFail($payload['company_bank_account_id']);
 
                 if ((int) $bankAccount->company_id !== (int) $payload['company_id']) {
                     throw new HttpResponseException(response()->json([
@@ -588,7 +606,7 @@ class ChequeRegistryController extends Controller
                 $bankName = $bankName ?? $bankAccount->bank_name;
                 $accountNo = $accountNo ?? $bankAccount->account_no;
             } else {
-                $chequeAccount = CompanyChequeAccount::findOrFail($payload['company_cheque_account_id']);
+                $chequeAccount = CompanyChequeAccount::query()->lockForUpdate()->findOrFail($payload['company_cheque_account_id']);
 
                 if ((int) $chequeAccount->company_id !== (int) $payload['company_id']) {
                     throw new HttpResponseException(response()->json([

@@ -9,7 +9,11 @@ class SecuritySettingController extends Controller
 {
     private function isAdminUser($user): bool
     {
-        if (!$user || !$user->employee_id) {
+        if (!$user) {
+            return false;
+        }
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -93,6 +97,7 @@ class SecuritySettingController extends Controller
         foreach ($map as $key => $value) {
             SystemSetting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
+        \App\Support\SecurityPolicy::forget();
 
         return response()->json([
             'message' => 'Security settings updated successfully.',

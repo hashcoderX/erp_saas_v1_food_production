@@ -861,81 +861,57 @@ export default function DistributionPaymentHistoryReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-green-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Payment History Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Payment History <span className="bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">Report</span>
-          </h1>
-          <p className="text-gray-600">Payment timeline and method analytics for distribution collections.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Payment History <span>Report</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Payment timeline and method analytics for distribution collections.</p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Customer Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Customer Search</label>
               <input
                 type="text"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
                 placeholder="Shop name or customer code"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Payment no, invoice no, customer, reference"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Method</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Method</label>
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value as 'all' | PaymentMethod)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="cash">Cash</option>
@@ -944,11 +920,11 @@ export default function DistributionPaymentHistoryReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Status</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | PaymentStatus)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="received">Received</option>
@@ -958,21 +934,21 @@ export default function DistributionPaymentHistoryReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="md:col-span-6 flex justify-end">
@@ -980,7 +956,7 @@ export default function DistributionPaymentHistoryReportPage() {
                 type="button"
                 onClick={() => fetchRows(token, { customerId: selectedCustomer?.id || null })}
                 disabled={loading}
-                className="px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-green-700 hover:to-teal-700 disabled:opacity-60"
+                className="px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -988,58 +964,58 @@ export default function DistributionPaymentHistoryReportPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               View PDF
             </button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download PDF
             </button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100">
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download CSV (Excel)
             </button>
           </div>
 
           {loading && loadProgress && (
-            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+            <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-stone-500">
               {loadProgress}
             </div>
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden mb-6">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-amber-50 to-yellow-50 flex flex-wrap items-center justify-between gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden mb-6">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap items-center justify-between gap-3 text-sm text-stone-900">
             <div className="font-semibold">Customer Master</div>
-            <div className="text-xs text-gray-700">Total Customers: {customerTotalRows}</div>
+            <div className="text-xs text-stone-700">Total Customers: {customerTotalRows}</div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Customer Code</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Shop Name</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Outstanding</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Action</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Customer Code</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Shop Name</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Outstanding</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Action</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {customerLoading ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">Loading customers...</td>
+                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-stone-500">Loading customers...</td>
                   </tr>
                 ) : customers.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No customers found.</td>
+                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-stone-500">No customers found.</td>
                   </tr>
                 ) : (
                   customers.map((customer, idx) => (
                     <tr
                       key={`${customer.id}-${customer.customer_code || 'nocode'}-${idx}`}
-                      className={selectedCustomer?.id === customer.id ? 'bg-emerald-50' : idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}
+                      className={selectedCustomer?.id === customer.id ? 'bg-emerald-50' : idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}
                     >
-                      <td className="px-4 py-3 text-sm text-gray-800 font-medium">{customer.customer_code || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{customer.shop_name || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(Number(customer.outstanding || 0))}</td>
+                      <td className="px-4 py-3 text-sm text-stone-800 font-medium">{customer.customer_code || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{customer.shop_name || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(Number(customer.outstanding || 0))}</td>
                       <td className="px-4 py-3 text-sm text-right">
                         <button
                           type="button"
@@ -1056,14 +1032,14 @@ export default function DistributionPaymentHistoryReportPage() {
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <span className="text-sm text-gray-700">Page {customerPage} of {customerTotalPages}</span>
+          <div className="px-4 py-3 border-t border-stone-100 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span className="text-sm text-stone-700">Page {customerPage} of {customerTotalPages}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void fetchCustomersPage(token, Math.max(1, customerPage - 1), customerSearch)}
                 disabled={customerPage <= 1 || customerLoading}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Prev
               </button>
@@ -1071,7 +1047,7 @@ export default function DistributionPaymentHistoryReportPage() {
                 type="button"
                 onClick={() => void fetchCustomersPage(token, Math.min(customerTotalPages, customerPage + 1), customerSearch)}
                 disabled={customerPage >= customerTotalPages || customerLoading}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Next
               </button>
@@ -1083,31 +1059,31 @@ export default function DistributionPaymentHistoryReportPage() {
           <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="absolute inset-0 bg-black/40" onClick={() => void clearSelectedCustomer()}></div>
 
-            <section className="relative z-10 w-full sm:max-w-6xl h-[94vh] sm:h-auto sm:max-h-[90vh] overflow-hidden sm:rounded-2xl border border-white/70 bg-white shadow-2xl flex flex-col">
-              <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-teal-50 flex flex-wrap items-center justify-between gap-3 text-sm text-black sticky top-0 z-20">
+            <section className="relative z-10 w-full sm:max-w-6xl h-[94vh] sm:h-auto sm:max-h-[90vh] overflow-hidden sm:rounded-lg border border-stone-200 bg-white flex flex-col">
+              <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap items-center justify-between gap-3 text-sm text-stone-900 sticky top-0 z-20">
                 <div>
                   <div className="font-semibold">Customer Account Ledger</div>
-                  <div className="text-xs text-gray-700">{selectedCustomer.customer_code || '-'} - {selectedCustomer.shop_name || '-'}</div>
+                  <div className="text-xs text-stone-700">{selectedCustomer.customer_code || '-'} - {selectedCustomer.shop_name || '-'}</div>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={viewCustomerLedgerPdf}
-                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                   >
                     View Ledger PDF
                   </button>
                   <button
                     type="button"
                     onClick={downloadCustomerLedgerPdf}
-                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                   >
                     Download Ledger PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => void clearSelectedCustomer()}
-                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                    className="px-3 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
                   >
                     Close
                   </button>
@@ -1115,24 +1091,24 @@ export default function DistributionPaymentHistoryReportPage() {
               </div>
 
               <div className="flex-1 overflow-y-auto overflow-x-hidden">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 border-b border-gray-100 bg-gray-50/60">
-                <div className="rounded-xl border border-gray-200 bg-white px-3 py-2">
-                  <div className="text-xs uppercase text-gray-500">Opening Balance</div>
-                  <div className="text-lg font-bold text-gray-900">{formatMoney(Number(selectedCustomer.opening_balance || 0))}</div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 border-b border-stone-100 bg-stone-50/60">
+                <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                  <div className="text-xs text-stone-500">Opening Balance</div>
+                  <div className="text-lg font-bold text-stone-900">{formatMoney(Number(selectedCustomer.opening_balance || 0))}</div>
                 </div>
-                <div className="rounded-xl border border-gray-200 bg-white px-3 py-2">
-                  <div className="text-xs uppercase text-gray-500">Outstanding (Ledger)</div>
+                <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                  <div className="text-xs text-stone-500">Outstanding (Ledger)</div>
                   <div className="text-lg font-bold text-red-600">{formatMoney(ledgerOutstandingAmount)}</div>
                 </div>
-                <div className="rounded-xl border border-gray-200 bg-white px-3 py-2">
-                  <div className="text-xs uppercase text-gray-500">Outstanding (Master)</div>
+                <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                  <div className="text-xs text-stone-500">Outstanding (Master)</div>
                   <div className="text-lg font-bold text-amber-700">{formatMoney(Number(selectedCustomer.outstanding || 0))}</div>
                 </div>
               </div>
 
-              <div className="px-4 py-4 border-b border-gray-100 bg-white">
-                <div className="text-xs uppercase tracking-wide text-gray-500 mb-2">Ledger Trend Preview</div>
-                <div className="rounded-xl border border-sky-100 bg-gradient-to-r from-sky-50 to-cyan-50 p-3 overflow-x-auto">
+              <div className="px-4 py-4 border-b border-stone-100 bg-white">
+                <div className="text-xs text-stone-500 mb-2">Ledger Trend Preview</div>
+                <div className="rounded-lg border border-sky-100 bg-stone-50 p-3 overflow-x-auto">
                   {ledgerChartModel && ledgerRows.length > 0 ? (
                     <svg
                       viewBox={`0 0 ${ledgerChartModel.width} ${ledgerChartModel.height}`}
@@ -1154,7 +1130,7 @@ export default function DistributionPaymentHistoryReportPage() {
                             x={ledgerChartModel.padLeft - 8}
                             y={tick.y + 4}
                             textAnchor="end"
-                            className="fill-slate-500"
+                            className="fill-stone-500"
                             style={{ fontSize: '11px' }}
                           >
                             {formatMoney(tick.value)}
@@ -1182,11 +1158,11 @@ export default function DistributionPaymentHistoryReportPage() {
                       />
                     </svg>
                   ) : (
-                    <div className="text-sm text-gray-500 py-8 text-center">No ledger chart data available.</div>
+                    <div className="text-sm text-stone-500 py-8 text-center">No ledger chart data available.</div>
                   )}
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-gray-600">
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-stone-600">
                   <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-teal-700"></span> Balance</span>
                   <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-600"></span> Debit marker</span>
                   <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-600"></span> Credit marker</span>
@@ -1194,39 +1170,39 @@ export default function DistributionPaymentHistoryReportPage() {
               </div>
 
               <div className="overflow-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50 sticky top-0">
+                <table className="min-w-full divide-y divide-stone-200">
+                  <thead className="bg-stone-50 sticky top-0">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Date</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Type</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Reference</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Description</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Debit</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Credit</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Balance</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Date</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Type</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Reference</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Description</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Status</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Debit</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Credit</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Balance</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
+                  <tbody className="bg-white divide-y divide-stone-100">
                     {ledgerLoading ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">Loading customer ledger...</td>
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-stone-500">Loading customer ledger...</td>
                       </tr>
                     ) : ledgerRows.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500">No ledger data found for this customer.</td>
+                        <td colSpan={8} className="px-4 py-8 text-center text-sm text-stone-500">No ledger data found for this customer.</td>
                       </tr>
                     ) : (
                       pagedLedgerRows.map((entry, idx) => (
-                        <tr key={`${entry.type}-${entry.reference}-${entry.date}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                          <td className="px-4 py-3 text-sm text-gray-700">{entry.date}</td>
-                          <td className="px-4 py-3 text-sm text-gray-900 font-medium uppercase">{entry.type}</td>
-                          <td className="px-4 py-3 text-sm text-gray-700">{entry.reference}</td>
-                          <td className="px-4 py-3 text-sm text-gray-700">{entry.description}</td>
-                          <td className="px-4 py-3 text-sm text-gray-700">{entry.status ? entry.status.toUpperCase() : '-'}</td>
+                        <tr key={`${entry.type}-${entry.reference}-${entry.date}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                          <td className="px-4 py-3 text-sm text-stone-700">{entry.date}</td>
+                          <td className="px-4 py-3 text-sm text-stone-900 font-medium">{entry.type}</td>
+                          <td className="px-4 py-3 text-sm text-stone-700">{entry.reference}</td>
+                          <td className="px-4 py-3 text-sm text-stone-700">{entry.description}</td>
+                          <td className="px-4 py-3 text-sm text-stone-700">{entry.status ? entry.status.toUpperCase() : '-'}</td>
                           <td className="px-4 py-3 text-sm text-right text-red-600 font-semibold">{entry.debit > 0 ? formatMoney(entry.debit) : '-'}</td>
                           <td className="px-4 py-3 text-sm text-right text-emerald-600 font-semibold">{entry.credit > 0 ? formatMoney(entry.credit) : '-'}</td>
-                          <td className="px-4 py-3 text-sm text-right text-gray-900 font-bold">{formatMoney(entry.balance)}</td>
+                          <td className="px-4 py-3 text-sm text-right text-stone-900 font-bold">{formatMoney(entry.balance)}</td>
                         </tr>
                       ))
                     )}
@@ -1235,20 +1211,20 @@ export default function DistributionPaymentHistoryReportPage() {
               </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky bottom-0 z-20">
-                <div className="flex items-center gap-2 text-sm text-gray-700">
+                <div className="px-4 py-3 border-t border-stone-100 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky bottom-0 z-20">
+                <div className="flex items-center gap-2 text-sm text-stone-700">
                   <span>Rows per page:</span>
                   <select
                     value={ledgerRowsPerPage}
                     onChange={(e) => setLedgerRowsPerPage(Number(e.target.value))}
-                    className="rounded-md border border-gray-300 text-sm text-black px-2 py-1"
+                    className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-1"
                   >
                     <option value={10}>10</option>
                     <option value={25}>25</option>
                     <option value={50}>50</option>
                     <option value={100}>100</option>
                   </select>
-                  <span className="text-gray-600">
+                  <span className="text-stone-600">
                     {ledgerRows.length === 0 ? '0-0' : `${ledgerStartIndex + 1}-${ledgerEndIndex}`} of {ledgerRows.length}
                   </span>
                 </div>
@@ -1258,18 +1234,18 @@ export default function DistributionPaymentHistoryReportPage() {
                     type="button"
                     onClick={() => setLedgerPage((prev) => Math.max(1, prev - 1))}
                     disabled={safeLedgerPage <= 1}
-                    className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
                   >
                     Prev
                   </button>
-                  <span className="text-sm text-gray-700 min-w-[120px] text-center">
+                  <span className="text-sm text-stone-700 min-w-[120px] text-center">
                     Page {safeLedgerPage} of {ledgerTotalPages}
                   </span>
                   <button
                     type="button"
                     onClick={() => setLedgerPage((prev) => Math.min(ledgerTotalPages, prev + 1))}
                     disabled={safeLedgerPage >= ledgerTotalPages}
-                    className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -1279,8 +1255,8 @@ export default function DistributionPaymentHistoryReportPage() {
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden mb-6">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-green-50 to-teal-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden mb-6">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Total Payments: <strong>{summary.totalPayments}</strong></span>
             <span>Total Amount: <strong>{formatMoney(summary.totalAmount)}</strong></span>
             <span>Cash: <strong>{formatMoney(summary.methodTotals.cash)}</strong></span>
@@ -1289,41 +1265,41 @@ export default function DistributionPaymentHistoryReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Payment #</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Invoice #</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Customer</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Method</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Reference</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Payment #</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Invoice #</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Customer</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Method</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Status</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Reference</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-500">No payment history records found.</td>
+                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-stone-500">No payment history records found.</td>
                   </tr>
                 ) : (
                   pagedRows.map((row, idx) => (
-                    <tr key={`${row.id}-${row.payment_number || 'no-pay'}-${row.invoice?.invoice_number || 'no-inv'}-${row.payment_date || 'no-date'}-${row.amount || 0}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.payment_number || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.invoice?.invoice_number || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                    <tr key={`${row.id}-${row.payment_number || 'no-pay'}-${row.invoice?.invoice_number || 'no-inv'}-${row.payment_date || 'no-date'}-${row.amount || 0}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.payment_number || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.invoice?.invoice_number || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-medium">
                         {(row.customer?.customer_code || '-') + ' - ' + (row.customer?.shop_name || '-')}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.payment_date)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.payment_date)}</td>
                       <td className="px-4 py-3 text-sm">
                         <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${methodBadgeClass(row.payment_method)}`}>
                           {methodLabel(row.payment_method)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.status ? row.status.toUpperCase() : '-'}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(row.amount)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.reference_no || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.status ? row.status.toUpperCase() : '-'}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(row.amount)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.reference_no || '-'}</td>
                     </tr>
                   ))
                 )}
@@ -1331,20 +1307,20 @@ export default function DistributionPaymentHistoryReportPage() {
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm text-gray-700">
+          <div className="px-4 py-3 border-t border-stone-100 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm text-stone-700">
               <span>Rows per page:</span>
               <select
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="rounded-md border border-gray-300 text-sm text-black px-2 py-1"
+                className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-1"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
               </select>
-              <span className="text-gray-600">
+              <span className="text-stone-600">
                 {filteredRows.length === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} of {filteredRows.length}
               </span>
             </div>
@@ -1354,18 +1330,18 @@ export default function DistributionPaymentHistoryReportPage() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={safeCurrentPage <= 1}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Prev
               </button>
-              <span className="text-sm text-gray-700 min-w-[120px] text-center">
+              <span className="text-sm text-stone-700 min-w-[120px] text-center">
                 Page {safeCurrentPage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={safeCurrentPage >= totalPages}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Next
               </button>
@@ -1373,30 +1349,30 @@ export default function DistributionPaymentHistoryReportPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-teal-50 to-emerald-50 text-sm font-semibold text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 text-sm font-semibold text-stone-900">
             Monthly Payment Trend
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Month</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Payment Count</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Month</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Payment Count</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Amount</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {monthlyTrend.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-sm text-gray-500">No monthly trend data available.</td>
+                    <td colSpan={3} className="px-4 py-8 text-center text-sm text-stone-500">No monthly trend data available.</td>
                   </tr>
                 ) : (
                   monthlyTrend.map((row, idx) => (
-                    <tr key={row.month} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">{row.month}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{row.count}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(row.amount)}</td>
+                    <tr key={row.month} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-medium">{row.month}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{row.count}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(row.amount)}</td>
                     </tr>
                   ))
                 )}

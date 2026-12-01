@@ -20,6 +20,11 @@ class LoadItemController extends Controller
         $loadId = $request->query('load_id');
         $loadIdsParam = $request->query('load_ids');
 
+        // An explicit but empty load_ids list (no loads yet) simply has no items.
+        if (!$loadId && $request->has('load_ids') && !$loadIdsParam) {
+            return response()->json([]);
+        }
+
         if (!$loadId && !$loadIdsParam) {
             return response()->json(['message' => 'Load ID is required'], 400);
         }
@@ -76,7 +81,8 @@ class LoadItemController extends Controller
         DB::beginTransaction();
         try {
             // Check inventory availability
-            $inventoryItem = InventoryItem::where('code', $request->product_code)->first();
+            // Locked so two people loading at once can't both take the same stock (W-16/W-17).
+            $inventoryItem = InventoryItem::where('code', $request->product_code)->lockForUpdate()->first();
             if (!$inventoryItem || $inventoryItem->current_stock < $request->qty) {
                 return response()->json([
                     'message' => 'Insufficient inventory for product: ' . $request->product_code
@@ -102,7 +108,7 @@ class LoadItemController extends Controller
             DB::rollBack();
             return response()->json([
                 'message' => 'Failed to add load item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -144,7 +150,7 @@ class LoadItemController extends Controller
             // Check inventory availability for quantity increase
             if ($newQty > $oldQty) {
                 $additionalQty = $newQty - $oldQty;
-                $inventoryItem = InventoryItem::where('code', $request->product_code)->first();
+                $inventoryItem = InventoryItem::where('code', $request->product_code)->lockForUpdate()->first();
                 if (!$inventoryItem || $inventoryItem->current_stock < $additionalQty) {
                     return response()->json([
                         'message' => 'Insufficient inventory for product: ' . $request->product_code
@@ -175,7 +181,7 @@ class LoadItemController extends Controller
             DB::rollBack();
             return response()->json([
                 'message' => 'Failed to update load item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -205,7 +211,7 @@ class LoadItemController extends Controller
             DB::rollBack();
             return response()->json([
                 'message' => 'Failed to remove load item',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }
@@ -307,7 +313,7 @@ class LoadItemController extends Controller
             DB::rollBack();
             return response()->json([
                 'message' => 'Failed to process CSV file',
-                'error' => $e->getMessage()
+                'error' => \App\Support\SafeError::message($e)
             ], 500);
         }
     }

@@ -87,68 +87,62 @@ export default function PurchasingPage() {
 
   const sections = [
     {
-      title: 'Purchase Orders',
-      description: 'Create and manage purchase orders for raw materials, finished products, and office assets.',
+      title: 'Purchase orders',
+      description: 'Raise and track orders for raw materials, finished products and office assets.',
       href: '/dashboard/purchasing/purchase-orders',
-      icon: '📋',
-      color: 'from-blue-500 to-cyan-500',
+      icon: '/icons/modules/purchasing.png',
     },
     {
-      title: 'Goods Received Notes',
-      description: 'Record and track goods received against purchase orders with quality checks and inventory updates.',
+      title: 'Goods received',
+      description: 'Record deliveries against purchase orders, with quality checks and stock updates.',
       href: '/dashboard/purchasing/grn',
-      icon: '📦',
-      color: 'from-green-500 to-emerald-500',
+      icon: '/icons/modules/manage-stock.png',
     },
   ];
 
+  const overview = [
+    { label: 'Purchase orders', value: stats.purchaseOrders },
+    { label: 'Suppliers', value: stats.suppliers },
+    { label: 'Inventory items', value: stats.inventoryItems },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-8">
-        {isWidgetVisible('purchasing-sections-grid') && <section className="rounded-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {sections.map((section) => (
+    <div className="space-y-8">
+      {isWidgetVisible('purchasing-overview-card') && (
+        <dl className="page-enter grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {overview.map((stat) => (
+            <div key={stat.label} className="px-5 py-4">
+              <dt className="text-sm text-stone-500">{stat.label}</dt>
+              <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {isWidgetVisible('purchasing-sections-grid') && (
+        <section aria-labelledby="purchasing-sections-heading">
+          <h2 id="purchasing-sections-heading" className="text-sm font-medium text-stone-500">Sections</h2>
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {sections.map((section, index) => (
               <Link
                 key={section.href}
                 href={section.href}
-                className="group bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-200 hover:border-gray-300 overflow-hidden"
+                style={{ '--enter-delay': `${60 + index * 50}ms` } as React.CSSProperties}
+                className="page-enter group flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-5 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
-                <div className="p-6">
-                  <div className={`w-12 h-12 bg-gradient-to-r ${section.color} rounded-lg flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                    {section.icon}
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">{section.title}</h3>
-                  <p className="text-gray-600 text-sm leading-relaxed">{section.description}</p>
-                  <div className="mt-4 flex items-center text-sm text-blue-600 group-hover:text-blue-700">
-                    <span>Access {section.title}</span>
-                    <svg className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
+                <img src={section.icon} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 object-contain" draggable={false} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[15px] font-semibold text-stone-900">{section.title}</h3>
+                  <p className="mt-0.5 text-sm leading-relaxed text-stone-500">{section.description}</p>
                 </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-500">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
               </Link>
             ))}
           </div>
-        </section>}
-
-        {isWidgetVisible('purchasing-overview-card') && <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Purchasing / Procurement Overview</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600 mb-2">{stats.purchaseOrders}</div>
-              <div className="text-sm text-gray-600">Active Purchase Orders</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-green-600 mb-2">{stats.suppliers}</div>
-              <div className="text-sm text-gray-600">Total Suppliers</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600 mb-2">{stats.inventoryItems}</div>
-              <div className="text-sm text-gray-600">Inventory Items</div>
-            </div>
-          </div>
-        </section>}
-      </div>
+        </section>
+      )}
     </div>
   );
 }

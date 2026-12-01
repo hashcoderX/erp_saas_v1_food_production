@@ -9,6 +9,11 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserRole;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+// Usage: php create_user.php [password]. With no password a random one is made and shown once.
+// (A fixed default password in the code would let anyone with the code sign in as Super Admin.)
+$password = $argv[1] ?? Str::password(16);
 
 $role = Role::firstOrCreate(
 	['name' => 'Super Admin'],
@@ -19,10 +24,10 @@ $role = Role::firstOrCreate(
 );
 
 $user = User::updateOrCreate(
-	['email' => 'admin@gmail.com'],
+	['email' => 'superadmin@softcodelk.com'],
 	[
 		'name' => 'Super Admin',
-		'password' => Hash::make('password'),
+		'password' => Hash::make($password),
 		'role' => 'Super Admin',
 	]
 );
@@ -33,5 +38,6 @@ UserRole::updateOrCreate(
 );
 
 echo "Super Admin ready\n";
-echo "Email: admin@gmail.com\n";
-echo "Password: password\n";
+echo "Email: superadmin@softcodelk.com\n";
+echo "Password: {$password}\n";
+echo "Change it after the first sign-in.\n";

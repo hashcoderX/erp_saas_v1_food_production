@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Designation;
 use App\Models\Role;
 use App\Http\Requests\StoreEmployeeRequest;
+use App\Support\WorkSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
@@ -196,7 +197,7 @@ class EmployeeController extends Controller
             'department',
             'designation',
             'branch',
-            'user:id,employee_id,role,email,name',
+            'user:' . User::relationColumns(['id', 'employee_id', 'role', 'email', 'name']),
             'wallet:id,employee_id,wallet_number,wallet_name,balance,currency,status',
             'reportingPerson:id,employee_code,first_name,last_name',
         ]);
@@ -252,7 +253,7 @@ class EmployeeController extends Controller
             'mobile' => $validated['phone'] ?? '',
             'nic_passport' => $this->generateTemporaryNicPassport(),
             'address' => $validated['address'] ?? '',
-            'photo_path' => $validated['photo_path'] ?? null,
+            'photo_path' => null, // set by the photo upload endpoint
             'date_of_birth' => $validated['date_of_birth'] ?? null,
             'gender' => 'other', // Default gender
             'department_id' => $validated['department_id'],
@@ -277,6 +278,11 @@ class EmployeeController extends Controller
             'payment_request_type' => $paymentRequestType,
             'status' => $validated['status'] ?? 'active',
         ];
+
+        [$employeeData['work_arrangement'], $employeeData['work_schedule']] = WorkSchedule::normalize(
+            $validated['work_arrangement'] ?? null,
+            $validated['work_schedule'] ?? null
+        );
 
         // Generate collision-safe employee code for mixed historical formats.
         $employeeData['employee_code'] = $this->generateEmployeeCode();
@@ -304,7 +310,7 @@ class EmployeeController extends Controller
             'department',
             'designation',
             'branch',
-            'user:id,employee_id,role,email,name',
+            'user:' . User::relationColumns(['id', 'employee_id', 'role', 'email', 'name']),
             'wallet:id,employee_id,wallet_number,wallet_name,balance,currency,status',
             'reportingPerson:id,employee_code,first_name,last_name',
         ]), 201);
@@ -319,7 +325,7 @@ class EmployeeController extends Controller
             'department',
             'designation',
             'branch',
-            'user:id,employee_id,role,email,name',
+            'user:' . User::relationColumns(['id', 'employee_id', 'role', 'email', 'name']),
             'wallet:id,employee_id,wallet_number,wallet_name,balance,currency,status',
             'reportingPerson:id,employee_code,first_name,last_name',
         ]));
@@ -330,7 +336,7 @@ class EmployeeController extends Controller
      */
     public function update(Request $request, Employee $employee): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate(WorkSchedule::rules() + [
             'first_name' => 'sometimes|required|string|max:255',
             'last_name' => 'sometimes|required|string|max:255',
             'employee_nic' => 'nullable|string|max:50|unique:employees,employee_nic,' . $employee->id,
@@ -415,8 +421,9 @@ class EmployeeController extends Controller
             'employee_type' => $resolvedEmployeeType,
             'payment_request_type' => $resolvedPaymentRequestType,
             'basic_salary' => $validated['basic_salary'] ?? $employee->basic_salary,
-            'commission' => $validated['commission'] ?? $employee->commission,
-            'commission_base' => $validated['commission_base'] ?? $employee->commission_base,
+            'commission' => array_key_exists('commission', $validated) ? $validated['commission'] : $employee->commission,
+            // An explicit null means "No commission" and clears the base.
+            'commission_base' => array_key_exists('commission_base', $validated) ? $validated['commission_base'] : $employee->commission_base,
             'overtime_payment_per_hour' => $validated['overtime_payment_per_hour'] ?? $employee->overtime_payment_per_hour,
             'deduction_late_hour' => $validated['deduction_late_hour'] ?? $employee->deduction_late_hour,
             'epf_employee_contribution' => $validated['epf_employee_contribution'] ?? $employee->epf_employee_contribution,
@@ -435,6 +442,14 @@ class EmployeeController extends Controller
             'resignation_reason' => $validated['resignation_reason'] ?? $employee->resignation_reason,
         ];
 
+        // Only touch the working time when the form sent it; an empty arrangement clears it.
+        if (array_key_exists('work_arrangement', $validated)) {
+            [$updateData['work_arrangement'], $updateData['work_schedule']] = WorkSchedule::normalize(
+                $validated['work_arrangement'],
+                $validated['work_schedule'] ?? null
+            );
+        }
+
         $employee->update($updateData);
 
         // Keep linked user role in sync with designation
@@ -451,7 +466,7 @@ class EmployeeController extends Controller
             'department',
             'designation',
             'branch',
-            'user:id,employee_id,role,email,name',
+            'user:' . User::relationColumns(['id', 'employee_id', 'role', 'email', 'name']),
             'wallet:id,employee_id,wallet_number,wallet_name,balance,currency,status',
             'reportingPerson:id,employee_code,first_name,last_name',
         ]));
@@ -489,7 +504,7 @@ class EmployeeController extends Controller
     public function resetPassword(Request $request, Employee $employee): JsonResponse
     {
         $validated = $request->validate([
-            'password' => 'required|string|min:8|confirmed',
+            'password' => \App\Support\SecurityPolicy::passwordRules(true),
         ]);
 
         $user = User::where('employee_id', $employee->id)->first();
@@ -499,11 +514,30 @@ class EmployeeController extends Controller
             ], 404);
         }
 
+        // W-03: resetting someone else's password lets you sign in as them, so the passwords of
+        // administrators, managers, accounts staff and directors can only be reset by an administrator.
+        $actor = $request->user();
+        $isSelf = $actor && (int) $actor->id === (int) $user->id;
+        if (!$isSelf && !\App\Support\UserAccess::isAdmin($actor) && \App\Support\UserAccess::isManager($user)) {
+            \App\Support\Audit::record('password_reset_refused', $user, "Refused: {$actor?->name} tried to reset the password of {$user->name}");
+
+            return response()->json([
+                'message' => "Only an administrator can reset {$user->name}'s password, because this account can approve money or manage staff.",
+            ], 403);
+        }
+
         $user->password = Hash::make($validated['password']);
         $user->save();
 
+        // End every session of that user, so an old or stolen sign-in stops working.
+        $current = $actor?->currentAccessToken();
+        $keepId = $isSelf && $current instanceof \Laravel\Sanctum\PersonalAccessToken ? $current->id : null;
+        $user->tokens()->when($keepId, fn ($q) => $q->where('id', '!=', $keepId))->delete();
+
+        \App\Support\Audit::record('password_reset', $user, ($isSelf ? 'Own password changed' : "Password of {$user->name} reset by {$actor?->name}") . '; other sessions signed out.');
+
         return response()->json([
-            'message' => 'Employee password reset successfully.',
+            'message' => 'Password reset. The employee has been signed out on every device and must sign in with the new password.',
         ]);
     }
 

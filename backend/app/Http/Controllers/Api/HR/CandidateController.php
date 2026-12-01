@@ -72,16 +72,24 @@ class CandidateController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        // Candidates belong to a company/branch; resolve one that actually exists before storing any files.
+        [$tenantId, $branchId] = $this->resolveCompanyIds($request);
+        if (!$tenantId) {
+            return response()->json([
+                'message' => 'No company is set up yet. Create your company in Company Settings before adding candidates.',
+            ], 422);
+        }
+
         // Handle CV file upload
         $cvPath = null;
         if ($request->hasFile('cv_file')) {
-            $cvPath = $request->file('cv_file')->store('cvs', 'public');
+            $cvPath = $request->file('cv_file')->store('cvs', \App\Support\PrivateFile::DISK);
         }
 
         // Handle photo upload
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('candidate_photos', 'public');
+            $photoPath = $request->file('photo')->store('candidate_photos', \App\Support\PrivateFile::DISK);
         }
 
         // Generate candidate code
@@ -90,8 +98,8 @@ class CandidateController extends Controller
         $candidateCode = 'CAND' . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
 
         $candidateData = [
-            'tenant_id' => 1, // Default tenant
-            'branch_id' => 1, // Default branch
+            'tenant_id' => $tenantId,
+            'branch_id' => $branchId,
             'candidate_code' => $candidateCode,
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
@@ -170,17 +178,17 @@ class CandidateController extends Controller
         if ($request->hasFile('cv_file')) {
             // Delete old CV if exists
             if ($candidate->cv_path) {
-                Storage::disk('public')->delete($candidate->cv_path);
+                Storage::disk(\App\Support\PrivateFile::DISK)->delete($candidate->cv_path);
             }
-            $validated['cv_path'] = $request->file('cv_file')->store('cvs', 'public');
+            $validated['cv_path'] = $request->file('cv_file')->store('cvs', \App\Support\PrivateFile::DISK);
         }
 
         // Handle photo upload
         if ($request->hasFile('photo')) {
             if ($candidate->photo_path) {
-                Storage::disk('public')->delete($candidate->photo_path);
+                Storage::disk(\App\Support\PrivateFile::DISK)->delete($candidate->photo_path);
             }
-            $validated['photo_path'] = $request->file('photo')->store('candidate_photos', 'public');
+            $validated['photo_path'] = $request->file('photo')->store('candidate_photos', \App\Support\PrivateFile::DISK);
         }
 
         $candidate->update($validated);
@@ -251,17 +259,17 @@ class CandidateController extends Controller
     {
         // Delete CV file if exists
         if ($candidate->cv_path) {
-            Storage::disk('public')->delete($candidate->cv_path);
+            Storage::disk(\App\Support\PrivateFile::DISK)->delete($candidate->cv_path);
         }
 
         // Delete appointment letter if exists
         if ($candidate->appointment_letter_path) {
-            Storage::disk('public')->delete($candidate->appointment_letter_path);
+            Storage::disk(\App\Support\PrivateFile::DISK)->delete($candidate->appointment_letter_path);
         }
 
         // Delete photo if exists
         if ($candidate->photo_path) {
-            Storage::disk('public')->delete($candidate->photo_path);
+            Storage::disk(\App\Support\PrivateFile::DISK)->delete($candidate->photo_path);
         }
 
         $candidate->delete();
@@ -287,7 +295,7 @@ class CandidateController extends Controller
         $filename = 'appointment_letter_' . $candidate->candidate_code . '.pdf';
         $path = 'appointment_letters/' . $filename;
 
-        Storage::disk('public')->put($path, $pdf->output());
+        Storage::disk(\App\Support\PrivateFile::DISK)->put($path, $pdf->output());
 
         $candidate->update([
             'appointment_letter_path' => $path,
@@ -362,7 +370,7 @@ class CandidateController extends Controller
             return response()->json(['message' => 'CV file not found'], 404);
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk(\App\Support\PrivateFile::DISK);
         if (!$disk->exists($candidate->cv_path)) {
             return response()->json(['message' => 'CV file not found'], 404);
         }
@@ -379,11 +387,30 @@ class CandidateController extends Controller
             return response()->json(['message' => 'Appointment letter not found'], 404);
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk(\App\Support\PrivateFile::DISK);
         if (!$disk->exists($candidate->appointment_letter_path)) {
             return response()->json(['message' => 'Appointment letter not found'], 404);
         }
 
         return response()->download($disk->path($candidate->appointment_letter_path));
+    }
+
+    /**
+     * Company (tenant) and branch for a new candidate: the user's own branch when it
+     * exists, otherwise the first company on record. Returns [null, null] when no
+     * company has been set up yet.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function resolveCompanyIds(Request $request): array
+    {
+        $userBranch = (int) ($request->user()?->branch_id ?? 0);
+        if ($userBranch && \Illuminate\Support\Facades\DB::table('companies')->where('id', $userBranch)->exists()) {
+            return [$userBranch, $userBranch];
+        }
+
+        $first = \Illuminate\Support\Facades\DB::table('companies')->orderBy('id')->value('id');
+
+        return $first ? [(int) $first, (int) $first] : [null, null];
     }
 }

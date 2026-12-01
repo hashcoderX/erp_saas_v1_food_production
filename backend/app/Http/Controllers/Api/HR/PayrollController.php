@@ -9,6 +9,8 @@ use App\Models\Employee;
 use App\Models\Attendance;
 use App\Models\Company;
 use App\Models\EmployeeAllowanceDeduction;
+use App\Services\Payroll\PayslipPdf;
+use App\Services\Payroll\WorkedTimeSummary;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Schema;
@@ -40,11 +42,22 @@ class PayrollController extends Controller
             $query->where('branch_id', $branchId);
         }
 
+        // W-10: staff tied to one branch see only that branch's payroll. Admins, managers, accounts
+        // and directors see every branch; the branch filter above is optional for them.
+        $user = $request->user();
+        $userBranch = (int) ($user?->branch_id ?: $user?->employee?->branch_id ?: 0);
+        if ($userBranch > 0 && !\App\Support\UserAccess::isManager($user)) {
+            $query->where('branch_id', $userBranch);
+        }
+
         if ($monthYear) {
             $query->where('month_year', $monthYear);
         }
 
-        $payrolls = $query->paginate(15);
+        // The payroll page loads a whole month at once and pages it on screen.
+        $query->orderByDesc('month_year')->orderBy('employee_id');
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 1000);
+        $payrolls = $query->paginate($perPage);
         $payrolls->getCollection()->transform(function (Payroll $payroll) {
             return $this->appendBreakdown($payroll);
         });
@@ -70,6 +83,7 @@ class PayrollController extends Controller
             'payroll_settings.sunday_payment_rate' => 'nullable|numeric|min:0',
             'payroll_settings.poya_payment_enabled' => 'nullable|boolean',
             'payroll_settings.poya_payment_rate' => 'nullable|numeric|min:0',
+            'payroll_settings.late_grace_minutes' => 'nullable|integer|min:0|max:120',
         ]);
 
         $user = $request->user();
@@ -148,7 +162,9 @@ class PayrollController extends Controller
                 'absent_days' => $calculation['absent_days'],
                 'overtime_hours' => $calculation['overtime_hours'],
                 'overtime_amount' => $calculation['overtime_amount'],
+                'calculation_details' => $calculation['calculation_details'],
                 'status' => 'pending',
+                'created_by' => $request->user()?->id,
             ]));
 
             $generatedPayrolls[] = $this->appendBreakdown($payroll->load(['employee.department', 'employee.designation']));
@@ -179,6 +195,7 @@ class PayrollController extends Controller
             'payroll_settings.sunday_payment_rate' => 'nullable|numeric|min:0',
             'payroll_settings.poya_payment_enabled' => 'nullable|boolean',
             'payroll_settings.poya_payment_rate' => 'nullable|numeric|min:0',
+            'payroll_settings.late_grace_minutes' => 'nullable|integer|min:0|max:120',
         ]);
 
         $user = $request->user();
@@ -212,7 +229,6 @@ class PayrollController extends Controller
         );
 
         $monthYear = $request->month_year;
-        $forcePaid = (bool) $request->boolean('force_paid');
 
         $employees = Employee::where('tenant_id', $tenantId)
             ->where('branch_id', $branchId)
@@ -251,6 +267,7 @@ class PayrollController extends Controller
                 'absent_days' => $calculation['absent_days'],
                 'overtime_hours' => $calculation['overtime_hours'],
                 'overtime_amount' => $calculation['overtime_amount'],
+                'calculation_details' => $calculation['calculation_details'],
             ]);
 
             $existing = Payroll::where('employee_id', $employee->id)
@@ -258,14 +275,22 @@ class PayrollController extends Controller
                 ->first();
 
             if (!$existing) {
-                Payroll::create(array_merge($payload, $this->filterPayrollPayload(['status' => 'pending'])));
+                Payroll::create(array_merge($payload, $this->filterPayrollPayload(['status' => 'pending', 'created_by' => $request->user()?->id])));
                 $created++;
                 continue;
             }
 
-            if ($existing->status === 'paid' && !$forcePaid) {
+            // A paid payslip is final; it is never recalculated (W-07).
+            if ($existing->status === 'paid') {
                 $skippedPaid++;
                 continue;
+            }
+
+            // An approved payslip whose pay changes must be approved again.
+            if ($existing->status === 'processed' && abs((float) $existing->net_salary - (float) ($payload['net_salary'] ?? 0)) > 0.004) {
+                $payload['status'] = 'pending';
+                $payload['approved_by'] = null;
+                $payload['approved_at'] = null;
             }
 
             $existing->update($payload);
@@ -289,6 +314,11 @@ class PayrollController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        // Typed-in payslips skip the calculation, so only an administrator may add one (W-07).
+        if (!\App\Support\UserAccess::isAdmin($request->user())) {
+            return response()->json(['message' => 'Payslips are made with Make payroll, which calculates pay from attendance. Only an administrator can add one by hand.'], 403);
+        }
+
         $validated = $request->validate([
             'employee_id' => 'required|exists:employees,id',
             'month_year' => 'required|date_format:Y-m',
@@ -356,15 +386,61 @@ class PayrollController extends Controller
      */
     public function update(Request $request, Payroll $payroll): JsonResponse
     {
+        // W-07: amounts are never typed in. They come from the payroll calculation (Make payroll /
+        // Recalculate), so only the status can be changed here, and in this order:
+        // pending → processed (approved) → paid. A paid payslip is final.
+        if ($request->hasAny(['allowances', 'deductions', 'net_salary', 'basic_salary', 'gross_salary'])) {
+            return response()->json([
+                'message' => 'Pay amounts can\'t be edited directly. Change the employee\'s pay details or attendance, then use Recalculate.',
+            ], 422);
+        }
+
         $validated = $request->validate([
-            'allowances' => 'numeric|min:0',
-            'deductions' => 'numeric|min:0',
-            'net_salary' => 'numeric|min:0',
-            'status' => 'in:pending,processed,paid',
+            'status' => 'required|in:pending,processed,paid',
             'processed_at' => 'nullable|date',
         ]);
+        $user = $request->user();
+        $isAdmin = \App\Support\UserAccess::isAdmin($user);
+        $from = (string) $payroll->status;
+        $to = (string) $validated['status'];
+        $name = trim(($payroll->employee?->first_name ?? '') . ' ' . ($payroll->employee?->last_name ?? '')) ?: 'this employee';
+
+        if ($from === 'paid') {
+            return response()->json(['message' => "The payslip for {$name} ({$payroll->month_year}) is already paid and can't be changed."], 422);
+        }
+        $allowed = ['pending' => ['processed'], 'processed' => ['paid', 'pending']];
+        if ($from !== $to && !in_array($to, $allowed[$from] ?? [], true)) {
+            return response()->json(['message' => 'A payslip must be approved before it is paid.'], 422);
+        }
+
+        // Maker-checker: the person who made the payroll doesn't approve or pay it.
+        if (in_array($to, ['processed', 'paid'], true) && $from !== $to && !$isAdmin
+            && $payroll->created_by && (int) $payroll->created_by === (int) $user?->id) {
+            return response()->json(['message' => "You made {$name}'s payroll, so someone else must approve and pay it."], 403);
+        }
+        if ($to === 'paid' && $from !== 'paid' && !$isAdmin && $payroll->approved_by && (int) $payroll->approved_by === (int) $user?->id
+            && !\App\Support\UserAccess::isManager($user)) {
+            return response()->json(['message' => 'The person who approved this payslip can\'t also mark it paid.'], 403);
+        }
+
+        $before = $payroll->only(['status', 'approved_by', 'approved_at', 'paid_by', 'paid_at', 'net_salary']);
+
+        // Record who approved or paid, for the payslip.
+        if ($to === 'processed' && $from !== 'processed') {
+            $validated['approved_by'] = $user?->id;
+            $validated['approved_at'] = now();
+        }
+        if ($to === 'pending' && $from === 'processed') {
+            $validated['approved_by'] = null;
+            $validated['approved_at'] = null;
+        }
+        if ($to === 'paid' && $from !== 'paid') {
+            $validated['paid_by'] = $user?->id;
+            $validated['paid_at'] = now();
+        }
 
         $payroll->update($this->filterPayrollPayload($validated));
+        \App\Support\Audit::record("payroll_{$to}", $payroll, "Payroll {$payroll->month_year} for {$name}: {$from} → {$to}", $before, $payroll->only(array_keys($before)));
 
         return response()->json($this->appendBreakdown($payroll->load(['employee.department', 'employee.designation'])));
     }
@@ -372,8 +448,12 @@ class PayrollController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Payroll $payroll): JsonResponse
+    public function destroy(Request $request, Payroll $payroll): JsonResponse
     {
+        if ($payroll->status !== 'pending') {
+            return response()->json(['message' => 'Only payslips that are not yet approved can be deleted.'], 422);
+        }
+        \App\Support\Audit::record('payroll_deleted', $payroll, "Deleted pending payroll {$payroll->month_year}", $payroll->toArray());
         $payroll->delete();
 
         return response()->json(['message' => 'Payroll record deleted successfully']);
@@ -382,69 +462,44 @@ class PayrollController extends Controller
     /**
      * Generate PDF payslip
      */
-    public function payslip(Payroll $payroll): Response
+    /**
+     * Many payslips in one PDF for printing, one per page, sorted by employee number.
+     */
+    public function bulkPayslips(Request $request): Response
     {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1|max:500',
+            'ids.*' => 'integer|exists:payrolls,id',
+            'size' => 'nullable|in:' . implode(',', PayslipPdf::SIZES),
+        ], [
+            'ids.required' => 'Choose at least one payslip to print.',
+            'ids.max' => 'Print up to 500 payslips at a time.',
+        ]);
+
+        $payrolls = Payroll::with(['employee.department', 'employee.designation'])
+            ->whereIn('id', $validated['ids'])
+            ->get()
+            ->sortBy(fn (Payroll $p) => [(string) $p->month_year, (string) ($p->employee->employee_code ?? '')])
+            ->map(fn (Payroll $p) => $this->appendBreakdown($p))
+            ->values();
+
+        $size = (string) ($validated['size'] ?? 'a4');
+        $months = $payrolls->pluck('month_year')->unique();
+        $label = $months->count() === 1 ? str_replace('/', '-', (string) $months->first()) : 'multiple-months';
+
+        return PayslipPdf::makeMany($payrolls, $request->user(), $size)
+            ->stream("payslips_{$label}_{$payrolls->count()}_{$size}.pdf");
+    }
+
+    public function payslip(Request $request, Payroll $payroll): Response
+    {
+        $request->validate(['size' => 'nullable|in:' . implode(',', PayslipPdf::SIZES)]);
         $payroll = $this->appendBreakdown($payroll->load(['employee.department', 'employee.designation']));
-        $employeeName = trim(($payroll->employee->first_name ?? '') . ' ' . ($payroll->employee->last_name ?? ''));
         $code = $payroll->employee->employee_code ?? 'EMP';
         $safeMonth = str_replace('/', '-', (string) $payroll->month_year);
-        $fileName = "payslip_{$code}_{$safeMonth}.pdf";
+        $size = (string) $request->input('size', 'a4');
 
-        $b = $payroll->salary_breakdown ?? [];
-        $money = fn ($value) => number_format((float) $value, 2, '.', ',');
-
-        $html = "
-        <html>
-        <head>
-            <style>
-                body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 12px; color: #111827; }
-                h1 { margin: 0 0 4px 0; font-size: 20px; }
-                .muted { color: #6b7280; }
-                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; }
-                th { background: #f9fafb; }
-                .right { text-align: right; }
-                .section-title { margin-top: 18px; font-size: 14px; font-weight: bold; }
-            </style>
-        </head>
-        <body>
-            <h1>Payroll Payslip</h1>
-            <div class='muted'>Month: {$payroll->month_year}</div>
-            <div class='muted'>Employee: {$employeeName} ({$code})</div>
-
-            <div class='section-title'>Attendance Summary</div>
-            <table>
-                <tr><th>Working Days</th><th>Present Days</th><th>Absent Days</th><th>Overtime Hours</th><th>Late Hours</th></tr>
-                <tr>
-                    <td>{$payroll->working_days}</td>
-                    <td>{$payroll->present_days}</td>
-                    <td>{$payroll->absent_days}</td>
-                    <td>{$money($b['overtime_hours'] ?? $payroll->overtime_hours)}</td>
-                    <td>{$money($b['late_hours'] ?? ($payroll->late_hours ?? 0))}</td>
-                </tr>
-            </table>
-
-            <div class='section-title'>Salary Breakdown</div>
-            <table>
-                <tr><th>Component</th><th class='right'>Amount</th></tr>
-                <tr><td>Basic Salary</td><td class='right'>{$money($b['basic_salary'] ?? $payroll->basic_salary)}</td></tr>
-                <tr><td>Earned Basic (Attendance)</td><td class='right'>{$money($b['earned_basic_salary'] ?? ($payroll->earned_basic_salary ?? $payroll->basic_salary))}</td></tr>
-                <tr><td>Commission</td><td class='right'>+{$money($b['commission_amount'] ?? ($payroll->commission_amount ?? 0))}</td></tr>
-                <tr><td>Overtime</td><td class='right'>+{$money($b['overtime_amount'] ?? $payroll->overtime_amount)}</td></tr>
-                <tr><td>Custom Allowances</td><td class='right'>+{$money($b['custom_allowances_total'] ?? 0)}</td></tr>
-                <tr><td>Attendance Deduction</td><td class='right'>-{$money($b['attendance_deduction_amount'] ?? ($payroll->attendance_deduction_amount ?? 0))}</td></tr>
-                <tr><td>Late Deduction</td><td class='right'>-{$money($b['late_deduction_amount'] ?? ($payroll->late_deduction_amount ?? 0))}</td></tr>
-                <tr><td>EPF (Employee)</td><td class='right'>-{$money($b['epf_employee_amount'] ?? ($payroll->epf_employee_amount ?? 0))}</td></tr>
-                <tr><td>ETF (Employee)</td><td class='right'>-{$money($b['etf_employee_amount'] ?? ($payroll->etf_employee_amount ?? 0))}</td></tr>
-                <tr><td>APIT Tax</td><td class='right'>-{$money($b['apit_tax_amount'] ?? ($payroll->apit_tax_amount ?? 0))}</td></tr>
-                <tr><td>Custom Deductions</td><td class='right'>-{$money($b['custom_deductions_total'] ?? 0)}</td></tr>
-                <tr><td><strong>Gross Salary</strong></td><td class='right'><strong>{$money($b['gross_salary'] ?? ($payroll->gross_salary ?? 0))}</strong></td></tr>
-                <tr><td><strong>Net Salary</strong></td><td class='right'><strong>{$money($b['net_salary'] ?? $payroll->net_salary)}</strong></td></tr>
-            </table>
-        </body>
-        </html>";
-
-        return Pdf::loadHTML($html)->download($fileName);
+        return PayslipPdf::make($payroll, $request->user(), $size)->download("payslip_{$code}_{$safeMonth}_{$size}.pdf");
     }
 
     private function calculatePayrollForEmployee($employee, string $monthYear, array $settings): array
@@ -456,89 +511,52 @@ class PayrollController extends Controller
             ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->get();
 
-        $attendanceProrationEnabled = (bool) ($settings['prorate_by_attendance'] ?? true);
-        $workingDays = max(1, (int) ($settings['standard_working_days'] ?? $this->countWeekdaysInMonth($monthStart, $monthEnd)));
-        $presentDays = $attendance->whereIn('status', ['present', 'late'])->count();
-        $halfDays = $attendance->where('status', 'half_day')->count();
-        $presentEquivalent = $presentDays + ($halfDays * 0.5);
-        $effectivePresentEquivalent = $attendanceProrationEnabled ? $presentEquivalent : (float) $workingDays;
-        $absentDays = max(0, round($workingDays - $effectivePresentEquivalent, 2));
+        // Days, overtime and late time measured against the employee's own working time.
+        $time = WorkedTimeSummary::for($employee, $monthStart, $monthEnd, $attendance, $settings);
 
-        $effectiveWorkHours = $attendance->sum(function (Attendance $row) {
-            if ($row->work_hours !== null) {
-                return (float) $row->work_hours;
-            }
+        $prorate = (bool) ($settings['prorate_by_attendance'] ?? true);
+        $isDailyWage = ($employee->employee_type ?? '') === 'daily_wage';
+        $scheduledInMonth = max(1, (int) $time['scheduled_days_in_month']);
+        $scheduledEmployed = (int) $time['scheduled_days_employed'];
+        $present = (float) $time['present_equivalent'];
+        $workingDays = $scheduledEmployed;
+        $salaryInput = round((float) ($employee->basic_salary ?? 0), 2);
 
-            return match ($row->status) {
-                'present', 'late' => self::STANDARD_DAILY_WORK_HOURS,
-                'half_day' => self::STANDARD_DAILY_WORK_HOURS / 2,
-                default => 0,
-            };
-        });
-
-        $scheduledHours = $presentEquivalent * self::STANDARD_DAILY_WORK_HOURS;
-        $overtimeHours = max(0, round($effectiveWorkHours - $scheduledHours, 2));
-
-        $lateHours = round($attendance->where('status', 'late')->sum(function (Attendance $row) {
-            if ($row->work_hours !== null) {
-                return max(0, self::STANDARD_DAILY_WORK_HOURS - (float) $row->work_hours);
-            }
-
-            return 1;
-        }), 2);
-
-        $salaryMode = (string) ($settings['salary_mode'] ?? 'monthly');
-        $baseMonthlySalary = round((float) ($employee->basic_salary ?? 0), 2);
-        $configuredDailyRate = round((float) ($settings['daily_rate'] ?? 0), 2);
-        $dailyRate = $salaryMode === 'daily'
-            ? ($configuredDailyRate > 0 ? $configuredDailyRate : ($baseMonthlySalary / max($workingDays, 1)))
-            : ($baseMonthlySalary / max($workingDays, 1));
-        $basicSalary = $salaryMode === 'daily'
-            ? round($dailyRate * $workingDays, 2)
-            : $baseMonthlySalary;
-        $earnedBasicSalary = $attendanceProrationEnabled
-            ? round(min($basicSalary, $dailyRate * $effectivePresentEquivalent), 2)
-            : $basicSalary;
+        if ($isDailyWage) {
+            // Daily wage staff: the salary entered is a day rate, paid for each day worked.
+            $dailyRate = $salaryInput;
+            $basicSalary = round($dailyRate * $scheduledEmployed, 2);
+            $earnedBasicSalary = round($dailyRate * ($present + (float) $time['extra_days_unpaid']), 2);
+            $absentDays = max(0, $scheduledEmployed - $present);
+        } else {
+            // Monthly salary: a day is worth salary / scheduled days in the full month.
+            $dailyRate = $salaryInput / $scheduledInMonth;
+            $basicSalary = $salaryInput;
+            $earnedBasicSalary = $prorate
+                ? round(min($basicSalary, $dailyRate * $present), 2)
+                : round($basicSalary * min(1, $scheduledEmployed / $scheduledInMonth), 2);
+            $absentDays = $prorate ? max(0, $scheduledEmployed - $present) : 0;
+        }
         $attendanceDeductionAmount = round(max(0, $basicSalary - $earnedBasicSalary), 2);
 
         $commissionPct = (float) ($employee->commission ?? 0);
         $commissionAmount = round($earnedBasicSalary * ($commissionPct / 100), 2);
 
+        $overtimeHours = (float) $time['overtime_hours'];
         $overtimeRate = (float) ($employee->overtime_payment_per_hour ?? 0);
         $overtimeAmount = round($overtimeHours * $overtimeRate, 2);
 
-        $attendanceEquivalentByDate = static function (Attendance $row): float {
-            return match ($row->status) {
-                'present', 'late' => 1.0,
-                'half_day' => 0.5,
-                default => 0.0,
-            };
-        };
-
-        $sundayDaysWorked = round($attendance->sum(function (Attendance $row) use ($attendanceEquivalentByDate) {
-            if (!$row->date || !$row->date->isSunday()) {
-                return 0;
-            }
-            return $attendanceEquivalentByDate($row);
-        }), 2);
+        // Sunday / Poya pay: only for days that are not already one of the employee's working days.
+        $sundayDaysWorked = (float) $time['sunday_days_worked'];
         $sundayPaymentEnabled = (bool) ($settings['sunday_payment_enabled'] ?? false);
-        $sundayPaymentRate = round((float) ($settings['sunday_payment_rate'] ?? 0), 2);
-        $sundayPaymentAmount = $sundayPaymentEnabled
-            ? round($sundayDaysWorked * $sundayPaymentRate, 2)
-            : 0.0;
+        $sundayPaymentAmount = $sundayPaymentEnabled ? round($sundayDaysWorked * (float) ($settings['sunday_payment_rate'] ?? 0), 2) : 0.0;
 
-        $poyaDaysWorked = round($attendance->sum(function (Attendance $row) use ($attendanceEquivalentByDate) {
-            $notes = strtolower(trim((string) ($row->notes ?? '')));
-            if ($notes === '' || !str_contains($notes, 'poya')) {
-                return 0;
-            }
-            return $attendanceEquivalentByDate($row);
-        }), 2);
+        $poyaDaysWorked = (float) $time['poya_days_worked'];
         $poyaPaymentEnabled = (bool) ($settings['poya_payment_enabled'] ?? false);
-        $poyaPaymentRate = round((float) ($settings['poya_payment_rate'] ?? 0), 2);
-        $poyaPaymentAmount = $poyaPaymentEnabled
-            ? round($poyaDaysWorked * $poyaPaymentRate, 2)
-            : 0.0;
+        $poyaPaymentAmount = $poyaPaymentEnabled ? round($poyaDaysWorked * (float) ($settings['poya_payment_rate'] ?? 0), 2) : 0.0;
+
+        $lateHours = (float) $time['late_hours'];
+        $presentDays = $present;
 
         $lateDeductionRate = (float) ($employee->deduction_late_hour ?? 0);
         $lateDeductionAmount = round($lateHours * $lateDeductionRate, 2);
@@ -586,7 +604,7 @@ class PayrollController extends Controller
             'apit_tax_amount' => $apitTaxAmount,
             'net_salary' => $netSalary,
             'working_days' => (int) $workingDays,
-            'present_days' => (int) floor($presentEquivalent),
+            'present_days' => (int) floor($presentDays),
             'absent_days' => (int) ceil($absentDays),
             'overtime_hours' => $overtimeHours,
             'overtime_amount' => $overtimeAmount,
@@ -598,6 +616,21 @@ class PayrollController extends Controller
             'custom_deductions_total' => $customDeductionsTotal,
             'custom_allowance_items' => $customAllowanceItems,
             'custom_deduction_items' => $customDeductionItems,
+            'calculation_details' => [
+                'pay_type' => $isDailyWage ? 'daily_wage' : 'monthly',
+                'basis' => $time['basis'],
+                'has_working_time' => $time['has_schedule'],
+                'scheduled_days' => $scheduledEmployed,
+                'scheduled_days_in_month' => $scheduledInMonth,
+                'days_worked' => $present,
+                'extra_days_worked' => (float) $time['extra_days_worked'],
+                'day_rate' => round($dailyRate, 2),
+                'sunday_days_paid' => $sundayPaymentEnabled ? $sundayDaysWorked : 0,
+                'sunday_payment_amount' => $sundayPaymentAmount,
+                'poya_days_paid' => $poyaPaymentEnabled ? $poyaDaysWorked : 0,
+                'poya_payment_amount' => $poyaPaymentAmount,
+                'late_grace_minutes' => $time['late_grace_minutes'],
+            ],
         ];
     }
 
@@ -673,6 +706,7 @@ class PayrollController extends Controller
             'sunday_payment_rate' => null,
             'poya_payment_enabled' => false,
             'poya_payment_rate' => null,
+            'late_grace_minutes' => 0,
         ];
     }
 
@@ -710,10 +744,9 @@ class PayrollController extends Controller
             }
         }
 
-        if ($salaryMode === 'daily' && ($dailyRate === null || $dailyRate <= 0)) {
-            $salaryMode = 'monthly';
-            $dailyRate = null;
-        }
+        // The branch-wide daily rate is no longer used: daily wage is set on each employee (employment type).
+        $salaryMode = 'monthly';
+        $dailyRate = null;
 
         return [
             'salary_mode' => $salaryMode,
@@ -724,6 +757,7 @@ class PayrollController extends Controller
             'sunday_payment_rate' => $sundayRate,
             'poya_payment_enabled' => $poyaEnabled,
             'poya_payment_rate' => $poyaRate,
+            'late_grace_minutes' => max(0, min(120, (int) ($merged['late_grace_minutes'] ?? 0))),
         ];
     }
 
@@ -756,6 +790,7 @@ class PayrollController extends Controller
                         'sunday_payment_rate' => $resolved['sunday_payment_rate'],
                         'poya_payment_enabled' => $resolved['poya_payment_enabled'],
                         'poya_payment_rate' => $resolved['poya_payment_rate'],
+                        'late_grace_minutes' => $resolved['late_grace_minutes'],
                     ]
                 );
             }
@@ -791,6 +826,7 @@ class PayrollController extends Controller
             'custom_deductions_total' => (float) $adjustments['deductions_total'],
             'custom_allowance_items' => $adjustments['allowance_items'],
             'custom_deduction_items' => $adjustments['deduction_items'],
+            'calculation_details' => $payroll->calculation_details,
         ]);
 
         return $payroll;

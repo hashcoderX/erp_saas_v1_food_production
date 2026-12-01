@@ -24,7 +24,7 @@ class EmployeeDocumentController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $path = $request->file('file')->store('employee_documents', 'public');
+        $path = $request->file('file')->store('employee_documents', \App\Support\PrivateFile::DISK);
 
         $doc = $employee->documents()->create([
             'branch_id' => $employee->branch_id,
@@ -43,7 +43,7 @@ class EmployeeDocumentController extends Controller
             return response()->json(['message' => 'Not found'], 404);
         }
 
-        Storage::disk('public')->delete($document->file_path);
+        Storage::disk(\App\Support\PrivateFile::DISK)->delete($document->file_path);
         $document->delete();
         return response()->json(['message' => 'Document deleted']);
     }
@@ -53,6 +53,6 @@ class EmployeeDocumentController extends Controller
         if ($document->employee_id !== $employee->id) {
             return response()->json(['message' => 'Not found'], 404);
         }
-        return Storage::disk('public')->download($document->file_path, $document->original_name ?: null);
+        return Storage::disk(\App\Support\PrivateFile::DISK)->download($document->file_path, $document->original_name ?: null);
     }
 }

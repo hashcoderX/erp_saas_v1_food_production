@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { endSession } from '@/lib/signOut';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -256,7 +257,7 @@ function OutletStockContent() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    endSession();
     router.push('/');
   };
 

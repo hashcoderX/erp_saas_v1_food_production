@@ -370,71 +370,47 @@ export default function InterviewReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-violet-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-violet-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Interview Report Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Interview <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">Report</span>
-          </h1>
-          <p className="text-gray-600">Track interview schedules, outcomes, and interviewer allocation with PDF/CSV export.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Interview <span>Report</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Track interview schedules, outcomes, and interviewer allocation with PDF/CSV export.</p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Candidate, code, position, interviewer"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Result</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Result</label>
               <select
                 value={resultFilter}
                 onChange={(e) => setResultFilter(e.target.value as 'all' | 'pending' | 'pass' | 'fail')}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
@@ -443,11 +419,11 @@ export default function InterviewReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Candidate Status</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Candidate Status</label>
               <select
                 value={candidateStatusFilter}
                 onChange={(e) => setCandidateStatusFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 {candidateStatusOptions.map((status) => (
@@ -456,21 +432,21 @@ export default function InterviewReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="md:col-span-2 flex items-end">
@@ -478,7 +454,7 @@ export default function InterviewReportPage() {
                 type="button"
                 onClick={() => fetchInterviewRows()}
                 disabled={loading}
-                className="w-full px-4 py-2 bg-gradient-to-r from-violet-600 to-indigo-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-violet-700 hover:to-indigo-700 disabled:opacity-60"
+                className="w-full px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -486,20 +462,20 @@ export default function InterviewReportPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               View PDF
             </button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download PDF
             </button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100">
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download CSV (Excel)
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-violet-50 to-indigo-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Total: <strong>{summary.total}</strong></span>
             <span>Pending: <strong>{summary.pending}</strong></span>
             <span>Pass: <strong>{summary.pass}</strong></span>
@@ -507,24 +483,24 @@ export default function InterviewReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Candidate Code</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Candidate Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Position</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Time</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Interviewers</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Score</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Result</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Candidate Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Candidate Code</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Candidate Name</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Position</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Time</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Interviewers</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Score</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Result</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Candidate Status</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-500">No interview records found.</td>
+                    <td colSpan={9} className="px-4 py-10 text-center text-sm text-stone-500">No interview records found.</td>
                   </tr>
                 ) : (
                   filteredRows.map((row, idx) => {
@@ -536,14 +512,14 @@ export default function InterviewReportPage() {
                     const result = (row.result || 'pending').toLowerCase();
 
                     return (
-                      <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.candidate?.candidate_code || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-900 font-medium">{candidateName}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.candidate?.position_applied || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.interview_date)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.interview_time || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{interviewerNames || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.score != null ? row.score : '-'}</td>
+                      <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.candidate?.candidate_code || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-900 font-medium">{candidateName}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.candidate?.position_applied || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.interview_date)}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.interview_time || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{interviewerNames || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.score != null ? row.score : '-'}</td>
                         <td className="px-4 py-3 text-sm">
                           <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${
                             result === 'pass'
@@ -555,7 +531,7 @@ export default function InterviewReportPage() {
                             {toResultLabel(row.result)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.candidate?.status ? row.candidate.status.toUpperCase() : '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.candidate?.status ? row.candidate.status.toUpperCase() : '-'}</td>
                       </tr>
                     );
                   })

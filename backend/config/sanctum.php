@@ -47,7 +47,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // W-20: every sign-in ends after this many minutes, even if it is in use (default 12 hours).
+    // The shorter idle timeout from Security settings applies as well.
+    'expiration' => env('SANCTUM_EXPIRATION', 720),
 
     /*
     |--------------------------------------------------------------------------

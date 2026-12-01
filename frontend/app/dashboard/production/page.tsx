@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import axios from '@/lib/http';
 import { useRouter } from 'next/navigation';
+import { SuperAdminModal } from './_components/ui';
 
 type ProductionArea = {
   id: string;
@@ -23,7 +24,6 @@ type SuperAdminModalMode = 'apply' | 'restore' | 'unlock';
 type WidgetVisibilityChange = { widget_key: string; is_visible: boolean };
 
 const productionWidgetItems = [
-  { id: 'production-nav-bar', name: 'Production Navigation Bar' },
   { id: 'production-areas-grid', name: 'Production Areas Grid' },
   { id: 'production-area-bom-card', name: 'Production BOM Area Card' },
   { id: 'production-area-planning-card', name: 'Production Planning Area Card' },
@@ -201,11 +201,6 @@ export default function ProductionPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    router.push('/');
-  };
-
   const productionAreas: ProductionArea[] = useMemo(
     () => [
       {
@@ -214,7 +209,7 @@ export default function ProductionPage() {
         code: '01',
         title: 'Formula Management - BOM',
         subtitle: 'Create and control product recipes with full costing and revision control.',
-        icon: '🧪',
+        icon: '/icons/production/bom.png',
         color: 'from-emerald-500 to-teal-500',
         bgColor: 'from-emerald-50 to-teal-50',
         features: [
@@ -232,7 +227,7 @@ export default function ProductionPage() {
         code: '02',
         title: 'Production Planning',
         subtitle: 'Plan what to produce, when to produce, and how much to produce.',
-        icon: '🗓️',
+        icon: '/icons/production/planning.png',
         color: 'from-cyan-500 to-blue-500',
         bgColor: 'from-cyan-50 to-blue-50',
         features: [
@@ -250,7 +245,7 @@ export default function ProductionPage() {
         code: '03',
         title: 'Production Execution',
         subtitle: 'Track live manufacturing with consumption, assignments, and progress visibility.',
-        icon: '🏭',
+        icon: '/icons/production/execution.png',
         color: 'from-amber-500 to-orange-500',
         bgColor: 'from-amber-50 to-orange-50',
         features: [
@@ -269,7 +264,7 @@ export default function ProductionPage() {
         code: '04',
         title: 'Quality Control',
         subtitle: 'Ensure consistent product quality and food safety across every batch.',
-        icon: '✅',
+        icon: '/icons/production/quality-control.png',
         color: 'from-violet-500 to-purple-500',
         bgColor: 'from-violet-50 to-purple-50',
         features: [
@@ -287,7 +282,7 @@ export default function ProductionPage() {
         code: '05',
         title: 'Packaging Management',
         subtitle: 'Control packing flow, labels, and finished packed output.',
-        icon: '📦',
+        icon: '/icons/production/packaging.png',
         color: 'from-rose-500 to-pink-500',
         bgColor: 'from-rose-50 to-pink-50',
         features: [
@@ -305,129 +300,131 @@ export default function ProductionPage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-purple-50 flex items-center justify-center">
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
+  const visibleAreas = productionAreas.filter((area) => isWidgetVisible(area.widgetKey));
+  const hideBtn =
+    'relative z-10 inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-purple-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
-
-      {isWidgetVisible('production-nav-bar') && <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard" className="flex items-center space-x-2 text-gray-700 hover:text-emerald-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Dashboard</span>
-              </Link>
-            </div>
-            <div className="flex items-center justify-between sm:justify-end space-x-3 sm:space-x-4">
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>Production Module Active</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                  PR
-                </div>
-                <span className="font-medium text-gray-900 text-sm sm:text-base">Production</span>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
-              >
-                Logout
-              </button>
-            </div>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        <header className="page-enter flex items-end justify-between gap-4 border-b border-stone-200 pb-5">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Production</h1>
+            <p className="mt-1 text-sm text-stone-500">
+              Recipes, planning, the production floor, quality checks and packing, in the order work moves through them.
+            </p>
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="px-4 pb-3 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('production-nav-bar', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-      </nav>}
+          {isWidgetVisible('production-areas-grid') && !widgetControlsLocked && (
+            <button
+              type="button"
+              onClick={() => stageWidgetVisibilityChange('production-areas-grid', false)}
+              className="shrink-0 rounded-md px-2 py-1 text-xs text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              Hide section
+            </button>
+          )}
+        </header>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-
-        {isWidgetVisible('production-areas-grid') && <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {productionAreas.map((area) => {
-            if (!isWidgetVisible(area.widgetKey)) return null;
-            return (
-              <div
+        {isWidgetVisible('production-areas-grid') && (
+          <section aria-label="Production areas" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {visibleAreas.map((area, index) => (
+              <article
                 key={area.id}
-                className="group relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 border border-white/20 overflow-hidden"
+                style={{ '--enter-delay': `${60 + index * 50}ms` } as React.CSSProperties}
+                className="page-enter group relative flex flex-col rounded-lg border border-stone-200 bg-white p-5 transition-colors hover:border-stone-300 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-emerald-600"
               >
-                <div className={`absolute inset-0 bg-gradient-to-br ${area.bgColor} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-
-                <div className="relative p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`w-14 h-14 bg-gradient-to-r ${area.color} rounded-xl flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                      {area.icon}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-600">
-                        {area.code}
-                      </span>
-                      {!widgetControlsLocked && (
-                        <button
-                          type="button"
-                          onClick={() => stageWidgetVisibilityChange(area.widgetKey, false)}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">{area.title}</h3>
-                  <p className="text-sm text-gray-600 mb-4">{area.subtitle}</p>
-
-                  <ul className="space-y-2 mb-5">
-                    {area.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2 text-sm text-gray-700">
-                        <span className="mt-1 h-1.5 w-1.5 rounded-full bg-gray-500"></span>
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="flex items-center justify-between">
-                    {area.path ? (
-                      <Link
-                        href={area.path}
-                        className={`px-4 py-2 bg-gradient-to-r ${area.color} text-white rounded-md text-sm font-medium hover:opacity-90 transition-opacity`}
-                      >
-                        Open {area.code}
-                      </Link>
-                    ) : (
+                <div className="flex items-start justify-between gap-3">
+                  <img
+                    src={area.icon}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-14 w-14 object-contain"
+                    draggable={false}
+                  />
+                  <div className="flex items-center gap-1">
+                    <span className="font-mono text-xs tabular-nums text-stone-400">{area.code}</span>
+                    {!widgetControlsLocked && (
                       <button
                         type="button"
-                        onClick={() => alert(`${area.title} module will be implemented next.`)}
-                        className={`px-4 py-2 bg-gradient-to-r ${area.color} text-white rounded-md text-sm font-medium hover:opacity-90 transition-opacity`}
+                        onClick={() => stageWidgetVisibilityChange(area.widgetKey, false)}
+                        className={hideBtn}
+                        aria-label={`Hide ${area.title}`}
+                        title="Hide this card"
                       >
-                        Open {area.code}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+                          <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+                        </svg>
                       </button>
                     )}
-                    <span className="text-xs text-gray-500">{area.path ? 'Live module' : 'Planned next'}</span>
                   </div>
                 </div>
 
-                <div className="absolute bottom-0 left-0 w-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500 group-hover:w-full transition-all duration-500"></div>
-              </div>
-            );
-          })}
-          {!widgetControlsLocked && <div><button type="button" onClick={() => stageWidgetVisibilityChange('production-areas-grid', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
-        </section>}
+                <h2 className="mt-4 text-base font-semibold text-stone-900">
+                  {area.path ? (
+                    // Stretched link: the whole card is clickable, the hide button sits above it (z-10).
+                    <Link href={area.path} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
+                      {area.title}
+                    </Link>
+                  ) : (
+                    area.title
+                  )}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">{area.subtitle}</p>
+
+                <ul className="mt-4 grid grid-cols-1 gap-x-5 gap-y-1.5 border-t border-stone-100 pt-4 text-[13px] text-stone-600 sm:grid-cols-2">
+                  {area.features.map((feature) => (
+                    <li key={feature} className="flex gap-2">
+                      <span aria-hidden="true" className="text-stone-300">–</span>
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-auto pt-5">
+                  {area.path ? (
+                    <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 group-hover:text-emerald-800">
+                      Open
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </span>
+                  ) : (
+                    <span className="text-sm text-stone-400">Coming soon</span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+
+        {isWidgetVisible('production-areas-grid') && visibleAreas.length === 0 && (
+          <p className="mt-6 text-sm text-stone-500">All production cards are hidden.</p>
+        )}
       </main>
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{productionWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && (
+        <SuperAdminModal
+          mode={superAdminModalMode}
+          email={superAdminEmail}
+          password={superAdminPassword}
+          onEmail={setSuperAdminEmail}
+          onPassword={setSuperAdminPassword}
+          loading={superAdminConfirmLoading}
+          hiddenItems={productionWidgetItems.filter((item) => widgetVisibility[item.id] === false)}
+          showList={restoreWidgetListVisible}
+          restoringKey={restoreWidgetLoadingKey}
+          onRestoreOne={restoreHiddenWidgetOneByOne}
+          onShowList={showRestoreWidgetList}
+          onCancel={rollbackPendingWidgetChanges}
+          onConfirm={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
+        />
+      )}
     </div>
   );
 }

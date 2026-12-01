@@ -844,57 +844,33 @@ export default function DistributionReturnsReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-green-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Returns Report Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Returns <span className="bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">Report</span>
-          </h1>
-          <p className="text-gray-600">Distribution returns by item, settlement mode, customer, and status.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Returns <span>Report</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Distribution returns by item, settlement mode, customer, and status.</p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-gray-800">Filters</h2>
+              <h2 className="text-sm font-semibold text-stone-800">Filters</h2>
               <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700">
                 Active: {activeFilterCount}
               </span>
@@ -908,14 +884,14 @@ export default function DistributionReturnsReportPage() {
               <button
                 type="button"
                 onClick={() => setShowFilters((prev) => !prev)}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
               >
                 {showFilters ? 'Hide Filters' : 'Show Filters'}
               </button>
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100"
+                className="px-3 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
               >
                 Clear All Filters
               </button>
@@ -925,21 +901,21 @@ export default function DistributionReturnsReportPage() {
           {showFilters && (
           <div className="grid grid-cols-1 md:grid-cols-8 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Return no, invoice, customer, item"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Status</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | ReturnStatus)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
@@ -948,11 +924,11 @@ export default function DistributionReturnsReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Settlement</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Settlement</label>
               <select
                 value={settlementFilter}
                 onChange={(e) => setSettlementFilter(e.target.value as 'all' | SettlementType)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="bill_deduction">Bill Deduction</option>
@@ -961,11 +937,11 @@ export default function DistributionReturnsReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Customer</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Customer</label>
               <select
                 value={customerFilter}
                 onChange={(e) => setCustomerFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 {customerOptions.map((customerName) => (
@@ -974,11 +950,11 @@ export default function DistributionReturnsReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Route</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Route</label>
               <select
                 value={routeFilter}
                 onChange={(e) => setRouteFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 {routeOptions.map((route) => (
@@ -987,11 +963,11 @@ export default function DistributionReturnsReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Billing Link</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Billing Link</label>
               <select
                 value={billingLinkFilter}
                 onChange={(e) => setBillingLinkFilter(e.target.value as BillingLinkFilter)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="with_billing">With Billing</option>
@@ -999,44 +975,44 @@ export default function DistributionReturnsReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Quick Date Range</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Quick Date Range</label>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => applyQuickDateRange(7)}
-                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                 >
                   Last 7 Days
                 </button>
                 <button
                   type="button"
                   onClick={() => applyQuickDateRange(30)}
-                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                 >
                   Last 30 Days
                 </button>
                 <button
                   type="button"
                   onClick={() => applyQuickDateRange(90)}
-                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
                 >
                   Last 90 Days
                 </button>
@@ -1047,7 +1023,7 @@ export default function DistributionReturnsReportPage() {
                 type="button"
                 onClick={() => fetchRows()}
                 disabled={loading}
-                className="px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-green-700 hover:to-teal-700 disabled:opacity-60"
+                className="px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -1059,20 +1035,20 @@ export default function DistributionReturnsReportPage() {
             <button onClick={() => void openCreateModal()} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-600 text-white hover:bg-emerald-700">
               Add Return
             </button>
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               View PDF
             </button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download PDF
             </button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100">
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download CSV (Excel)
             </button>
           </div>
 
           {isSalesRefUser && allocatedRoutes.length > 0 && (
-            <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Allocated Routes Preview</p>
+            <div className="mt-4 rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
+              <p className="text-xs font-semibold text-emerald-700">Allocated Routes Preview</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {allocatedRoutes.map((route) => (
                   <span key={route.id} className="inline-flex items-center rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-xs text-emerald-800">
@@ -1084,78 +1060,78 @@ export default function DistributionReturnsReportPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-4 border-b border-gray-100 bg-gradient-to-r from-green-50 to-teal-50 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-4 border-b border-stone-100 bg-stone-50 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Total Returns</p>
-              <p className="text-lg font-bold text-gray-900">{summary.totalReturns}</p>
+              <p className="text-[11px] text-stone-500">Total Returns</p>
+              <p className="text-lg font-bold text-stone-900">{summary.totalReturns}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Total Qty</p>
-              <p className="text-lg font-bold text-gray-900">{summary.totalQuantity.toFixed(2)}</p>
+              <p className="text-[11px] text-stone-500">Total Qty</p>
+              <p className="text-lg font-bold text-stone-900">{summary.totalQuantity.toFixed(2)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Return Amount</p>
-              <p className="text-lg font-bold text-gray-900">{formatMoney(summary.totalAmount)}</p>
+              <p className="text-[11px] text-stone-500">Return Amount</p>
+              <p className="text-lg font-bold text-stone-900">{formatMoney(summary.totalAmount)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Settlement Amount</p>
-              <p className="text-lg font-bold text-gray-900">{formatMoney(summary.settlementAmount)}</p>
+              <p className="text-[11px] text-stone-500">Settlement Amount</p>
+              <p className="text-lg font-bold text-stone-900">{formatMoney(summary.settlementAmount)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">With / Without Billing</p>
-              <p className="text-sm font-bold text-gray-900">{summary.billingCounts.withBilling} / {summary.billingCounts.withoutBilling}</p>
+              <p className="text-[11px] text-stone-500">With / Without Billing</p>
+              <p className="text-sm font-bold text-stone-900">{summary.billingCounts.withBilling} / {summary.billingCounts.withoutBilling}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Bill Deduction</p>
+              <p className="text-[11px] text-stone-500">Bill Deduction</p>
               <p className="text-lg font-bold text-emerald-700">{formatMoney(summary.settlementTotals.bill_deduction)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Cash Refund</p>
+              <p className="text-[11px] text-stone-500">Cash Refund</p>
               <p className="text-lg font-bold text-blue-700">{formatMoney(summary.settlementTotals.cash_refund)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Item Exchange</p>
+              <p className="text-[11px] text-stone-500">Item Exchange</p>
               <p className="text-lg font-bold text-purple-700">{formatMoney(summary.settlementTotals.item_exchange)}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Pending</p>
+              <p className="text-[11px] text-stone-500">Pending</p>
               <p className="text-lg font-bold text-amber-700">{summary.statusCounts.pending}</p>
             </div>
             <div className="rounded-lg border border-green-200 bg-white px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">Approved / Rejected</p>
-              <p className="text-sm font-bold text-gray-900">{summary.statusCounts.approved} / {summary.statusCounts.rejected}</p>
+              <p className="text-[11px] text-stone-500">Approved / Rejected</p>
+              <p className="text-sm font-bold text-stone-900">{summary.statusCounts.approved} / {summary.statusCounts.rejected}</p>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Return #</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Invoice #</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Customer</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Returned Item</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Qty</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Return Amt</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Settlement</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Settle Amt</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Exchange Item</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Exch. Qty</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Return #</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Invoice #</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Customer</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Returned Item</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Qty</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Return Amt</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Settlement</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Settle Amt</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Exchange Item</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Exch. Qty</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Status</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="px-4 py-10 text-center text-sm text-gray-500">No returns records found.</td>
+                    <td colSpan={12} className="px-4 py-10 text-center text-sm text-stone-500">No returns records found.</td>
                   </tr>
                 ) : (
                   pagedRows.map((row, idx) => (
-                    <tr key={`${row.id}-${row.return_number || 'no-return'}-${row.return_date || 'no-date'}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.return_number || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                    <tr key={`${row.id}-${row.return_number || 'no-return'}-${row.return_date || 'no-date'}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.return_number || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">
                         {row.distribution_invoice_id || row.invoice?.id || row.invoice?.invoice_number ? (
                           row.invoice?.invoice_number || '-'
                         ) : (
@@ -1164,25 +1140,25 @@ export default function DistributionReturnsReportPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                      <td className="px-4 py-3 text-sm text-stone-900 font-medium">
                         {(row.customer?.customer_code || '-') + ' - ' + (row.customer?.shop_name || '-')}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.return_date)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.return_date)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">
                         {row.returnedItem ? `${row.returnedItem.code || '-'} - ${row.returnedItem.name || '-'}` : '-'}
                       </td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{Number(row.total_quantity || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-900 font-semibold">{formatMoney(row.total_amount)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{Number(row.total_quantity || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-900 font-semibold">{formatMoney(row.total_amount)}</td>
                       <td className="px-4 py-3 text-sm">
                         <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${settlementBadgeClass(row.settlement_type)}`}>
                           {settlementLabel(row.settlement_type)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{formatMoney(row.settlement_amount)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{formatMoney(row.settlement_amount)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">
                         {row.exchangeItem ? `${row.exchangeItem.code || '-'} - ${row.exchangeItem.name || '-'}` : '-'}
                       </td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{Number(row.exchange_quantity || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-sm text-right text-stone-700">{Number(row.exchange_quantity || 0).toFixed(2)}</td>
                       <td className="px-4 py-3 text-sm">
                         <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${statusBadgeClass(row.status)}`}>
                           {row.status ? row.status.toUpperCase() : '-'}
@@ -1195,20 +1171,20 @@ export default function DistributionReturnsReportPage() {
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm text-gray-700">
+          <div className="px-4 py-3 border-t border-stone-100 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm text-stone-700">
               <span>Rows per page:</span>
               <select
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="rounded-md border border-gray-300 text-sm text-black px-2 py-1"
+                className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-1"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
               </select>
-              <span className="text-gray-600">
+              <span className="text-stone-600">
                 {filteredRows.length === 0 ? '0-0' : `${startIndex + 1}-${endIndex}`} of {filteredRows.length}
               </span>
             </div>
@@ -1218,18 +1194,18 @@ export default function DistributionReturnsReportPage() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={safeCurrentPage <= 1}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Prev
               </button>
-              <span className="text-sm text-gray-700 min-w-[120px] text-center">
+              <span className="text-sm text-stone-700 min-w-[120px] text-center">
                 Page {safeCurrentPage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={safeCurrentPage >= totalPages}
-                className="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-50"
               >
                 Next
               </button>
@@ -1239,16 +1215,16 @@ export default function DistributionReturnsReportPage() {
 
         {showCreateModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-6xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="w-full max-w-6xl rounded-lg border border-stone-200 bg-white p-5">
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-2xl font-semibold text-slate-900">Add Return</h3>
-                  <p className="text-sm text-slate-600">Link a return to a customer and optionally to an invoice and item.</p>
+                  <h3 className="text-2xl font-semibold text-stone-900">Add Return</h3>
+                  <p className="text-sm text-stone-600">Link a return to a customer and optionally to an invoice and item.</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-50"
                 >
                   Close
                 </button>
@@ -1262,22 +1238,22 @@ export default function DistributionReturnsReportPage() {
 
               <form onSubmit={submitCreateReturn}>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Return Number
                     <input
                       type="text"
                       value={createForm.return_number}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, return_number: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                       required
                     />
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Customer
                     <select
                       value={createForm.customer_id}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, customer_id: e.target.value, distribution_invoice_id: '' }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                       required
                     >
                       <option value="">Select Customer</option>
@@ -1288,12 +1264,12 @@ export default function DistributionReturnsReportPage() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Linked Invoice (optional)
                     <select
                       value={createForm.distribution_invoice_id}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, distribution_invoice_id: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     >
                       <option value="">Select Invoice</option>
                       {createInvoiceOptions.map((invoice) => (
@@ -1301,23 +1277,23 @@ export default function DistributionReturnsReportPage() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Return Date
                     <input
                       type="date"
                       value={createForm.return_date}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, return_date: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                       required
                     />
                   </label>
 
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Returned Item (optional)
                     <select
                       value={createForm.inventory_item_id}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, inventory_item_id: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     >
                       <option value="">Select Item</option>
                       {safeCreateInventoryItems.map((item) => (
@@ -1327,7 +1303,7 @@ export default function DistributionReturnsReportPage() {
                       ))}
                     </select>
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Total Quantity
                     <input
                       type="number"
@@ -1335,11 +1311,11 @@ export default function DistributionReturnsReportPage() {
                       step="0.01"
                       value={createForm.total_quantity}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, total_quantity: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                       required
                     />
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Total Amount
                     <input
                       type="number"
@@ -1347,16 +1323,16 @@ export default function DistributionReturnsReportPage() {
                       step="0.01"
                       value={createForm.total_amount}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, total_amount: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                       required
                     />
                   </label>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label className="text-sm font-medium text-stone-700">
                     Status
                     <select
                       value={createForm.status}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, status: e.target.value as ReturnStatus }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     >
                       <option value="pending">Pending</option>
                       <option value="approved">Approved</option>
@@ -1366,24 +1342,24 @@ export default function DistributionReturnsReportPage() {
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <label className="text-sm font-medium text-slate-700 md:col-span-1">
+                  <label className="text-sm font-medium text-stone-700 md:col-span-1">
                     Reason
                     <input
                       type="text"
                       value={createForm.reason}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, reason: e.target.value }))}
                       placeholder="Reason for return"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     />
                   </label>
-                  <label className="text-sm font-medium text-slate-700 md:col-span-2">
+                  <label className="text-sm font-medium text-stone-700 md:col-span-2">
                     Notes
                     <input
                       type="text"
                       value={createForm.notes}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, notes: e.target.value }))}
                       placeholder="Additional details"
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-black"
+                      className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                     />
                   </label>
                 </div>

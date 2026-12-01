@@ -27,6 +27,7 @@ class PayrollSettingController extends Controller
             'sunday_payment_rate' => null,
             'poya_payment_enabled' => false,
             'poya_payment_rate' => null,
+            'late_grace_minutes' => 0,
         ];
     }
 
@@ -98,7 +99,7 @@ class PayrollSettingController extends Controller
     {
         $data = $request->validate([
             'branch_id' => 'nullable|exists:companies,id',
-            'salary_mode' => 'required|in:monthly,daily',
+            'salary_mode' => 'nullable|in:monthly,daily',
             'daily_rate' => 'nullable|numeric|min:0',
             'standard_working_days' => 'required|integer|min:1|max:31',
             'prorate_by_attendance' => 'required|boolean',
@@ -106,7 +107,11 @@ class PayrollSettingController extends Controller
             'sunday_payment_rate' => 'nullable|numeric|min:0',
             'poya_payment_enabled' => 'required|boolean',
             'poya_payment_rate' => 'nullable|numeric|min:0',
+            'late_grace_minutes' => 'nullable|integer|min:0|max:120',
         ]);
+        // Daily wage is now set on each employee; the branch-wide daily rate is retired.
+        $data['salary_mode'] = 'monthly';
+        $data['daily_rate'] = null;
 
         [$tenantId, $branchId] = $this->resolveTenantBranch($request);
         if (!$tenantId || !$branchId) {
@@ -154,6 +159,7 @@ class PayrollSettingController extends Controller
                 'sunday_payment_rate' => $data['sunday_payment_enabled'] ? (float) $data['sunday_payment_rate'] : null,
                 'poya_payment_enabled' => (bool) $data['poya_payment_enabled'],
                 'poya_payment_rate' => $data['poya_payment_enabled'] ? (float) $data['poya_payment_rate'] : null,
+                'late_grace_minutes' => (int) ($data['late_grace_minutes'] ?? 0),
             ]
         );
 

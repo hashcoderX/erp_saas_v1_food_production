@@ -21,12 +21,12 @@ class StoreEmployeeRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return \App\Support\WorkSchedule::rules() + [
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'employee_nic' => 'nullable|string|max:50|unique:employees,employee_nic',
             'email' => 'required|email|unique:employees|unique:users',
-            'password' => 'required|string|min:8',
+            'password' => \App\Support\SecurityPolicy::passwordRules(),
             'role' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',

@@ -4,6 +4,7 @@ import PageSkeleton from '@/app/components/PageSkeleton';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import SupplierProfileModal from './SupplierProfileModal';
 
 interface Supplier {
   id: number;
@@ -36,6 +37,7 @@ export default function Suppliers() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [viewingSupplier, setViewingSupplier] = useState<Supplier | null>(null);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -360,8 +362,9 @@ export default function Suppliers() {
     setShowModal(true);
   };
 
+  const supplierLabelClass = 'mb-1 block text-xs font-medium text-stone-600';
   const supplierFieldClass =
-    'mt-2 block w-full rounded-2xl border border-orange-200/80 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm transition duration-200 placeholder:text-gray-400 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-100';
+    'block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
 
   const totalPages = Math.max(1, Math.ceil(suppliers.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -371,79 +374,58 @@ export default function Suppliers() {
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_25%),linear-gradient(180deg,_#fffaf5_0%,_#fff3e4_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen space-y-6 bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_23%),radial-gradient(circle_at_top_right,_rgba(245,158,11,0.12),_transparent_26%),linear-gradient(180deg,_#fffaf5_0%,_#fff7ed_42%,_#fff3e4_100%)] p-4 sm:p-6 lg:p-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      {/* Header */}
+      {isWidgetVisible('stock-suppliers-hero-card') && <div className="page-enter space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
+            <h2 className="text-lg font-semibold text-stone-900">Supplier Management</h2>
+            <p className="mt-0.5 max-w-2xl text-sm text-stone-500">Manage supplier profiles, communication channels, and payable snapshots in one polished command center.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-          </div>
-        </div>
-      </section>
-
-      {/* Header */}
-      {isWidgetVisible('stock-suppliers-hero-card') && <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/80 shadow-[0_26px_90px_-45px_rgba(194,65,12,0.5)] backdrop-blur-xl">
-        <div className="grid gap-8 px-5 py-6 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:px-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-sm font-semibold text-orange-700">
-              <span className="h-2 w-2 rounded-full bg-orange-500"></span>
-              Vendor relationship workspace
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Supplier Management</h3>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-                Manage supplier profiles, communication channels, and payable snapshots in one polished command center.
-              </p>
-            </div>
             {isWidgetVisible('stock-suppliers-add-button') && <button
               onClick={openAddModal}
-              className="inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-300/50 transition hover:scale-[1.02] hover:from-orange-600 hover:to-yellow-500"
+              className="inline-flex items-center rounded-md bg-stone-900 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-stone-700"
             >
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
               Add Supplier
             </button>}
-            {!widgetControlsLocked && isWidgetVisible('stock-suppliers-add-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-add-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-500 to-amber-500 p-5 text-white shadow-lg shadow-orange-300/45">
-              <p className="text-xs uppercase tracking-[0.24em] text-white/80">Total Suppliers</p>
-              <p className="mt-2 text-3xl font-bold">{suppliers.length}</p>
-              <p className="mt-2 text-sm text-white/85">Active vendor records in your system</p>
-            </div>
-            <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-600">Active</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{suppliers.filter((s) => s.status === 'active').length}</p>
-              <p className="mt-2 text-sm text-slate-500">Ready for procurement operations</p>
-            </div>
-            <div className="rounded-3xl border border-red-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-              <p className="text-xs uppercase tracking-[0.24em] text-red-500">Inactive</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{suppliers.filter((s) => s.status === 'inactive').length}</p>
-              <p className="mt-2 text-sm text-slate-500">Archived or paused vendors</p>
-            </div>
+            {!widgetControlsLocked && isWidgetVisible('stock-suppliers-add-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-add-button', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-hero-card', false)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700" aria-label="Hide header" title="Hide">×</button>}
           </div>
         </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        <dl className="grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Total Suppliers</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{suppliers.length}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Active vendor records in your system</dd>
+          </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Active</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{suppliers.filter((s) => s.status === 'active').length}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Ready for procurement operations</dd>
+          </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Inactive</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{suppliers.filter((s) => s.status === 'inactive').length}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Archived or paused vendors</dd>
+          </div>
+        </dl>
       </div>}
 
       {/* Suppliers Table */}
-      {isWidgetVisible('stock-suppliers-table-card') && <div className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-[0_18px_65px_-35px_rgba(194,65,12,0.42)]">
-        <div className="border-b border-orange-100 bg-gradient-to-r from-slate-900 via-orange-900 to-amber-800 px-5 py-3.5">
-          <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-100">Supplier Directory</h4>
+      {isWidgetVisible('stock-suppliers-table-card') && <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="border-b border-stone-100 px-5 py-3.5">
+          <h4 className="text-base font-semibold text-stone-900">Supplier Directory</h4>
         </div>
         <div className="px-4 py-5 sm:p-6">
           {loading ? (
@@ -452,10 +434,10 @@ export default function Suppliers() {
             </div>
           ) : suppliers.length === 0 ? (
             <div className="text-center py-8">
-              <div className="text-slate-500 text-sm">No suppliers found</div>
+              <div className="text-stone-500 text-sm">No suppliers found</div>
               <button
                 onClick={openAddModal}
-                className="mt-4 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-orange-700 hover:to-amber-600"
+                className="mt-4 rounded-full bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-700"
               >
                 Add Your First Supplier
               </button>
@@ -463,52 +445,61 @@ export default function Suppliers() {
           ) : (
             <>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200">
-                {isWidgetVisible('stock-suppliers-table-headings') && <thead className="bg-slate-100/80">
+              <table className="min-w-full divide-y divide-stone-200">
+                {isWidgetVisible('stock-suppliers-table-headings') && <thead className="bg-stone-100/80">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       Supplier
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       Contact
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       Outstanding Balance
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-[0.16em]">
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       Actions
                     </th>
                   </tr>
                 </thead>}
-                <tbody className="bg-white divide-y divide-slate-200">
+                <tbody className="bg-white divide-y divide-stone-200">
                   {paginatedSuppliers.map((supplier) => (
-                    <tr key={supplier.id} className="transition hover:bg-orange-50/35">
+                    <tr
+                      key={supplier.id}
+                      onClick={() => setViewingSupplier(supplier)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') setViewingSupplier(supplier);
+                      }}
+                      tabIndex={0}
+                      title="View supplier"
+                      className="cursor-pointer transition hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
+                    >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-10 w-10">
-                            <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center">
-                              <span className="text-orange-600 font-medium text-sm">
+                            <div className="h-10 w-10 rounded-full bg-stone-100 flex items-center justify-center">
+                              <span className="text-stone-700 font-medium text-sm">
                                 {supplier.name.charAt(0).toUpperCase()}
                               </span>
                             </div>
                           </div>
                           <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">
+                            <div className="text-sm font-medium text-stone-900">
                               {supplier.name}
                             </div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-stone-500">
                               {supplier.company}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{supplier.contact_person}</div>
-                        <div className="text-sm text-gray-500">{supplier.email}</div>
-                        <div className="text-sm text-gray-500">{supplier.phone}</div>
+                        <div className="text-sm text-stone-900">{supplier.contact_person}</div>
+                        <div className="text-sm text-stone-500">{supplier.email}</div>
+                        <div className="text-sm text-stone-500">{supplier.phone}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
@@ -519,10 +510,10 @@ export default function Suppliers() {
                           {supplier.status === 'active' ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">
                         LKR {Number(supplier.outstanding_balance).toFixed(2)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                         {isWidgetVisible('stock-suppliers-row-action-buttons') && <button
                           onClick={() => handleEdit(supplier)}
                           className="mr-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
@@ -540,23 +531,23 @@ export default function Suppliers() {
                   ))}
                 </tbody>
               </table>
-              {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-table-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+              {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-suppliers-table-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
             </div>
 
-            <div className="mt-4 flex flex-col gap-3 border-t border-orange-100 bg-orange-50/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-600">
+            <div className="mt-4 flex flex-col gap-3 border-t border-stone-200 bg-stone-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-stone-600">
                 Showing {suppliers.length === 0 ? 0 : startIndex + 1} to {endIndex} of {suppliers.length} suppliers
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Rows</label>
+                  <label className="text-xs font-semibold text-stone-500">Rows</label>
                   <select
                     value={pageSize}
                     onChange={(e) => {
                       setPageSize(Number(e.target.value));
                       setCurrentPage(1);
                     }}
-                    className="rounded-lg border border-orange-200 bg-white px-2 py-1.5 text-sm text-slate-700"
+                    className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-sm text-stone-700"
                   >
                     <option value={10}>10</option>
                     <option value={25}>25</option>
@@ -568,17 +559,17 @@ export default function Suppliers() {
                   <button
                     onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                     disabled={safeCurrentPage <= 1}
-                    className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
-                  <span className="text-sm font-semibold text-slate-700">
+                  <span className="text-sm font-semibold text-stone-700">
                     Page {safeCurrentPage} of {totalPages}
                   </span>
                   <button
                     onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                     disabled={safeCurrentPage >= totalPages}
-                    className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -592,202 +583,242 @@ export default function Suppliers() {
 
       {/* Add/Edit Modal */}
       {isWidgetVisible('stock-suppliers-modal-pane') && showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/55 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-4xl overflow-hidden rounded-[30px] border border-white/25 bg-white shadow-[0_28px_90px_-35px_rgba(234,88,12,0.55)]">
-            <div className="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.3),_transparent_42%),linear-gradient(120deg,_rgba(194,65,12,0.95)_0%,_rgba(234,88,12,0.95)_45%,_rgba(249,115,22,0.92)_100%)]"></div>
-            <div className="relative max-h-[90vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-4 px-6 pt-7 pb-6 text-white sm:px-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="supplier-form-title">
+          <form
+            onSubmit={handleSubmit}
+            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-stone-900 shadow-xl"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-6 py-4">
+              <div>
+                <h3 id="supplier-form-title" className="text-lg font-semibold">
+                  {editingSupplier ? `Edit ${editingSupplier.name}` : 'Add supplier'}
+                </h3>
+                <p className="text-sm text-stone-500">
+                  Fields marked <span className="text-rose-600">*</span> are required. Everything else can be added later.
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowModal(false)} className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Close">
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6">
+              {/* Supplier */}
+              <section className="grid gap-4 border-b border-stone-200 py-5 md:grid-cols-[160px_minmax(0,1fr)] md:gap-8">
                 <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
-                    {editingSupplier ? '✎' : '🤝'}
+                  <h4 className="text-sm font-semibold">Supplier</h4>
+                  <p className="mt-1 text-xs text-stone-500">The name used on purchase orders and GRNs.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="sup-name" className={supplierLabelClass}>
+                      Supplier name <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id="sup-name"
+                      type="text"
+                      required
+                      autoFocus
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className={supplierFieldClass}
+                      placeholder="e.g. Lanka Flour Mills"
+                    />
                   </div>
-                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                    {editingSupplier ? 'Update Supplier Profile' : 'Add New Supplier'}
-                  </h3>
-                  <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">
-                    Build a complete supplier profile with identity, contacts, and financial status in one polished workflow.
+                  <div>
+                    <label htmlFor="sup-company" className={supplierLabelClass}>
+                      Registered company name
+                    </label>
+                    <input
+                      id="sup-company"
+                      type="text"
+                      value={formData.company}
+                      onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                      className={supplierFieldClass}
+                      placeholder="If different from the supplier name"
+                    />
+                  </div>
+                  <fieldset className="sm:col-span-2">
+                    <legend className={supplierLabelClass}>Status</legend>
+                    <div className="inline-grid grid-cols-2 overflow-hidden rounded-md border border-stone-300 text-sm">
+                      {(['active', 'inactive'] as const).map((s) => (
+                        <label
+                          key={s}
+                          className={`cursor-pointer border-l border-stone-300 px-4 py-1.5 text-center first:border-l-0 ${
+                            formData.status === s ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="sup-status"
+                            value={s}
+                            checked={formData.status === s}
+                            onChange={() => setFormData({ ...formData, status: s })}
+                            className="sr-only"
+                          />
+                          {s === 'active' ? 'Active' : 'Inactive'}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-stone-500">Inactive suppliers are hidden when creating new purchase orders.</p>
+                  </fieldset>
+                </div>
+              </section>
+
+              {/* Contact */}
+              <section className="grid gap-4 border-b border-stone-200 py-5 md:grid-cols-[160px_minmax(0,1fr)] md:gap-8">
+                <div>
+                  <h4 className="text-sm font-semibold">Contact</h4>
+                  <p className="mt-1 text-xs text-stone-500">Who to call about orders and deliveries.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label htmlFor="sup-person" className={supplierLabelClass}>
+                      Contact person <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id="sup-person"
+                      type="text"
+                      required
+                      value={formData.contact_person}
+                      onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
+                      className={supplierFieldClass}
+                      placeholder="Full name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="sup-phone" className={supplierLabelClass}>
+                      Phone
+                    </label>
+                    <input
+                      id="sup-phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className={supplierFieldClass}
+                      placeholder="e.g. 0771234567"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="sup-email" className={supplierLabelClass}>
+                      Email
+                    </label>
+                    <input
+                      id="sup-email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className={supplierFieldClass}
+                      placeholder="orders@supplier.lk"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="sup-address" className={supplierLabelClass}>
+                      Address
+                    </label>
+                    <textarea
+                      id="sup-address"
+                      rows={2}
+                      value={formData.address}
+                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      className={`${supplierFieldClass} resize-none`}
+                      placeholder="Street, town"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Balance */}
+              <section className="grid gap-4 py-5 md:grid-cols-[160px_minmax(0,1fr)] md:gap-8">
+                <div>
+                  <h4 className="text-sm font-semibold">Amount owed</h4>
+                  <p className="mt-1 text-xs text-stone-500">
+                    {editingSupplier ? 'What you currently owe this supplier.' : 'Any amount already owed before using this system.'}
                   </p>
                 </div>
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="px-6 pb-6 sm:px-8 sm:pb-8">
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-                  <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Supplier Profile</p>
-                    <h4 className="mt-2 text-lg font-semibold text-gray-900">Identity and relationship</h4>
-                    <p className="mt-1 text-sm text-gray-500">Capture supplier information used across purchasing and stock operations.</p>
-
-                    <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Supplier Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          className={supplierFieldClass}
-                          placeholder="Enter supplier name"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Company</label>
-                        <input
-                          type="text"
-                          value={formData.company}
-                          onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                          className={supplierFieldClass}
-                          placeholder="Enter company name"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Contact Person *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.contact_person}
-                          onChange={(e) => setFormData({ ...formData, contact_person: e.target.value })}
-                          className={supplierFieldClass}
-                          placeholder="Enter contact person"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Status</label>
-                        <select
-                          value={formData.status}
-                          onChange={(e) => setFormData({ ...formData, status: e.target.value as 'active' | 'inactive' })}
-                          className={supplierFieldClass}
-                        >
-                          <option value="active">Active</option>
-                          <option value="inactive">Inactive</option>
-                        </select>
-                      </div>
-
-                      <div className="md:col-span-2">
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Address</label>
-                        <textarea
-                          rows={4}
-                          value={formData.address}
-                          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                          className={`${supplierFieldClass} min-h-[110px] resize-none`}
-                          placeholder="Enter full address"
-                        />
-                      </div>
-                    </div>
-                  </section>
-
-                  <div className="space-y-6">
-                    <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Contact Channels</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Communication</h4>
-                      <p className="mt-1 text-sm text-gray-500">Primary channels for PO follow-up and delivery coordination.</p>
-
-                      <div className="mt-5 space-y-4">
-                        <div>
-                          <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Email</label>
-                          <input
-                            type="email"
-                            value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            className={supplierFieldClass}
-                            placeholder="Enter email address"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Phone</label>
-                          <input
-                            type="tel"
-                            value={formData.phone}
-                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                            className={supplierFieldClass}
-                            placeholder="Enter phone number"
-                          />
-                        </div>
-                      </div>
-                    </section>
-
-                    <section className="rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 via-amber-50 to-white p-5 shadow-sm">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-500">Financial Snapshot</p>
-                      <h4 className="mt-2 text-lg font-semibold text-gray-900">Opening balance</h4>
-                      <p className="mt-1 text-sm text-gray-500">Track outstanding supplier payable at onboarding or update stage.</p>
-
-                      <div className="mt-5">
-                        <label className="block text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Outstanding Balance</label>
-                        <div className="relative mt-2">
-                          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-orange-600">LKR</span>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={formData.outstanding_balance}
-                            onChange={(e) => setFormData({ ...formData, outstanding_balance: Number(e.target.value) || 0 })}
-                            className={`${supplierFieldClass} pl-14`}
-                            placeholder="0.00"
-                          />
-                        </div>
-                      </div>
-                    </section>
+                <div className="max-w-xs">
+                  <label htmlFor="sup-balance" className={supplierLabelClass}>
+                    {editingSupplier ? 'Outstanding balance' : 'Opening balance'}
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-stone-500">LKR</span>
+                    <input
+                      id="sup-balance"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.outstanding_balance}
+                      onChange={(e) => setFormData({ ...formData, outstanding_balance: Number(e.target.value) || 0 })}
+                      className={`${supplierFieldClass} pl-12 text-right tabular-nums`}
+                      placeholder="0.00"
+                    />
                   </div>
+                  <p className="mt-1 text-xs text-stone-500">Leave at 0 for a new supplier.</p>
                 </div>
-
-                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="rounded-full border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-200 transition hover:scale-[1.01] hover:shadow-xl hover:shadow-orange-300 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {saving ? 'Saving...' : (editingSupplier ? 'Update Supplier' : 'Add Supplier')}
-                  </button>
-                </div>
-              </form>
+              </section>
             </div>
-          </div>
+
+            {/* Footer */}
+            <div className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-3">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center justify-center rounded-md bg-stone-900 px-5 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? 'Saving…' : editingSupplier ? 'Save changes' : 'Add supplier'}
+              </button>
+            </div>
+          </form>
         </div>
+      )}
+
+      {viewingSupplier && (
+        <SupplierProfileModal
+          supplier={viewingSupplier}
+          token={token}
+          onClose={() => setViewingSupplier(null)}
+          onEdit={(sup) => {
+            setViewingSupplier(null);
+            handleEdit(sup as Supplier);
+          }}
+        />
       )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/25 bg-white shadow-[0_24px_80px_-35px_rgba(239,68,68,0.6)]">
-            <div className="bg-gradient-to-r from-red-600 to-orange-500 px-6 py-5 text-white">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/55 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <div className="bg-rose-600 px-6 py-5 text-white">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-200 bg-white/10 text-xl">
                 ⚠
               </div>
               <h3 className="mt-3 text-xl font-semibold">Delete Supplier</h3>
               <p className="mt-1 text-sm text-white/90">This action is permanent and cannot be undone.</p>
             </div>
             <div className="px-6 py-5">
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-stone-600">
                 Are you sure you want to delete this supplier record from the directory?
               </p>
               <div className="mt-6 flex justify-end space-x-3">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => handleDelete(deleteConfirm)}
-                  className="rounded-full border border-transparent bg-gradient-to-r from-red-600 to-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-red-700 hover:to-orange-600"
+                  className="rounded-full border border-transparent bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
                 >
                   Delete
                 </button>
@@ -797,7 +828,7 @@ export default function Suppliers() {
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{stockSuppliersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{stockSuppliersWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import BranchSnapshot from './BranchSnapshot';
 
 interface Company {
   id: number;
@@ -16,344 +17,415 @@ interface Company {
   updated_at: string;
 }
 
-export default function Branches() {
-  const [token, setToken] = useState('');
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
-  const router = useRouter();
+type ApiError = { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };
 
+const errorMessage = (err: unknown, fallback: string) => {
+  const data = (err as ApiError)?.response?.data;
+  return (data?.errors && Object.values(data.errors).flat()[0]) || data?.message || fallback;
+};
+
+const emptyForm = { name: '', email: '', phone: '', address: '', website: '' };
+
+const primaryButton =
+  'inline-flex items-center justify-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50';
+const secondaryButton =
+  'inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50';
+const smallButton =
+  'inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-50';
+const inputClass =
+  'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+const labelClass = 'mb-1 block text-sm font-medium text-stone-700';
+
+export default function Branches() {
+  const router = useRouter();
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
-  // Form fields
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [phone, setPhone] = useState('');
-  const [website, setWebsite] = useState('');
+  const [token, setToken] = useState('');
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState('');
+  const [search, setSearch] = useState('');
+
+  const [showForm, setShowForm] = useState(false);
+  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const [deleting, setDeleting] = useState<Company | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [viewing, setViewing] = useState<Company | null>(null);
+
+  const loadCompanies = useCallback(
+    async (authToken: string) => {
+      try {
+        const response = await axios.get(`${API_URL}/api/companies`, {
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
+        const rows = response.data?.data || response.data || [];
+        setCompanies(Array.isArray(rows) ? rows : []);
+        setListError('');
+      } catch (err) {
+        setListError(errorMessage(err, 'Could not load branches.'));
+      } finally {
+        setListLoading(false);
+      }
+    },
+    [API_URL],
+  );
 
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
     if (!storedToken) {
       router.push('/');
-    } else {
+      return;
+    }
+    Promise.resolve().then(() => {
       setToken(storedToken);
-      fetchCompanies(storedToken);
-    }
-  }, [router]);
+      loadCompanies(storedToken);
+    });
+  }, [router, loadCompanies]);
 
-  const fetchCompanies = async (authToken?: string) => {
-    const tokenToUse = authToken || token;
-    if (!tokenToUse) return;
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter((c) =>
+      [c.name, c.email, c.phone, c.address, c.website].some((v) => String(v || '').toLowerCase().includes(q)),
+    );
+  }, [companies, search]);
 
-    try {
-      const response = await axios.get(`${API_URL}/api/companies`, {
-        headers: { Authorization: `Bearer ${tokenToUse}` },
-      });
-      setCompanies(response.data.data || response.data || []);
-    } catch (error) {
-      console.error('Error fetching companies:', error);
-    }
+  const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const openCreate = () => {
+    setEditingCompany(null);
+    setForm(emptyForm);
+    setFormError('');
+    setShowForm(true);
   };
 
-  const resetForm = () => {
-    setName('');
-    setEmail('');
-    setAddress('');
-    setPhone('');
-    setWebsite('');
-    setEditingCompany(null);
+  const openEdit = (company: Company) => {
+    setEditingCompany(company);
+    setForm({
+      name: company.name || '',
+      email: company.email || '',
+      phone: company.phone || '',
+      address: company.address || '',
+      website: company.website || '',
+    });
+    setFormError('');
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    if (saving) return;
+    setShowForm(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-
-    const formData = {
-      name,
-      email,
-      address,
-      phone,
-      website,
-    };
-
+    setSaving(true);
+    setFormError('');
     try {
+      const headers = { Authorization: `Bearer ${token}` };
       if (editingCompany) {
-        await axios.put(`${API_URL}/api/companies/${editingCompany.id}`, formData, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await axios.put(`${API_URL}/api/companies/${editingCompany.id}`, form, { headers });
       } else {
-        await axios.post(`${API_URL}/api/companies`, formData, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await axios.post(`${API_URL}/api/companies`, form, { headers });
       }
-      fetchCompanies();
       setShowForm(false);
-      resetForm();
-    } catch (error: any) {
-      console.error('Error saving company:', error);
-      alert(error.response?.data?.message || 'Failed to save company. Please try again.');
+      setNotice(editingCompany ? `${form.name} was updated.` : `${form.name} was added.`);
+      await loadCompanies(token);
+    } catch (err) {
+      setFormError(errorMessage(err, 'Could not save the branch. Try again.'));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleEdit = (company: Company) => {
-    setEditingCompany(company);
-    setName(company.name);
-    setEmail(company.email);
-    setAddress(company.address || '');
-    setPhone(company.phone || '');
-    setWebsite(company.website || '');
-    setShowForm(true);
-  };
-
-  const handleDelete = async (company: Company) => {
-    if (!confirm(`Are you sure you want to delete "${company.name}"?`)) return;
-
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError('');
     try {
-      await axios.delete(`${API_URL}/api/companies/${company.id}`, {
+      await axios.delete(`${API_URL}/api/companies/${deleting.id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      fetchCompanies();
-    } catch (error: any) {
-      console.error('Error deleting company:', error);
-      alert(error.response?.data?.message || 'Failed to delete company. Please try again.');
+      setNotice(`${deleting.name} was deleted.`);
+      setDeleting(null);
+      await loadCompanies(token);
+    } catch (err) {
+      setDeleteError(errorMessage(err, 'Could not delete the branch.'));
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-cyan-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-cyan-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-green-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
-
-      {/* Navigation */}
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors duration-200"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span>Back to Dashboard</span>
-              </button>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>Branch Management</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <div className="w-full px-4 py-6 sm:px-6">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-r from-teal-500 to-green-500 rounded-xl flex items-center justify-center text-white text-xl">
-                  🏢
-                </div>
-                Branch Management
-              </h1>
-              <p className="mt-2 text-gray-600">Manage your company branches and locations</p>
-            </div>
-            <button
-              onClick={() => {
-                resetForm();
-                setShowForm(true);
-              }}
-              className="bg-gradient-to-r from-teal-500 to-green-500 hover:from-teal-600 hover:to-green-600 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Add Branch
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-5">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Branches</h1>
+            <p className="mt-1 text-sm text-stone-500">Your business locations and their contact details. Select a branch to see its performance.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => router.push('/dashboard')} className={secondaryButton}>
+              Back to dashboard
+            </button>
+            <button type="button" onClick={openCreate} className={primaryButton}>
+              Add branch
             </button>
           </div>
         </div>
 
-        {/* Companies Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {companies.map((company) => (
-            <div
-              key={company.id}
-              className="bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 border border-white/20 overflow-hidden transform hover:-translate-y-2 hover:scale-105"
-            >
-              <div className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-14 h-14 bg-gradient-to-r from-teal-500 to-green-500 rounded-xl flex items-center justify-center text-2xl shadow-lg">
-                    🏢
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={() => handleEdit(company)}
-                      className="w-8 h-8 bg-blue-100 hover:bg-blue-200 rounded-lg flex items-center justify-center text-blue-600 transition-colors duration-200"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => handleDelete(company)}
-                      className="w-8 h-8 bg-red-100 hover:bg-red-200 rounded-lg flex items-center justify-center text-red-600 transition-colors duration-200"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900">{company.name}</h3>
-                    <p className="text-sm text-gray-600">{company.email}</p>
-                  </div>
-
-                  {company.phone && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                      {company.phone}
-                    </div>
-                  )}
-
-                  {company.address && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      {company.address}
-                    </div>
-                  )}
-
-                  {company.website && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                      </svg>
-                      <a href={company.website} target="_blank" rel="noopener noreferrer" className="text-teal-600 hover:underline">
-                        {company.website}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Add/Edit Modal */}
-        {showForm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)} />
-            <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">
-                  {editingCompany ? 'Edit Branch' : 'Add New Branch'}
-                </h3>
-                <button onClick={() => setShowForm(false)} className="text-gray-500 hover:text-gray-700">
-                  ✕
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Branch Name *</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-black"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-black"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-black"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
-                  <textarea
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-black"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Website</label>
-                  <input
-                    type="url"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent text-black"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-6 py-2 bg-gradient-to-r from-teal-500 to-green-500 hover:from-teal-600 hover:to-green-600 text-white rounded-lg font-medium transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {loading ? 'Saving...' : (editingCompany ? 'Update Branch' : 'Add Branch')}
-                  </button>
-                </div>
-              </form>
-            </div>
+        {notice && (
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice('')} className="text-emerald-700 hover:text-emerald-900" aria-label="Dismiss">
+              ✕
+            </button>
           </div>
         )}
-      </main>
+
+        {/* Toolbar */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-stone-500">
+            {listLoading
+              ? 'Loading…'
+              : search
+                ? `${filtered.length} of ${companies.length} branches`
+                : `${companies.length} ${companies.length === 1 ? 'branch' : 'branches'}`}
+          </p>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email, phone or address"
+            className={`${inputClass} sm:w-80`}
+          />
+        </div>
+
+        {/* List */}
+        <div className="mt-3 overflow-hidden rounded-lg border border-stone-200 bg-white">
+          {listError ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-rose-700">{listError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setListLoading(true);
+                  loadCompanies(token);
+                }}
+                className={`${secondaryButton} mt-4`}
+              >
+                Try again
+              </button>
+            </div>
+          ) : listLoading ? (
+            <p className="px-5 py-10 text-center text-sm text-stone-500">Loading branches…</p>
+          ) : companies.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <p className="text-sm font-medium text-stone-800">No branches yet</p>
+              <p className="mt-1 text-sm text-stone-500">Add your first location to use it on documents and reports.</p>
+              <button type="button" onClick={openCreate} className={`${primaryButton} mt-4`}>
+                Add branch
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-stone-500">No branches match “{search}”.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs font-medium text-stone-500">
+                  <tr>
+                    <th className="px-5 py-2.5 font-medium">Branch</th>
+                    <th className="px-5 py-2.5 font-medium">Phone</th>
+                    <th className="px-5 py-2.5 font-medium">Address</th>
+                    <th className="px-5 py-2.5 font-medium">Website</th>
+                    <th className="px-5 py-2.5 text-right font-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {filtered.map((company) => (
+                    <tr key={company.id} onClick={() => setViewing(company)} className="cursor-pointer align-top hover:bg-stone-50">
+                      <td className="px-5 py-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewing(company);
+                          }}
+                          className="text-left font-medium text-stone-900 underline-offset-2 hover:underline"
+                        >
+                          {company.name}
+                        </button>
+                        <p className="text-xs text-stone-500">{company.email}</p>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-stone-700">
+                        {company.phone || <span className="text-stone-400">—</span>}
+                      </td>
+                      <td className="max-w-xs px-5 py-3 text-stone-700">
+                        {company.address || <span className="text-stone-400">—</span>}
+                      </td>
+                      <td className="px-5 py-3">
+                        {company.website ? (
+                          <a
+                            href={company.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-stone-700 underline decoration-stone-300 underline-offset-2 hover:text-emerald-700"
+                          >
+                            {company.website.replace(/^https?:\/\//, '')}
+                          </a>
+                        ) : (
+                          <span className="text-stone-400">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex gap-2">
+                          <button type="button" onClick={() => setViewing(company)} className={smallButton}>
+                            Snapshot
+                          </button>
+                          <button type="button" onClick={() => openEdit(company)} className={smallButton}>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError('');
+                              setDeleting(company);
+                            }}
+                            className="inline-flex items-center justify-center rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {viewing && <BranchSnapshot branchId={viewing.id} branchName={viewing.name} token={token} onClose={() => setViewing(null)} />}
+
+      {/* Add / edit */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="branch-form-title">
+          <div className="absolute inset-0 bg-stone-900/40" onClick={closeForm} />
+          <div className="relative w-full max-w-lg rounded-lg border border-stone-200 bg-white">
+            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+              <h2 id="branch-form-title" className="text-base font-semibold">
+                {editingCompany ? `Edit ${editingCompany.name}` : 'Add branch'}
+              </h2>
+              <button type="button" onClick={closeForm} className="text-stone-400 hover:text-stone-700" aria-label="Close">
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className="space-y-4 px-5 py-5">
+                <div>
+                  <label htmlFor="branch-name" className={labelClass}>
+                    Branch name
+                  </label>
+                  <input id="branch-name" type="text" value={form.name} onChange={set('name')} className={inputClass} required autoFocus />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="branch-email" className={labelClass}>
+                      Email
+                    </label>
+                    <input id="branch-email" type="email" value={form.email} onChange={set('email')} className={inputClass} required />
+                  </div>
+                  <div>
+                    <label htmlFor="branch-phone" className={labelClass}>
+                      Phone <span className="font-normal text-stone-400">(optional)</span>
+                    </label>
+                    <input id="branch-phone" type="tel" value={form.phone} onChange={set('phone')} className={inputClass} />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="branch-address" className={labelClass}>
+                    Address <span className="font-normal text-stone-400">(optional)</span>
+                  </label>
+                  <textarea id="branch-address" value={form.address} onChange={set('address')} rows={3} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="branch-website" className={labelClass}>
+                    Website <span className="font-normal text-stone-400">(optional)</span>
+                  </label>
+                  <input
+                    id="branch-website"
+                    type="url"
+                    value={form.website}
+                    onChange={set('website')}
+                    placeholder="https://"
+                    className={inputClass}
+                  />
+                </div>
+                {formError && <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{formError}</p>}
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">
+                <button type="button" onClick={closeForm} className={secondaryButton}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className={primaryButton}>
+                  {saving ? 'Saving…' : editingCompany ? 'Save changes' : 'Add branch'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirm */}
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="branch-delete-title">
+          <div className="absolute inset-0 bg-stone-900/40" onClick={() => !deleteBusy && setDeleting(null)} />
+          <div className="relative w-full max-w-md rounded-lg border border-stone-200 bg-white">
+            <div className="px-5 py-5">
+              <h2 id="branch-delete-title" className="text-base font-semibold">
+                Delete {deleting.name}?
+              </h2>
+              <p className="mt-2 text-sm text-stone-600">This removes the branch and its details. It cannot be undone.</p>
+              {deleteError && <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{deleteError}</p>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">
+              <button type="button" onClick={() => setDeleting(null)} disabled={deleteBusy} className={secondaryButton}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleteBusy}
+                className="inline-flex items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleteBusy ? 'Deleting…' : 'Delete branch'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

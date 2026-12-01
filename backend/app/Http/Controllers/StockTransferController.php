@@ -131,7 +131,7 @@ class StockTransferController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to transfer stock',
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }

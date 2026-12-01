@@ -246,56 +246,50 @@ export default function FullStockReportPage() {
   const downloadPdf = () => buildPdf().save(`full-stock-report-${new Date().toISOString().split('T')[0]}.pdf`);
 
   if (!token || !accessReady) {
-    return <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-red-50 flex items-center justify-center"><PageSkeleton /></div>;
+    return <div className="flex min-h-[50vh] items-center justify-center"><PageSkeleton /></div>;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-red-50 relative overflow-hidden">
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between">
-          <Link href="/dashboard/reports" className="flex items-center space-x-2 text-black hover:text-orange-600 transition-colors"><span>Back to Reports</span></Link>
-          <span className="text-sm text-black hidden md:block">Full Stock Report Ready</span>
-        </div>
-      </nav>
+    <div className="text-stone-900">
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-black mb-2">Full <span className="bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">Stock Report</span></h1>
-          <p className="text-black">Overall stock report by type, category, and stock health.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">Full <span>Stock Report</span></h2>
+          <p className="mt-0.5 text-sm text-stone-500">Overall stock report by type, category, and stock health.</p>
         </div>
 
-        {errorMessage && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
+        {errorMessage && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow-xl p-4 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search code, item, category" className="md:col-span-2 rounded-md border border-gray-300 text-sm text-black px-2 py-2" />
-            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as any)} className="rounded-md border border-gray-300 text-sm text-black px-2 py-2">
+            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search code, item, category" className="md:col-span-2 rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2" />
+            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as any)} className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2">
               <option value="all">All Types</option>
               <option value="raw_material">Raw Material</option>
               <option value="finished_good">Finished Good</option>
             </select>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="rounded-md border border-gray-300 text-sm text-black px-2 py-2">
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2">
               <option value="all">All Status</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
-            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value as any)} className="rounded-md border border-gray-300 text-sm text-black px-2 py-2">
+            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value as any)} className="rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2">
               <option value="all">All Stock Levels</option>
               <option value="low">Low Stock</option>
               <option value="out">Out of Stock</option>
             </select>
-            <button onClick={() => fetchRows()} disabled={loading} className="md:col-span-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-red-600 rounded-md text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading...' : 'Refresh Data'}</button>
+            <button onClick={() => fetchRows()} disabled={loading} className="md:col-span-2 px-4 py-2 bg-stone-900 rounded-md text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading...' : 'Refresh Data'}</button>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700">View PDF</button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700">Download PDF</button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700">Download CSV (Excel)</button>
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">View PDF</button>
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">Download PDF</button>
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">Download CSV (Excel)</button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/95 shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-orange-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-orange-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Total: <strong>{summary.total}</strong></span>
             <span>Raw: <strong>{summary.raw}</strong></span>
             <span>Finished: <strong>{summary.finished}</strong></span>
@@ -303,45 +297,45 @@ export default function FullStockReportPage() {
             <span>Out: <strong>{summary.out}</strong></span>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50"><tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black uppercase">Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black uppercase">Item</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black uppercase">Category</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black uppercase">Current</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black uppercase">Min</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black uppercase">Max</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black uppercase">Status</th>
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50"><tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-stone-900">Code</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-stone-900">Item</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-stone-900">Type</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-stone-900">Category</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-stone-900">Current</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-stone-900">Min</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-stone-900">Max</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-stone-900">Status</th>
               </tr></thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {filteredRows.length === 0 ? <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-black">No stock items found.</td></tr> : pagedRows.map((row, idx) => (
-                  <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                    <td className="px-4 py-3 text-sm text-black">{row.code || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-black font-medium">{row.name || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-black">{toType(row.type)}</td>
-                    <td className="px-4 py-3 text-sm text-black">{row.category || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-black text-right">{formatQty(row.current_stock)}</td>
-                    <td className="px-4 py-3 text-sm text-black text-right">{formatQty(row.minimum_stock)}</td>
-                    <td className="px-4 py-3 text-sm text-black text-right">{formatQty(row.maximum_stock)}</td>
-                    <td className="px-4 py-3 text-sm text-black">{row.status ? row.status.toUpperCase() : '-'}</td>
+              <tbody className="bg-white divide-y divide-stone-100">
+                {filteredRows.length === 0 ? <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-stone-900">No stock items found.</td></tr> : pagedRows.map((row, idx) => (
+                  <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                    <td className="px-4 py-3 text-sm text-stone-900">{row.code || '-'}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900 font-medium">{row.name || '-'}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900">{toType(row.type)}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900">{row.category || '-'}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900 text-right">{formatQty(row.current_stock)}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900 text-right">{formatQty(row.minimum_stock)}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900 text-right">{formatQty(row.maximum_stock)}</td>
+                    <td className="px-4 py-3 text-sm text-stone-900">{row.status ? row.status.toUpperCase() : '-'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-black">
+          <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-stone-900">
               Showing {filteredRows.length === 0 ? 0 : pageStart + 1} to {Math.min(pageEnd, filteredRows.length)} of {filteredRows.length} records
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-sm text-black">Rows:</label>
+              <label className="text-sm text-stone-900">Rows:</label>
               <select
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="rounded-md border border-gray-300 px-2 py-1 text-sm text-black"
+                className="rounded-md border border-stone-300 px-2 py-1 text-sm text-stone-900"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -353,18 +347,18 @@ export default function FullStockReportPage() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-black hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Prev
               </button>
-              <span className="text-sm text-black">
+              <span className="text-sm text-stone-900">
                 Page {currentPage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-black hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>

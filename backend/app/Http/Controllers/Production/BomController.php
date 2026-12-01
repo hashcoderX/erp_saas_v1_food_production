@@ -31,7 +31,16 @@ class BomController extends Controller
 
     public function products(): JsonResponse
     {
-        $products = Product::orderBy('name')->get()->map(function (Product $product) {
+        // How much each product is used, for the product details view.
+        $count = fn (string $table) => \Illuminate\Support\Facades\DB::table($table)->selectRaw('product_id, COUNT(*) n')->groupBy('product_id')->pluck('n', 'product_id');
+        $bomCounts = \Illuminate\Support\Facades\DB::table('bom_headers')->where('is_active', true)->selectRaw('product_id, COUNT(*) n')->groupBy('product_id')->pluck('n', 'product_id');
+        $planCounts = $count('production_plans');
+        $orderCounts = $count('production_orders');
+        $produced = \Illuminate\Support\Facades\DB::table('production_orders')->where('status', 'completed')
+            ->selectRaw('product_id, COALESCE(SUM(produced_quantity),0) q, MAX(completed_at) last_at')
+            ->groupBy('product_id')->get()->keyBy('product_id');
+
+        $products = Product::orderBy('name')->get()->map(function (Product $product) use ($bomCounts, $planCounts, $orderCounts, $produced) {
             $blockReason = $this->resolveProductDeleteBlockReason($product);
 
             return [
@@ -40,9 +49,18 @@ class BomController extends Controller
                 'code' => $product->code,
                 'unit' => $product->unit,
                 'standard_batch_size' => $product->standard_batch_size,
+                'description' => $product->description,
                 'status' => $product->status,
+                'created_at' => $product->created_at,
                 'can_delete' => $blockReason === null,
                 'delete_block_reason' => $blockReason,
+                'usage' => [
+                    'recipes' => (int) ($bomCounts[$product->id] ?? 0),
+                    'plans' => (int) ($planCounts[$product->id] ?? 0),
+                    'production_orders' => (int) ($orderCounts[$product->id] ?? 0),
+                    'produced_quantity' => round((float) ($produced[$product->id]->q ?? 0), 3),
+                    'last_produced_at' => $produced[$product->id]->last_at ?? null,
+                ],
             ];
         })->values();
 
@@ -125,6 +143,7 @@ class BomController extends Controller
     {
         $grnBatchItems = GrnItem::with('purchaseOrderItem.inventoryItem')
             ->where('accepted_quantity', '>', 0)
+            ->whereHas('grn', fn ($q) => $q->where('store_status', 'accepted'))
             ->whereHas('purchaseOrderItem.inventoryItem', fn ($q) => $q->where('type', 'raw_material'))
             ->get();
 
@@ -264,12 +283,70 @@ class BomController extends Controller
         $boms = BomHeader::with([
             'product',
             'items.material.inventoryItem',
-        ])->orderByDesc('created_at')->get();
+        ])->where('is_active', true)->orderByDesc('created_at')->get();
+
+        // How many production runs and plans use each recipe (a recipe used in production can't be deleted).
+        $orders = \Illuminate\Support\Facades\DB::table('production_orders')->selectRaw('bom_id, COUNT(*) n')->groupBy('bom_id')->pluck('n', 'bom_id');
+        $plans = \Illuminate\Support\Facades\DB::table('production_plans')->whereNotNull('bom_id')->selectRaw('bom_id, COUNT(*) n')->groupBy('bom_id')->pluck('n', 'bom_id');
+        $boms->each(function (BomHeader $bom) use ($orders, $plans) {
+            $bom->setAttribute('production_orders_count', (int) ($orders[$bom->id] ?? 0));
+            $bom->setAttribute('plans_count', (int) ($plans[$bom->id] ?? 0));
+        });
 
         return response()->json([
             'success' => true,
             'data' => $boms,
             'message' => 'BOM records retrieved successfully',
+        ]);
+    }
+
+    /**
+     * Delete a recipe. Not allowed once production has used it; plans that named it
+     * fall back to the product's newest recipe.
+     */
+    public function destroyBom(int $bomId): JsonResponse
+    {
+        $bom = BomHeader::with('product')->find($bomId);
+        if (!$bom) {
+            return response()->json(['success' => false, 'message' => 'Recipe not found.'], 404);
+        }
+
+        $runs = \Illuminate\Support\Facades\DB::table('production_orders')->where('bom_id', $bom->id)->count();
+        $label = trim(($bom->product?->name ?? 'Recipe') . ' version ' . $bom->version);
+
+        // Used in production: the runs must keep pointing at the recipe they were made with,
+        // so it is archived (hidden from recipes and plans) instead of removed.
+        if ($runs > 0) {
+            $openPlans = \Illuminate\Support\Facades\DB::table('production_plans')
+                ->where('bom_id', $bom->id)
+                ->whereIn('status', ['draft', 'scheduled'])
+                ->whereNotExists(fn ($q) => $q->from('production_orders')->whereColumn('production_orders.production_plan_id', 'production_plans.id'));
+
+            $moved = 0;
+            \Illuminate\Support\Facades\DB::transaction(function () use ($bom, $openPlans, &$moved) {
+                $moved = (clone $openPlans)->update(['bom_id' => null]);
+                $bom->update(['is_active' => false]);
+            });
+
+            return response()->json([
+                'success' => true,
+                'archived' => true,
+                'message' => "{$label} was deleted from your recipes. It was used for {$runs} production run" . ($runs === 1 ? '' : 's') . ', so those records still show it.'
+                    . ($moved > 0 ? " {$moved} plan" . ($moved === 1 ? ' now uses' : 's now use') . ' the newest recipe for the product.' : ''),
+            ]);
+        }
+
+        $plans = \Illuminate\Support\Facades\DB::table('production_plans')->where('bom_id', $bom->id)->count();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($bom) {
+            \Illuminate\Support\Facades\DB::table('production_plans')->where('bom_id', $bom->id)->update(['bom_id' => null]);
+            $bom->items()->delete();
+            $bom->delete();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$label} was deleted." . ($plans > 0 ? " {$plans} plan" . ($plans === 1 ? ' now uses' : 's now use') . ' the newest recipe for the product.' : ''),
         ]);
     }
 
@@ -296,12 +373,14 @@ class BomController extends Controller
 
         $duplicate = BomHeader::where('product_id', $request->product_id)
             ->where('version', $request->version)
-            ->exists();
+            ->first();
 
         if ($duplicate) {
             return response()->json([
                 'success' => false,
-                'message' => 'This product already has BOM with the same version.',
+                'message' => $duplicate->is_active
+                    ? 'This product already has a recipe with the same version.'
+                    : "Version {$request->version} was used before and is kept for past production records. Use a new version name, such as v2.",
             ], 422);
         }
 

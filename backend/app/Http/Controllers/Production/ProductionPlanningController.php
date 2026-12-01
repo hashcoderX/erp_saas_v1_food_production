@@ -157,11 +157,21 @@ class ProductionPlanningController extends Controller
             ], 404);
         }
 
+        // Once batches have been started from the plan, it is part of production history.
+        $batches = \DB::table('production_orders')->where('production_plan_id', $plan->id)->count();
+        if ($batches > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Production has already started from this plan ({$batches} batch" . ($batches === 1 ? '' : 'es') . '), so it can\'t be deleted. Cancel the batches on the production floor instead.',
+            ], 422);
+        }
+
+        $label = trim(($plan->order_number ? $plan->order_number . ' · ' : '') . optional($plan->product)->name);
         $plan->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'Production plan deleted successfully',
+            'message' => $label !== '' ? "Plan {$label} was deleted." : 'Production plan deleted.',
         ]);
     }
 

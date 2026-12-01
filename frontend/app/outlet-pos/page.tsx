@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { endSession } from '@/lib/signOut';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -545,7 +546,7 @@ function OutletPosDashboardContent() {
 
   const handleLogout = () => {
     const logoutNow = () => {
-      localStorage.removeItem('token');
+      endSession();
       router.push('/');
     };
 
@@ -761,7 +762,7 @@ function OutletPosDashboardContent() {
     const bankAccountLine = paymentLabel.includes('BANK')
       ? String(sale.notes || '-')
       : '-';
-    let companyName = 'PABASARA PRODUCTS';
+    let companyName = 'CEYLONE ERP';
     let companyAddress = '-';
     let companyPhone = '-';
     let companyEmail = '-';
@@ -1719,7 +1720,7 @@ function OutletPosDashboardContent() {
                   : 'max-w-[500px]'
               }`}>
                 <div className="border-b border-dashed border-slate-300 pb-2 text-center">
-                  <p className="text-lg font-bold text-black">{String((typeof window !== 'undefined' && JSON.parse(window.localStorage.getItem('company_profile_data') || '{}')?.name) || 'PABASARA PRODUCTS')}</p>
+                  <p className="text-lg font-bold text-black">{String((typeof window !== 'undefined' && JSON.parse(window.localStorage.getItem('company_profile_data') || '{}')?.name) || 'CEYLONE ERP')}</p>
                   <p className="text-xs text-black">{String((typeof window !== 'undefined' && JSON.parse(window.localStorage.getItem('company_profile_data') || '{}')?.address) || '-')}</p>
                   <p className="text-xs text-black">Tel: {String((typeof window !== 'undefined' && JSON.parse(window.localStorage.getItem('company_profile_data') || '{}')?.phone) || '-')}</p>
                 </div>

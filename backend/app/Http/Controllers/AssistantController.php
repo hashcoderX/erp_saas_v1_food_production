@@ -25,7 +25,7 @@ class AssistantController extends Controller
             ], 422);
         }
 
-        $apiKey = (string) env('OPENAI_API_KEY', '');
+        $apiKey = (string) config('services.openai.key', '');
         if ($apiKey === '') {
             return response()->json([
                 'success' => false,
@@ -42,7 +42,7 @@ class AssistantController extends Controller
                 ->acceptJson()
                 ->timeout(60)
                 ->post('https://api.openai.com/v1/responses', [
-                    'model' => (string) env('OPENAI_MODEL', 'gpt-4.1-mini'),
+                    'model' => (string) config('services.openai.model', 'gpt-4.1-mini'),
                     'temperature' => 0.25,
                     'input' => [
                         [

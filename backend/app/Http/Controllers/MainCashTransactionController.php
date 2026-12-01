@@ -88,7 +88,11 @@ class MainCashTransactionController extends Controller
 
     private function isAdmin($user): bool
     {
-        if (!$user || !$user->employee_id) {
+        if (!$user) {
+            return false;
+        }
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -172,8 +176,11 @@ class MainCashTransactionController extends Controller
         ], 201);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'a main account entry')) {
+            return $denied;
+        }
         $transaction = MainCashTransaction::find($id);
 
         if (!$transaction) {
@@ -183,6 +190,15 @@ class MainCashTransactionController extends Controller
             ], 404);
         }
 
+        // Entries posted by an approved GRN payment or an advance payment moved real money; they are reversed from there, not deleted here.
+        if ((\Illuminate\Support\Facades\Schema::hasTable('grn_payments') && \Illuminate\Support\Facades\DB::table('grn_payments')->where('main_cash_transaction_id', $transaction->id)->exists())
+            || (\Illuminate\Support\Facades\Schema::hasColumn('advance_payments', 'main_cash_transaction_id') && \Illuminate\Support\Facades\DB::table('advance_payments')->where('main_cash_transaction_id', $transaction->id)->exists())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This entry was posted by an approved payment, which moved money out of a company account. It can\'t be deleted here; post a correcting entry instead.',
+            ], 422);
+        }
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $transaction, 'main account entry');
         $transaction->delete();
 
         return response()->json([
@@ -582,7 +598,7 @@ class MainCashTransactionController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::message($e),
             ], 422);
         }
 
@@ -669,7 +685,7 @@ class MainCashTransactionController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::message($e),
             ], 422);
         }
 

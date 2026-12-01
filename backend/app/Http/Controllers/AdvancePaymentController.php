@@ -253,8 +253,11 @@ class AdvancePaymentController extends Controller
         ], 201);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'an advance payment')) {
+            return $denied;
+        }
         $record = AdvancePayment::find($id);
         if (!$record) {
             return response()->json([
@@ -262,6 +265,7 @@ class AdvancePaymentController extends Controller
                 'message' => 'Advance payment record not found.',
             ], 404);
         }
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $record, 'advance payment (balance reversed)');
 
         DB::transaction(function () use ($record) {
             $amount = (float) $record->amount;

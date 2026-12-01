@@ -15,7 +15,8 @@ class DistributionLiveLocationController extends Controller
             return false;
         }
 
-        if (!$user->employee_id) {
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 

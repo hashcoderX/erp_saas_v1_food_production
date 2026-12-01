@@ -32,4 +32,10 @@ class PurchaseOrderItem extends Model
     {
         return $this->belongsTo(InventoryItem::class);
     }
+
+    /** GRN lines received against this order line. */
+    public function grnItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GrnItem::class, 'purchase_order_item_id');
+    }
 }

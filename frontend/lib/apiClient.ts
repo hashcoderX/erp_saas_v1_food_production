@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
 import { enforceHttpsForSecurePage, resolveApiOrigin } from './apiOrigin';
+import { attachSessionExpiryHandler } from './sessionExpiry';
 
 export function createApiClient(token?: string): AxiosInstance {
   const instance = axios.create({
@@ -23,6 +24,8 @@ export function createApiClient(token?: string): AxiosInstance {
     }
     return config;
   });
+
+  attachSessionExpiryHandler(instance);
 
   return instance;
 }

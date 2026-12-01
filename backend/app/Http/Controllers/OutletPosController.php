@@ -429,7 +429,11 @@ class OutletPosController extends Controller
 
     private function isAdmin($user): bool
     {
-        if (!$user || !$user->employee_id) {
+        if (!$user) {
+            return false;
+        }
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -1690,7 +1694,11 @@ class OutletPosController extends Controller
         }
 
         try {
-            $sale = DB::transaction(function () use ($payload, $activeOutlet, $user, $saleMode, $orderType, $isOrderMode, $isGetOrderMode, $isOrderLikeMode, $saleDate) {
+            // Pricing rules (W-04): cashiers sell at the system price, with a capped discount; managers may approve more.
+            $canApprovePricing = \App\Support\UserAccess::isManager($user);
+            $maxDiscountPercent = \App\Support\SalesPolicy::maxDiscountPercent();
+
+            $sale = DB::transaction(function () use ($payload, $activeOutlet, $user, $saleMode, $orderType, $isOrderMode, $isGetOrderMode, $isOrderLikeMode, $saleDate, $canApprovePricing, $maxDiscountPercent) {
                 $salesHasStatus = Schema::hasColumn('outlet_sales', 'status');
                 $salesHasDoNumber = Schema::hasColumn('outlet_sales', 'do_number');
                 $salesHasLoadId = Schema::hasColumn('outlet_sales', 'load_id');
@@ -1699,7 +1707,7 @@ class OutletPosController extends Controller
 
                 $stock = $this->stockByOutlet($activeOutlet->id)->keyBy('inventory_item_id');
                 $inventoryItemMap = DB::table('inventory_items')
-                    ->select('id', 'code', 'name', 'unit')
+                    ->select('id', 'code', 'name', 'unit', 'sell_price', 'unit_price')
                     ->whereIn('id', collect($payload['items'])->pluck('inventory_item_id')->map(fn ($id) => (int) $id)->all())
                     ->get()
                     ->keyBy('id');
@@ -1752,17 +1760,39 @@ class OutletPosController extends Controller
                 foreach ($payload['items'] as $line) {
                     $inventoryItemId = (int) $line['inventory_item_id'];
                     $qty = (float) $line['quantity'];
-                    $price = (float) $line['unit_price'];
                     $issueType = (string) ($line['issue_type'] ?? 'retail');
                     $discountAmount = max((float) ($line['discount_amount'] ?? 0), 0);
+                    $stockLine = $stock->get($inventoryItemId);
 
-                    if (in_array($issueType, ['free', 'sample'], true)) {
-                        $price = 0;
-                    } else {
-                        $price = max($price - $discountAmount, 0);
+                    // The selling price comes from the system, never from the screen (W-04).
+                    $itemName = (string) ($stockLine->name ?? $inventoryItemMap->get($inventoryItemId)?->name ?? "item {$inventoryItemId}");
+                    $serverPrice = (float) ($stockLine->sell_price ?? 0);
+                    if ($serverPrice <= 0) {
+                        $meta = $inventoryItemMap->get($inventoryItemId);
+                        $serverPrice = (float) ($meta->sell_price ?? 0) ?: (float) ($meta->unit_price ?? 0);
+                    }
+                    if ($serverPrice <= 0) {
+                        // No price set yet: only a manager may enter one, and it is kept as typed.
+                        if (!$canApprovePricing) {
+                            throw new \RuntimeException("{$itemName} has no selling price. Ask a manager to set the price in Stock before selling it.");
+                        }
+                        $serverPrice = max((float) $line['unit_price'], 0);
                     }
 
-                    $stockLine = $stock->get($inventoryItemId);
+                    if (in_array($issueType, ['free', 'sample'], true)) {
+                        if (!$canApprovePricing) {
+                            throw new \RuntimeException("Only a manager can give {$itemName} as a free or sample issue.");
+                        }
+                        $price = 0;
+                    } else {
+                        $discountAmount = min($discountAmount, $serverPrice);
+                        $maxDiscount = round($serverPrice * $maxDiscountPercent / 100, 2);
+                        if (!$canApprovePricing && $discountAmount - $maxDiscount > 0.004) {
+                            throw new \RuntimeException("The discount on {$itemName} is more than {$maxDiscountPercent}% of its price. Ask a manager to approve a bigger discount.");
+                        }
+                        $price = max($serverPrice - $discountAmount, 0);
+                    }
+
                     $available = $stockLine ? (float) $stockLine->available_qty : 0;
 
                     if (!$isGetOrderMode && $available < $qty) {
@@ -1782,7 +1812,7 @@ class OutletPosController extends Controller
                         'unit' => (string) ($stockLine->unit ?? $inventoryItemMeta?->unit ?? ''),
                         'issue_type' => $issueType,
                         'discount_amount' => in_array($issueType, ['free', 'sample'], true)
-                            ? (float) ($line['unit_price'] ?? 0)
+                            ? $serverPrice
                             : $discountAmount,
                         'quantity' => $qty,
                         'unit_price' => $price,
@@ -1791,6 +1821,9 @@ class OutletPosController extends Controller
                 }
 
                 $discountAmount = min(max((float) ($payload['discount_amount'] ?? 0), 0), $totalAmount);
+                if (!$canApprovePricing && $discountAmount - round($totalAmount * $maxDiscountPercent / 100, 2) > 0.004) {
+                    throw new \RuntimeException("The bill discount is more than {$maxDiscountPercent}% of the bill. Ask a manager to approve a bigger discount.");
+                }
                 $netTotalAmount = max($totalAmount - $discountAmount, 0);
                 $paidAmount = max((float) ($payload['paid_amount'] ?? 0), 0);
                 $balanceAmount = max($netTotalAmount - $paidAmount, 0);
@@ -2041,14 +2074,14 @@ class OutletPosController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::message($e),
             ], 422);
         } catch (\Exception $e) {
             $failedMessage = $isGetOrderMode ? 'Failed to record order' : 'Failed to record outlet sale';
             return response()->json([
                 'success' => false,
                 'message' => $failedMessage,
-                'error' => $e->getMessage(),
+                'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
     }
@@ -2201,7 +2234,7 @@ class OutletPosController extends Controller
                 DB::table('orders')->where('id', $orderId)->update($updateData);
             });
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed to accept order'], 500);
         }
@@ -2260,7 +2293,7 @@ class OutletPosController extends Controller
                 ]);
             });
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed to reject order'], 500);
         }
@@ -2634,6 +2667,7 @@ class OutletPosController extends Controller
 
                     $inventoryItemId = $item->inventory_item_id ? (int) $item->inventory_item_id : 0;
                     if ($inventoryItemId > 0 && isset($lockedInventoryById[$inventoryItemId])) {
+                        \App\Support\StockShortage::check($inventoryItemId, (string) ($lockedInventoryById[$inventoryItemId]->name ?? ($item->item_name ?? 'item')), (float) $requiredQty, (float) $lockedInventoryById[$inventoryItemId]->current_stock, 'factory order');
                         DB::table('inventory_items')
                             ->where('id', $inventoryItemId)
                             ->update([
@@ -2668,7 +2702,7 @@ class OutletPosController extends Controller
                 $createdDistributionDoNumber = $doNumber;
             });
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed to create DO from order'], 500);
         }
@@ -3256,7 +3290,7 @@ class OutletPosController extends Controller
                 $createdDistributionInvoiceNumber = $invoiceNumber;
             });
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed to create invoice from order'], 500);
         }

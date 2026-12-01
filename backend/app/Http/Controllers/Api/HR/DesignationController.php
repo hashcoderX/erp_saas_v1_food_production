@@ -45,10 +45,20 @@ class DesignationController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        // Set default values for required fields
+        // Designations belong to a company/branch that must exist.
+        $userBranch = (int) ($request->user()?->branch_id ?? 0);
+        $companyId = $userBranch && \Illuminate\Support\Facades\DB::table('companies')->where('id', $userBranch)->exists()
+            ? $userBranch
+            : \Illuminate\Support\Facades\DB::table('companies')->orderBy('id')->value('id');
+        if (!$companyId) {
+            return response()->json([
+                'message' => 'No company is set up yet. Create your company in Company Settings before adding designations.',
+            ], 422);
+        }
+
         $designationData = [
-            'tenant_id' => 1, // Default tenant
-            'branch_id' => 1, // Default branch
+            'tenant_id' => (int) $companyId,
+            'branch_id' => (int) $companyId,
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'salary_range_min' => $validated['salary_range_min'] ?? null,

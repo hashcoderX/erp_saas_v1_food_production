@@ -450,7 +450,8 @@ class DashboardWidgetPermissionController extends Controller
             return false;
         }
 
-        if (!$user->employee_id) {
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -612,14 +613,32 @@ class DashboardWidgetPermissionController extends Controller
                 ], 422);
             }
 
+            // W-13: this checks the Super Admin password, so it gets the same limits as sign-in:
+            // 5 wrong tries per user per 15 minutes, logged, and the Super Admin account's own lockout.
+            $limiterKey = 'widget-unlock:' . $userId;
+            $accountKey = 'login-lockout:' . strtolower(trim($email));
+            if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($limiterKey, 5)
+                || \Illuminate\Support\Facades\RateLimiter::tooManyAttempts($accountKey, \App\Support\SecurityPolicy::all()['max_failed_attempts'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Too many wrong Super Admin passwords. Try again in 15 minutes.',
+                ], 429);
+            }
+
             $superAdmin = User::query()->where('email', $email)->first();
-            $passwordOk = $superAdmin && Hash::check($password, (string) $superAdmin->password);
+            $passwordOk = Hash::check($password, (string) ($superAdmin?->password ?? '$2y$12$' . str_repeat('a', 53)));
             if (!$superAdmin || !$passwordOk || !$this->isSuperAdminUser($superAdmin)) {
+                \Illuminate\Support\Facades\RateLimiter::hit($limiterKey, \App\Support\SecurityPolicy::LOCKOUT_MINUTES * 60);
+                \Illuminate\Support\Facades\RateLimiter::hit($accountKey, \App\Support\SecurityPolicy::LOCKOUT_MINUTES * 60);
+                \App\Support\Audit::record('superadmin_confirm_failed', $user, "Wrong Super Admin confirmation from {$user->name} while unlocking widgets");
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Super Admin confirmation failed.',
                 ], 403);
             }
+            \Illuminate\Support\Facades\RateLimiter::clear($limiterKey);
+            \App\Support\Audit::record('superadmin_confirmed', $user, "Super Admin {$superAdmin->name} approved a widget change for {$user->name}");
         }
 
         $this->setWidgetVisibilityForUser($userId, $widgetKey, (bool) $payload['is_visible']);

@@ -152,9 +152,10 @@ class DistributionReturnController extends Controller
             }
 
             if ($settlementType === 'item_exchange' && !empty($payload['exchange_inventory_item_id']) && (float) ($payload['exchange_quantity'] ?? 0) > 0) {
-                $exchangeItem = InventoryItem::find($payload['exchange_inventory_item_id']);
+                $exchangeItem = InventoryItem::query()->lockForUpdate()->find($payload['exchange_inventory_item_id']);
                 if ($exchangeItem) {
                     $exchangeQty = (float) ($payload['exchange_quantity'] ?? 0);
+                    \App\Support\StockShortage::check((int) $exchangeItem->id, (string) $exchangeItem->name, $exchangeQty, (float) $exchangeItem->current_stock, 'return exchange');
                     $exchangeItem->current_stock = max(0, (float) $exchangeItem->current_stock - $exchangeQty);
                     $exchangeItem->save();
                 }

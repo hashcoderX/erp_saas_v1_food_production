@@ -18,6 +18,7 @@ class PayrollSetting extends Model
         'sunday_payment_rate',
         'poya_payment_enabled',
         'poya_payment_rate',
+        'late_grace_minutes',
     ];
 
     protected $casts = [

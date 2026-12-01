@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { askReason } from '@/lib/askReason';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -221,9 +222,14 @@ export default function AccountLedgerTemplate({
 
   const removeEntry = async (id: string | number) => {
     if (apiEndpoint) {
+      const reason = await askReason({
+        title: 'Delete this entry?',
+        message: 'Only an administrator can delete money records.',
+      });
+      if (!reason) return;
       try {
         setSaving(true);
-        await api.delete(`${apiEndpoint}/${id}`);
+        await api.delete(`${apiEndpoint}/${id}`, { data: { reason } });
         setEntries((prev) => prev.filter((entry) => entry.id !== id));
       } catch (error) {
         if (isAxiosError(error) && error.response?.status === 401) {
@@ -312,57 +318,41 @@ export default function AccountLedgerTemplate({
 
   if (!token || loading) {
     return (
-      <div className={`min-h-screen bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${gradient}`}>
-      <nav className="bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              <Link href="/dashboard/accounts" className="flex items-center space-x-2 text-gray-700 hover:text-teal-600">
-                <span>←</span>
-                <span className="font-medium text-sm sm:text-base">Back to Accounts</span>
-              </Link>
-            </div>
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <div className={`w-2 h-2 rounded-full ${accent.replace('text-', 'bg-')}`}></div>
-              <span>Ledger Active</span>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div>
 
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-8">
-        <div className="text-center">
-          <div className="inline-block p-1 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full mb-4">
-            <div className="bg-white rounded-full p-4 text-4xl">{icon}</div>
+      <main className="w-full space-y-8">
+        <div className="page-enter flex items-center gap-4">
+          {icon.startsWith('/') ? <img src={icon} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 object-contain" draggable={false} /> : null}
+          <div>
+            <h2 className="text-lg font-semibold text-stone-900">{title}</h2>
+            <p className="mt-0.5 text-sm text-stone-500">{subtitle}</p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">{title}</h1>
-          <p className="text-sm sm:text-base text-gray-600 mt-2">{subtitle}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-white/60 bg-white/85 p-5 shadow">
-            <p className="text-xs text-gray-500 uppercase">Total In</p>
-            <p className="text-2xl font-bold text-emerald-700">{money(totals.inflow)}</p>
+          <div className="rounded-lg border border-stone-200 bg-white p-5">
+            <p className="text-xs text-stone-500">Total In</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-emerald-700">{money(totals.inflow)}</p>
           </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 p-5 shadow">
-            <p className="text-xs text-gray-500 uppercase">Total Out</p>
-            <p className="text-2xl font-bold text-rose-700">{money(totals.outflow)}</p>
+          <div className="rounded-lg border border-stone-200 bg-white p-5">
+            <p className="text-xs text-stone-500">Total Out</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-rose-700">{money(totals.outflow)}</p>
           </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 p-5 shadow">
-            <p className="text-xs text-gray-500 uppercase">Current Balance</p>
-            <p className={`text-2xl font-bold ${totals.balance >= 0 ? 'text-teal-700' : 'text-rose-700'}`}>{money(totals.balance)}</p>
+          <div className="rounded-lg border border-stone-200 bg-white p-5">
+            <p className="text-xs text-stone-500">Current Balance</p>
+            <p className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${totals.balance >= 0 ? 'text-teal-700' : 'text-rose-700'}`}>{money(totals.balance)}</p>
           </div>
         </div>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Add Entry</h2>
+        <section className="rounded-lg border border-stone-200 bg-white shadow-xl p-5">
+          <h2 className="text-lg font-semibold text-stone-900 mb-4">Add Entry</h2>
           {formError ? (
             <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{formError}</div>
           ) : null}
@@ -371,12 +361,12 @@ export default function AccountLedgerTemplate({
               type="date"
               value={form.date}
               onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             />
             <select
               value={form.type}
               onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value as 'in' | 'out' }))}
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             >
               <option value="in">{inTypeLabel}</option>
               <option value="out">{outTypeLabel}</option>
@@ -388,92 +378,92 @@ export default function AccountLedgerTemplate({
               value={form.amount}
               onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
               placeholder="Amount"
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             />
             <input
               type="text"
               value={form.reference}
               onChange={(e) => setForm((prev) => ({ ...prev, reference: e.target.value }))}
               placeholder="Reference"
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             />
             <input
               type="text"
               value={form.note}
               onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
               placeholder="Note"
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             />
             <button
               type="button"
               onClick={addEntry}
               disabled={saving}
-              className="rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-semibold px-4 py-2 hover:from-emerald-700 hover:to-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md bg-stone-900 text-white text-sm font-semibold px-4 py-2 hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Add Entry'}
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-teal-50 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <section className="rounded-lg border border-stone-200 bg-white shadow-xl overflow-hidden">
+          <div className="p-4 border-b border-stone-100 bg-stone-50 grid grid-cols-1 md:grid-cols-3 gap-3">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search notes, refs"
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             />
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as 'all' | 'in' | 'out')}
-              className="rounded-md border border-gray-300 text-sm text-black px-3 py-2"
+              className="rounded-md border border-stone-300 text-sm text-black px-3 py-2"
             >
               <option value="all">All Types</option>
               <option value="in">{inTypeLabel}</option>
               <option value="out">{outTypeLabel}</option>
             </select>
-            <div className="text-sm text-gray-600 flex items-center md:justify-end">
+            <div className="text-sm text-stone-600 flex items-center md:justify-end">
               Entries: <span className="font-semibold ml-1">{filteredEntries.length}</span>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Reference</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Note</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Type</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Reference</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Note</th>
                   {showAccountingColumns ? (
                     <>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Credit</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Debit</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Balance</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Credit</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Debit</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Balance</th>
                     </>
                   ) : (
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Amount</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Amount</th>
                   )}
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Action</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Action</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredEntries.length === 0 ? (
                   <tr>
-                    <td colSpan={showAccountingColumns ? 8 : 6} className="px-4 py-10 text-center text-sm text-gray-500">No ledger entries yet.</td>
+                    <td colSpan={showAccountingColumns ? 8 : 6} className="px-4 py-10 text-center text-sm text-stone-500">No ledger entries yet.</td>
                   </tr>
                 ) : (
                   paginatedEntries.map((entry, idx) => (
-                    <tr key={entry.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{formatDateTime(entry.created_at || entry.date)}</td>
+                    <tr key={entry.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/50'}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{formatDateTime(entry.created_at || entry.date)}</td>
                       <td className="px-4 py-3 text-sm">
                         <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${entry.type === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                           {entry.type === 'in' ? inTypeLabel : outTypeLabel}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{entry.reference || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{entry.note || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{entry.reference || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{entry.note || '-'}</td>
                       {showAccountingColumns ? (
                         <>
                           <td className="px-4 py-3 text-sm text-right font-semibold text-emerald-700">
@@ -509,7 +499,7 @@ export default function AccountLedgerTemplate({
           </div>
 
           {enablePagination ? (
-            <div className="flex flex-col gap-3 border-t border-gray-100 bg-white/80 px-4 py-3 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
               <p>
                 Showing {pageStart}-{pageEnd} of {filteredEntries.length} entries
               </p>
@@ -518,18 +508,18 @@ export default function AccountLedgerTemplate({
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                   disabled={safeCurrentPage === 1 || filteredEntries.length === 0}
-                  className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-stone-300 px-4 py-1.5 font-semibold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-semibold text-gray-700">
+                <span className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 font-semibold text-stone-700">
                   Page {safeCurrentPage} of {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                   disabled={safeCurrentPage === totalPages || filteredEntries.length === 0}
-                  className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-stone-300 px-4 py-1.5 font-semibold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>

@@ -23,7 +23,7 @@ class LoadExpenseController extends Controller
 
         $rows->transform(function (LoadExpense $row) {
             $row->bill_attachment_url = $row->bill_attachment_path
-                ? asset('storage/' . ltrim($row->bill_attachment_path, '/'))
+                ? \App\Support\PrivateFile::url($row->bill_attachment_path)
                 : null;
 
             return $row;
@@ -59,7 +59,7 @@ class LoadExpenseController extends Controller
         $billAttachmentPath = null;
 
         if ($request->hasFile('bill_attachment')) {
-            $billAttachmentPath = $request->file('bill_attachment')->store('load-expense-bills', 'public');
+            $billAttachmentPath = $request->file('bill_attachment')->store('load-expense-bills', \App\Support\PrivateFile::DISK);
         }
 
         try {
@@ -89,14 +89,14 @@ class LoadExpenseController extends Controller
                 ]);
 
                 $expense->bill_attachment_url = $expense->bill_attachment_path
-                    ? asset('storage/' . ltrim($expense->bill_attachment_path, '/'))
+                    ? \App\Support\PrivateFile::url($expense->bill_attachment_path)
                     : null;
 
                 return $expense;
             });
         } catch (\Throwable $throwable) {
             if ($billAttachmentPath) {
-                Storage::disk('public')->delete($billAttachmentPath);
+                Storage::disk(\App\Support\PrivateFile::DISK)->delete($billAttachmentPath);
             }
 
             throw $throwable;

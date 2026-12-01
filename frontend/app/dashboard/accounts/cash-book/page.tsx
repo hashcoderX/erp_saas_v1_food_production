@@ -565,42 +565,28 @@ export default function CashBookPage() {
 
   if (!token || loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.2),_transparent_24%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.14),_transparent_28%),linear-gradient(180deg,_#f0f9ff_0%,_#ecfeff_48%,_#f0fdfa_100%)]">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.2),_transparent_24%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.16),_transparent_30%),linear-gradient(180deg,_#f0f9ff_0%,_#ecfeff_48%,_#f0fdfa_100%)]">
-      <nav className="relative z-10 bg-white/75 backdrop-blur-xl shadow-lg border-b border-white/30">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 gap-3">
-            <Link href="/dashboard/accounts" className="flex items-center space-x-2 text-gray-700 hover:text-sky-600">
-              <span>←</span>
-              <span className="font-medium text-sm sm:text-base">Back to Accounts</span>
-            </Link>
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-sky-500 rounded-full"></div>
-              <span>Cash Book Journal</span>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div>
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-7">
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-[0_18px_65px_-35px_rgba(13,148,136,0.45)] overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-amber-50 to-orange-50">
-            <h2 className="text-base font-semibold text-gray-900">Transfer and Withdrawal Journal</h2>
-            <p className="text-xs text-gray-600 mt-1">Debit/Credit postings for funding transfers and cash withdrawals.</p>
+      <main className="w-full space-y-7">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-stone-100 bg-stone-50">
+            <h2 className="text-base font-semibold text-stone-900">Transfer and Withdrawal Journal</h2>
+            <p className="text-xs text-stone-600 mt-1">Debit/Credit postings for funding transfers and cash withdrawals.</p>
           </div>
 
-          <div className="border-b border-gray-100 bg-white/80 px-5 py-4">
+          <div className="border-b border-stone-100 bg-white px-5 py-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
               <select
                 value={journalFilters.entryType}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, entryType: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               >
                 <option value="all">All Entry Types</option>
                 <option value="transfer">Transfer</option>
@@ -610,7 +596,7 @@ export default function CashBookPage() {
               <select
                 value={journalFilters.txMark}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, txMark: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               >
                 <option value="all">All Tx Marks</option>
                 <option value="Transfer In">Transfer In</option>
@@ -625,7 +611,7 @@ export default function CashBookPage() {
               <select
                 value={journalFilters.accountMark}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, accountMark: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               >
                 <option value="all">All Accounts</option>
                 <option value="Cash">Cash</option>
@@ -637,7 +623,7 @@ export default function CashBookPage() {
               <select
                 value={journalFilters.status}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, status: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
@@ -649,14 +635,14 @@ export default function CashBookPage() {
                 type="date"
                 value={journalFilters.fromDate}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, fromDate: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               />
 
               <input
                 type="date"
                 value={journalFilters.toDate}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, toDate: e.target.value }))}
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm"
               />
 
               <input
@@ -664,7 +650,7 @@ export default function CashBookPage() {
                 value={journalFilters.search}
                 onChange={(e) => setJournalFilters((prev) => ({ ...prev, search: e.target.value }))}
                 placeholder="Search ref, note, account..."
-                className="rounded-xl border border-gray-300 text-sm text-black px-3 py-2.5 shadow-sm md:col-span-5"
+                className="rounded-xl border border-stone-300 text-sm text-black px-3 py-2.5 shadow-sm md:col-span-5"
               />
 
               <button
@@ -680,7 +666,7 @@ export default function CashBookPage() {
                     search: '',
                   })
                 }
-                className="rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50"
+                className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50"
               >
                 Reset Filters
               </button>
@@ -688,31 +674,31 @@ export default function CashBookPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-[900px] divide-y divide-gray-200">
-              <thead className="bg-slate-100/90">
+            <table className="min-w-[900px] divide-y divide-stone-200">
+              <thead className="bg-stone-100/90">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Company</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Debit</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Debit Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Credit</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Credit Amount</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Balance (Account)</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase">Reference</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Type</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Company</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Debit</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-500">Debit Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Credit</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-500">Credit Amount</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-stone-500">Balance (Account)</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Reference</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredJournalRows.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-500">No journal entries match current filters.</td>
+                    <td colSpan={10} className="px-4 py-10 text-center text-sm text-stone-500">No journal entries match current filters.</td>
                   </tr>
                 ) : (
                   paginatedJournalEntries.map((entry, idx) => (
-                    <tr key={entry.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/45'} transition hover:bg-amber-50/35`}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{formatJournalDateTime(entry.posted_at, entry.date)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                    <tr key={entry.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/45'} transition hover:bg-amber-50/35`}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{formatJournalDateTime(entry.posted_at, entry.date)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="capitalize">{entry.entry_type || 'transfer'}</span>
                           <span
@@ -724,12 +710,12 @@ export default function CashBookPage() {
                                   : entry.txMark === 'Cheque Deposit'
                                     ? 'bg-cyan-100 text-cyan-700'
                                     : entry.txMark === 'Cheque Return'
-                                      ? 'bg-orange-100 text-orange-700'
+                                      ? 'bg-stone-100 text-stone-800'
                                       : entry.txMark === 'Pending Receipt'
                                         ? 'bg-amber-100 text-amber-700'
                                         : entry.txMark === 'Withdrawal'
-                                          ? 'bg-orange-100 text-orange-700'
-                                          : 'bg-slate-100 text-slate-700'
+                                          ? 'bg-stone-100 text-stone-800'
+                                          : 'bg-stone-100 text-stone-700'
                             }`}
                           >
                             {entry.txMark}
@@ -742,14 +728,14 @@ export default function CashBookPage() {
                                   ? 'bg-sky-100 text-sky-700'
                                   : entry.accountMark === 'Cheque'
                                     ? 'bg-violet-100 text-violet-700'
-                                    : 'bg-gray-100 text-gray-700'
+                                    : 'bg-stone-100 text-stone-700'
                             }`}
                           >
                             {entry.accountMark}
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-semibold">{entry.company_name}</td>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-semibold">{entry.company_name}</td>
                       <td className="px-4 py-3 text-sm text-emerald-700">{entry.displayDebitAccount}</td>
                       <td className="px-4 py-3 text-sm text-right font-semibold text-emerald-700">
                         {money(Number(entry.displayDebitAmount || 0))}
@@ -760,24 +746,24 @@ export default function CashBookPage() {
                       </td>
                       <td className="px-4 py-3 text-sm text-right font-semibold text-cyan-700">
                         <div className="flex flex-col items-end">
-                          <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-600">{entry.balanceLabel}</span>
+                          <span className="text-[10px] font-semibold text-cyan-600">{entry.balanceLabel}</span>
                           <span>{money(entry.runningBalance)}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+                      <td className="px-4 py-3 text-sm text-stone-700">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
                             entry.status === 'pending'
                               ? 'bg-amber-100 text-amber-700'
                               : entry.status === 'accepted'
                                 ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-slate-100 text-slate-700'
+                                : 'bg-stone-100 text-stone-700'
                           }`}
                         >
                           {entry.status || 'completed'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{entry.reference || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{entry.reference || '-'}</td>
                     </tr>
                   ))
                 )}
@@ -785,7 +771,7 @@ export default function CashBookPage() {
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-gray-100 bg-white/80 px-5 py-4 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-5 py-4 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
             <p>
               Showing {journalRangeStart}-{journalRangeEnd} of {filteredJournalRows.length} entries
               {filteredJournalRows.length !== journalRows.length ? ` (filtered from ${journalRows.length})` : ''}
@@ -795,18 +781,18 @@ export default function CashBookPage() {
                 type="button"
                 onClick={() => setJournalPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentJournalPage === 1 || filteredJournalRows.length === 0}
-                className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-full border border-stone-300 px-4 py-1.5 font-semibold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
-              <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-semibold text-gray-700">
+              <span className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 font-semibold text-stone-700">
                 Page {currentJournalPage} of {totalJournalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setJournalPage((prev) => Math.min(totalJournalPages, prev + 1))}
                 disabled={currentJournalPage === totalJournalPages || filteredJournalRows.length === 0}
-                className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-full border border-stone-300 px-4 py-1.5 font-semibold text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>

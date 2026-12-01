@@ -233,6 +233,21 @@ export const DEPARTMENT_LIST_GROUPS: Array<{ category: string; items: string[] }
   },
 ];
 
+/** The default list in the order shown, each name once (first category wins). */
+export const DEPARTMENT_LIST_ROWS: Array<{ name: string; category: string }> = (() => {
+  const seen = new Set<string>();
+  const rows: Array<{ name: string; category: string }> = [];
+  for (const group of DEPARTMENT_LIST_GROUPS) {
+    for (const name of group.items) {
+      const key = name.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ name, category: group.category });
+    }
+  }
+  return rows;
+})();
+
 export const DEPARTMENT_LIST_OPTIONS = Array.from(
   new Set(DEPARTMENT_LIST_GROUPS.flatMap((group) => group.items))
 ).sort((a, b) => a.localeCompare(b));

@@ -72,3 +72,27 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .login-blob, .login-particle, .login-sheen, .login-enter { animation: none; }
 }
+
+/* SaaraAI wordmark (assistant page): letter-by-letter reveal */
+@keyframes saara-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.saara-reveal {
+  display: inline-block;
+  padding-right: 0.08em;
+  animation: saara-reveal 0.7s steps(7, end) 0.2s both;
+}
+
+/* Assistant page entrance: short fade + rise, staggered via --enter-delay */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter {
+  animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .saara-reveal, .page-enter { animation: none; }
+}

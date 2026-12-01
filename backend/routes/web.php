@@ -1,20 +1,24 @@
 <?php
 
+use App\Support\PrivateFile;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
-use App\Models\Candidate;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-// Public media route for candidate photos, avoids symlink issues on some Windows setups
-Route::get('/media/candidates/{candidate}/photo', function (Candidate $candidate) {
-    if (!$candidate->photo_path) {
+// Private files (candidate photos and CVs, documents, expense bills) through short-lived signed links.
+// The old public /media/candidates/{id}/photo route let anyone count through IDs (W-11).
+Route::get('/files/{path}', function (string $path) {
+    $relative = PrivateFile::decode($path);
+    $disk = $relative ? PrivateFile::disk($relative) : null;
+    if (!$disk) {
         abort(404);
     }
-    if (!Storage::disk('public')->exists($candidate->photo_path)) {
-        abort(404);
-    }
-    return Storage::disk('public')->response($candidate->photo_path);
-})->name('candidate.photo');
+
+    return $disk->response($relative, null, [
+        'Cache-Control' => 'private, max-age=600',
+        'X-Content-Type-Options' => 'nosniff',
+        'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+    ]);
+})->where('path', '[A-Za-z0-9_\-]+')->middleware('signed')->name('private.file');

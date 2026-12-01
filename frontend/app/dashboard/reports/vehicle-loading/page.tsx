@@ -234,12 +234,17 @@ export default function VehicleLoadingReportPage() {
       const loadsData = toArray<LoadRow>(loadsRes.data);
       const loadIds = loadsData.map((load) => Number(load.id)).filter((id) => Number.isFinite(id) && id > 0);
 
-      const allItemsRes = await axios.get(`${API_URL}/api/vehicle-loading/load-items`, {
-        headers: { Authorization: `Bearer ${tokenToUse}`, Accept: 'application/json' },
-        params: { load_ids: loadIds.join(',') },
-      });
-
-      const allItems = toArray<LoadItemRow>(allItemsRes.data);
+      // No loads yet: nothing to fetch (an empty load_ids list is rejected by the API).
+      const allItems = loadIds.length
+        ? toArray<LoadItemRow>(
+            (
+              await axios.get(`${API_URL}/api/vehicle-loading/load-items`, {
+                headers: { Authorization: `Bearer ${tokenToUse}`, Accept: 'application/json' },
+                params: { load_ids: loadIds.join(',') },
+              })
+            ).data
+          )
+        : [];
       const itemsByLoadId = new Map<number, LoadItemRow[]>();
       allItems.forEach((item) => {
         const loadId = Number(item.load_id || 0);
@@ -685,74 +690,50 @@ export default function VehicleLoadingReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-indigo-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>Vehicle Loading Report Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Vehicle Loading <span className="bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">Report</span>
-          </h1>
-          <p className="text-gray-600">Track loads by route, vehicle, and status with PDF and CSV export.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">
+            Vehicle Loading <span>Report</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-stone-500">Track loads by route, vehicle, and status with PDF and CSV export.</p>
           {companyBrand?.name && (
-            <p className="text-xs text-gray-600 mt-2">Branded for {companyBrand.name}</p>
+            <p className="text-xs text-stone-600 mt-2">Branded for {companyBrand.name}</p>
           )}
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {errorMessage}
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Load no, vehicle, route, driver"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Status</label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | LoadStatus)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               >
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
@@ -762,21 +743,21 @@ export default function VehicleLoadingReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
             <div className="flex items-end">
@@ -784,7 +765,7 @@ export default function VehicleLoadingReportPage() {
                 type="button"
                 onClick={() => fetchRows()}
                 disabled={loading}
-                className="w-full px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-indigo-700 hover:to-blue-700 disabled:opacity-60"
+                className="w-full px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loading ? 'Loading...' : 'Refresh Data'}
               </button>
@@ -792,20 +773,20 @@ export default function VehicleLoadingReportPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               View PDF
             </button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download PDF
             </button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100">
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">
               Download CSV (Excel)
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-blue-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Total: <strong>{summary.total}</strong></span>
             <span>Pending: <strong>{summary.pending}</strong></span>
             <span>In Transit: <strong>{summary.inTransit}</strong></span>
@@ -816,36 +797,36 @@ export default function VehicleLoadingReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Load No</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Load Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Delivery Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Vehicle</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Route</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Driver</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Items</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Qty</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Load Value</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Action</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Load No</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Load Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Delivery Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Vehicle</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Route</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Driver</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Status</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Items</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Qty</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Load Value</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Action</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-gray-500">No vehicle loading records found.</td>
+                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-stone-500">No vehicle loading records found.</td>
                   </tr>
                 ) : (
                   pagedRows.map((row, idx) => (
-                    <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.load_number || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.load_date)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.delivery_date || null)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-medium">{row.vehicle?.registration_number || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{row.route?.name || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{personName(row.driver)}</td>
+                    <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.load_number || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.load_date)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.delivery_date || null)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-medium">{row.vehicle?.registration_number || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{row.route?.name || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700">{personName(row.driver)}</td>
                       <td className="px-4 py-3 text-sm">
                         <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${
                           row.status === 'delivered'
@@ -859,9 +840,9 @@ export default function VehicleLoadingReportPage() {
                           {toStatusLabel(row.status)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 text-right">{row.item_count}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700 text-right">{Number(row.total_qty || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-sm text-gray-900 font-semibold text-right">{formatMoney(row.total_load_value)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700 text-right">{row.item_count}</td>
+                      <td className="px-4 py-3 text-sm text-stone-700 text-right">{Number(row.total_qty || 0).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-sm text-stone-900 font-semibold text-right">{formatMoney(row.total_load_value)}</td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
@@ -878,17 +859,17 @@ export default function VehicleLoadingReportPage() {
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-gray-600">
+          <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-stone-600">
               Showing {filteredRows.length === 0 ? 0 : pageStart + 1} to {Math.min(pageEnd, filteredRows.length)} of {filteredRows.length} records
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-sm text-gray-600">Rows:</label>
+              <label className="text-sm text-stone-600">Rows:</label>
               <select
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="rounded-md border border-gray-300 px-2 py-1 text-sm text-black"
+                className="rounded-md border border-stone-300 px-2 py-1 text-sm text-stone-900"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -900,18 +881,18 @@ export default function VehicleLoadingReportPage() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Prev
               </button>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-stone-700">
                 Page {currentPage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -921,11 +902,11 @@ export default function VehicleLoadingReportPage() {
 
         {showDetailsModal && (
           <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4">
-            <div className="relative w-full max-w-7xl overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl">
-              <div className="flex items-center justify-between border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-blue-50 px-5 py-4">
+            <div className="relative w-full max-w-7xl overflow-hidden rounded-lg border border-stone-200 bg-white">
+              <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-5 py-4">
                 <div>
-                  <h3 className="text-xl font-semibold text-gray-900">Vehicle Load Details</h3>
-                  <p className="text-xs text-gray-600">Preview complete load information and item lines</p>
+                  <h3 className="text-xl font-semibold text-stone-900">Vehicle Load Details</h3>
+                  <p className="text-xs text-stone-600">Preview complete load information and item lines</p>
                 </div>
                 <button
                   type="button"
@@ -936,7 +917,7 @@ export default function VehicleLoadingReportPage() {
                     setDeliverySummary(null);
                     setDetailsError('');
                   }}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                  className="rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
                 >
                   Close
                 </button>
@@ -944,93 +925,93 @@ export default function VehicleLoadingReportPage() {
 
               <div className="max-h-[82vh] overflow-y-auto p-5">
                 {detailsLoading ? (
-                  <div className="py-12 text-center text-sm text-gray-600">Loading load details...</div>
+                  <div className="py-12 text-center text-sm text-stone-600">Loading load details...</div>
                 ) : detailsError ? (
-                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{detailsError}</div>
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{detailsError}</div>
                 ) : !selectedLoadDetails ? (
-                  <div className="py-10 text-center text-sm text-gray-600">No details available.</div>
+                  <div className="py-10 text-center text-sm text-stone-600">No details available.</div>
                 ) : (
                   <div className="space-y-5">
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Load Number</p>
-                        <p className="text-sm font-semibold text-gray-900">{selectedLoadDetails.load_number || '-'}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Load Number</p>
+                        <p className="text-sm font-semibold text-stone-900">{selectedLoadDetails.load_number || '-'}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Status</p>
-                        <p className="text-sm font-semibold text-gray-900">{toStatusLabel(selectedLoadDetails.status)}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Status</p>
+                        <p className="text-sm font-semibold text-stone-900">{toStatusLabel(selectedLoadDetails.status)}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Load Date</p>
-                        <p className="text-sm font-semibold text-gray-900">{toDateLabel(selectedLoadDetails.load_date)}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Load Date</p>
+                        <p className="text-sm font-semibold text-stone-900">{toDateLabel(selectedLoadDetails.load_date)}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Delivery Date</p>
-                        <p className="text-sm font-semibold text-gray-900">{toDateLabel(selectedLoadDetails.delivery_date || null)}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Delivery Date</p>
+                        <p className="text-sm font-semibold text-stone-900">{toDateLabel(selectedLoadDetails.delivery_date || null)}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Vehicle</p>
-                        <p className="text-sm font-semibold text-gray-900">{selectedLoadDetails.vehicle?.registration_number || '-'}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Vehicle</p>
+                        <p className="text-sm font-semibold text-stone-900">{selectedLoadDetails.vehicle?.registration_number || '-'}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Driver</p>
-                        <p className="text-sm font-semibold text-gray-900">{personName(selectedLoadDetails.driver)}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Driver</p>
+                        <p className="text-sm font-semibold text-stone-900">{personName(selectedLoadDetails.driver)}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Sales Ref</p>
-                        <p className="text-sm font-semibold text-gray-900">{personName(selectedLoadDetails.sales_ref || selectedLoadDetails.salesRef)}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Sales Ref</p>
+                        <p className="text-sm font-semibold text-stone-900">{personName(selectedLoadDetails.sales_ref || selectedLoadDetails.salesRef)}</p>
                       </div>
-                      <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-                        <p className="text-xs uppercase tracking-wide text-gray-500">Route</p>
-                        <p className="text-sm font-semibold text-gray-900">{selectedLoadDetails.route?.name || '-'}</p>
+                      <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                        <p className="text-xs text-stone-500">Route</p>
+                        <p className="text-sm font-semibold text-stone-900">{selectedLoadDetails.route?.name || '-'}</p>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-gray-200 bg-white p-4">
-                      <p className="text-xs uppercase tracking-wide text-gray-500">Notes</p>
-                      <p className="mt-1 text-sm text-gray-800">{selectedLoadDetails.notes || '-'}</p>
+                    <div className="rounded-lg border border-stone-200 bg-white p-4">
+                      <p className="text-xs text-stone-500">Notes</p>
+                      <p className="mt-1 text-sm text-stone-800">{selectedLoadDetails.notes || '-'}</p>
                     </div>
 
                     {deliverySummary && (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2">
-                        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2">
-                          <p className="text-xs text-indigo-700">Loaded Qty</p>
+                        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2">
+                          <p className="text-xs text-stone-500">Loaded Qty</p>
                           <p className="text-sm font-semibold text-indigo-900">{Number(detailsMetrics.loadedQtyTotal || 0).toFixed(2)}</p>
                         </div>
-                        <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2">
-                          <p className="text-xs text-sky-700">Loaded Value</p>
+                        <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                          <p className="text-xs text-stone-500">Loaded Value</p>
                           <p className="text-sm font-semibold text-sky-900">{formatMoney(Number(detailsMetrics.loadedValueTotal || 0))}</p>
                         </div>
                       </div>
                     )}
 
-                    <div className="overflow-x-auto rounded-xl border border-gray-200">
-                      <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
+                    <div className="overflow-x-auto rounded-lg border border-stone-200">
+                      <table className="min-w-full divide-y divide-stone-200">
+                        <thead className="bg-stone-50">
                           <tr>
-                            <th className="px-3 py-2 text-left text-xs font-medium uppercase text-gray-600">Product Code</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium uppercase text-gray-600">Name</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium uppercase text-gray-600">Type</th>
-                            <th className="px-3 py-2 text-right text-xs font-medium uppercase text-gray-600">Loaded Qty</th>
-                            <th className="px-3 py-2 text-right text-xs font-medium uppercase text-gray-600">Cost Price</th>
-                            <th className="px-3 py-2 text-right text-xs font-medium uppercase text-gray-600">Load Valuation</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-stone-600">Product Code</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-stone-600">Name</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-stone-600">Type</th>
+                            <th className="px-3 py-2 text-right text-xs font-medium text-stone-600">Loaded Qty</th>
+                            <th className="px-3 py-2 text-right text-xs font-medium text-stone-600">Cost Price</th>
+                            <th className="px-3 py-2 text-right text-xs font-medium text-stone-600">Load Valuation</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 bg-white">
+                        <tbody className="divide-y divide-stone-100 bg-white">
                           {detailsMetrics.loadedRows.length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="px-3 py-6 text-center text-sm text-gray-500">No loaded item rows found.</td>
+                              <td colSpan={6} className="px-3 py-6 text-center text-sm text-stone-500">No loaded item rows found.</td>
                             </tr>
                           ) : (
                             detailsMetrics.loadedRows.map((item) => {
                               return (
                                 <tr key={item.id}>
-                                  <td className="px-3 py-2 text-sm text-gray-700">{item.product_code || '-'}</td>
-                                  <td className="px-3 py-2 text-sm text-gray-900 font-medium">{item.name || '-'}</td>
-                                  <td className="px-3 py-2 text-sm text-gray-700">{item.type || '-'}</td>
-                                  <td className="px-3 py-2 text-sm text-gray-700 text-right">{Number(item.loadedQty || 0).toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-sm text-gray-700 text-right">{formatMoney(item.costPrice)}</td>
-                                  <td className="px-3 py-2 text-sm text-gray-900 font-semibold text-right">{formatMoney(item.loadedValue)}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-700">{item.product_code || '-'}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-900 font-medium">{item.name || '-'}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-700">{item.type || '-'}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-700 text-right">{Number(item.loadedQty || 0).toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-700 text-right">{formatMoney(item.costPrice)}</td>
+                                  <td className="px-3 py-2 text-sm text-stone-900 font-semibold text-right">{formatMoney(item.loadedValue)}</td>
                                 </tr>
                               );
                             })

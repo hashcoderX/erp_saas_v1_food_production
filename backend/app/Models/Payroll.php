@@ -32,11 +32,20 @@ class Payroll extends Model
         'absent_days',
         'overtime_hours',
         'overtime_amount',
+        'calculation_details',
         'status',
+        'created_by',
+        'approved_by',
+        'approved_at',
+        'paid_by',
+        'paid_at',
         'processed_at',
     ];
 
     protected $casts = [
+        'calculation_details' => 'array',
+        'approved_at' => 'datetime',
+        'paid_at' => 'datetime',
         'basic_salary' => 'decimal:2',
         'earned_basic_salary' => 'decimal:2',
         'allowances' => 'decimal:2',

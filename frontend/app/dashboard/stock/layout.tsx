@@ -2,63 +2,69 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import axios from '@/lib/http';
 
-export default function StockLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const tabs = [
+  { name: 'Overview', href: '/dashboard/stock', exact: true },
+  { name: 'Goods in', href: '/dashboard/stock/goods-in' },
+  { name: 'Inventory', href: '/dashboard/stock/inventory' },
+  { name: 'Suppliers', href: '/dashboard/stock/suppliers' },
+  { name: 'Stock levels', href: '/dashboard/stock/levels' },
+  { name: 'Transfers', href: '/dashboard/stock/transfers' },
+  { name: 'Reports', href: '/dashboard/stock/reports' },
+];
+
+export default function StockLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-
-  const navigation = [
-    { name: 'Inventory', href: '/dashboard/stock/inventory', icon: '📦' },
-    { name: 'Suppliers', href: '/dashboard/stock/suppliers', icon: '🚚' },
-    { name: 'Stock Levels', href: '/dashboard/stock/levels', icon: '📊' },
-    { name: 'Reports', href: '/dashboard/stock/reports', icon: '📈' },
-  ];
+  // Deliveries waiting for the store keeper, shown on the Goods in tab.
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) return;
+    let active = true;
+    axios
+      .get('/api/stock/goods-in', { headers: { Authorization: `Bearer ${token}` }, params: { status: 'pending' } })
+      .then((res) => active && setWaiting(Number(res.data?.counts?.pending || 0)))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+  const isActive = (tab: (typeof tabs)[number]) =>
+    tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Stock Management Navigation */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="py-4 space-y-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Stock Management</h1>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center text-gray-600 hover:text-gray-900 text-sm font-medium"
-              >
-                ← Back to Dashboard
-              </Link>
-            </div>
-
-            <nav className="-mx-1 overflow-x-auto pb-1 sm:mx-0 sm:overflow-visible">
-              <div className="flex min-w-max gap-2 px-1 sm:min-w-0 sm:flex-wrap sm:gap-3 sm:px-0">
-                {navigation.map((item) => (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-                      pathname === item.href
-                        ? 'bg-orange-100 text-orange-700 border border-orange-200'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200'
-                    }`}
-                  >
-                    <span className="mr-2">{item.icon}</span>
-                    {item.name}
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          </div>
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <div className="border-b border-stone-200 bg-white">
+        <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Stock</h1>
+          <nav aria-label="Stock sections" className="-mb-px mt-4 flex gap-6 overflow-x-auto">
+            {tabs.map((tab) => {
+              const active = isActive(tab);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`whitespace-nowrap border-b-2 pb-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    active
+                      ? 'border-stone-900 font-medium text-stone-900'
+                      : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-800'
+                  }`}
+                >
+                  {tab.name}
+                  {tab.href === '/dashboard/stock/goods-in' && waiting > 0 && (
+                    <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs font-medium tabular-nums text-amber-800">{waiting}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
-      {/* Main Content */}
-      <main className="w-full py-6 px-3 sm:px-4 lg:px-6">
-        {children}
-      </main>
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );
 }

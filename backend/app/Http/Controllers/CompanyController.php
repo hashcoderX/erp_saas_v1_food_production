@@ -151,6 +151,11 @@ class CompanyController extends Controller
             'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
+        // Bank / cheque accounts are managed in Accounts. A profile save that does not send them
+        // must leave the existing accounts and their balances untouched.
+        $manageBank = $request->exists('bank_accounts') || $request->filled('bank_name') || $request->filled('bank_account_no') || $request->filled('current_bank_balance');
+        $manageCheque = $request->exists('cheque_accounts') || $request->filled('current_cheque_balance');
+
         $bankAccounts = $this->normalizeAccounts($request->input('bank_accounts'));
         $chequeAccounts = $this->normalizeAccounts($request->input('cheque_accounts'));
 
@@ -190,10 +195,18 @@ class CompanyController extends Controller
             'current_cheque_balance',
         ]);
 
-        $payload['current_bank_balance'] = collect($bankAccounts)->sum('current_balance');
-        $payload['current_cheque_balance'] = collect($chequeAccounts)->sum('current_balance');
+        if ($manageBank) {
+            $payload['current_bank_balance'] = collect($bankAccounts)->sum('current_balance');
+        } else {
+            unset($payload['current_bank_balance'], $payload['bank_name'], $payload['bank_account_no']);
+        }
+        if ($manageCheque) {
+            $payload['current_cheque_balance'] = collect($chequeAccounts)->sum('current_balance');
+        } else {
+            unset($payload['current_cheque_balance']);
+        }
 
-        if (!empty($bankAccounts[0])) {
+        if ($manageBank && !empty($bankAccounts[0])) {
             $payload['bank_name'] = $bankAccounts[0]['bank_name'];
             $payload['bank_account_no'] = $bankAccounts[0]['account_no'];
         }
@@ -206,9 +219,10 @@ class CompanyController extends Controller
             $payload['logo_path'] = $request->file('logo')->store('company-logos', 'public');
         }
 
-        DB::transaction(function () use ($company, $payload, $bankAccounts, $chequeAccounts) {
+        DB::transaction(function () use ($company, $payload, $bankAccounts, $chequeAccounts, $manageBank, $manageCheque) {
             $company->update($payload);
 
+            if ($manageBank) {
             CompanyBankAccount::where('company_id', $company->id)->delete();
             foreach ($bankAccounts as $account) {
                 CompanyBankAccount::create([
@@ -220,6 +234,9 @@ class CompanyController extends Controller
                 ]);
             }
 
+            }
+
+            if ($manageCheque) {
             CompanyChequeAccount::where('company_id', $company->id)->delete();
             foreach ($chequeAccounts as $account) {
                 CompanyChequeAccount::create([
@@ -228,6 +245,7 @@ class CompanyController extends Controller
                     'account_no' => $account['account_no'],
                     'current_balance' => $account['current_balance'],
                 ]);
+            }
             }
         });
 

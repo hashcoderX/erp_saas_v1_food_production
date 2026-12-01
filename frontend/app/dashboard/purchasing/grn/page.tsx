@@ -2,7 +2,10 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useState, useEffect, useMemo } from 'react';
-import axios from '@/lib/http';
+import axios, { isAxiosError } from '@/lib/http';
+import GrnViewModal, { type GrnView } from './GrnViewModal';
+import PurchaseOrderViewModal from '../_components/PurchaseOrderViewModal';
+import PurchaseOrderEditModal from '../_components/PurchaseOrderEditModal';
 import { useRouter } from 'next/navigation';
 
 interface PurchaseOrderItem {
@@ -88,6 +91,11 @@ interface GRN {
   payment_reference?: string | null;
   paid_at?: string | null;
   payment_note?: string | null;
+  pending_payment_amount?: number | string | null;
+  payments?: GrnPaymentEntry[];
+  store_status?: 'pending' | 'accepted' | 'rejected';
+  store_note?: string | null;
+  store_action_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -147,9 +155,31 @@ const purchasingGrnWidgetItems = [
   { id: 'purchasing-grn-po-edit-modal-pane', name: 'Purchasing GRN PO Edit Modal Pane' },
 ];
 
+export type GrnPaymentEntry = {
+  id: number;
+  payment_number: string;
+  source: 'on_time' | 'settlement';
+  payment_type: string;
+  amount: number | string;
+  status: 'pending' | 'approved' | 'rejected';
+  payment_date?: string | null;
+  decision_note?: string | null;
+  requester?: { name?: string } | null;
+  decider?: { name?: string } | null;
+  created_at?: string;
+  decided_at?: string | null;
+};
+
+/** On-delivery payment raised with the GRN, whether approved yet or not (rejected ones don't count). */
+const onTimeRaised = (grn: { payments?: GrnPaymentEntry[]; paid_amount?: number }) =>
+  Array.isArray(grn.payments)
+    ? grn.payments.filter((p) => p.source === 'on_time' && p.status !== 'rejected').reduce((sum, p) => sum + Number(p.amount || 0), 0)
+    : Number(grn.paid_amount || 0);
+
 export default function GRNPage() {
   type NoticeTone = 'success' | 'error' | 'info';
 
+  const [viewingOrder, setViewingOrder] = useState<PurchaseOrder | null>(null);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [grns, setGrns] = useState<GRN[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,14 +192,6 @@ export default function GRNPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [showPoEditModal, setShowPoEditModal] = useState(false);
   const [editingPurchaseOrder, setEditingPurchaseOrder] = useState<PurchaseOrder | null>(null);
-  const [poSaving, setPoSaving] = useState(false);
-  const [poEditFormData, setPoEditFormData] = useState({
-    supplier_id: '',
-    order_date: '',
-    expected_delivery_date: '',
-    status: 'pending' as 'pending' | 'approved' | 'received' | 'cancelled',
-    notes: '',
-  });
   const [grnFormData, setGrnFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     notes: '',
@@ -201,6 +223,8 @@ export default function GRNPage() {
   const [companyBankAccounts, setCompanyBankAccounts] = useState<CompanyBankAccountOption[]>([]);
   const [paymentCompanyId, setPaymentCompanyId] = useState('');
   const [useMultiplePayments, setUseMultiplePayments] = useState(false);
+  const [grnOpenRows, setGrnOpenRows] = useState<number[]>([]);
+  const [viewingGrn, setViewingGrn] = useState<GRN | null>(null);
   const [paymentLines, setPaymentLines] = useState<OnTimePaymentLine[]>([
     { payment_type: 'cash', amount: 0, company_id: null, bank_account_id: null, reference: '' }
   ]);
@@ -219,7 +243,7 @@ export default function GRNPage() {
   const isWidgetVisible = (widgetKey: string) => widgetVisibility[widgetKey] !== false;
   const hiddenWidgetCount = purchasingGrnWidgetItems.filter((item) => widgetVisibility[item.id] === false).length;
   const getApiErrorMessage = (error: unknown, fallbackMessage: string) => {
-    if (axios.isAxiosError(error)) {
+    if (isAxiosError(error)) {
       const message = error.response?.data?.message;
       if (typeof message === 'string' && message.trim().length > 0) {
         return message;
@@ -470,7 +494,7 @@ export default function GRNPage() {
       case 'approved': return 'bg-blue-100 text-blue-800';
       case 'received': return 'bg-green-100 text-green-800';
       case 'cancelled': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-stone-100 text-stone-800';
     }
   };
 
@@ -536,46 +560,7 @@ export default function GRNPage() {
 
   const openEditPurchaseOrder = (order: PurchaseOrder) => {
     setEditingPurchaseOrder(order);
-    setPoEditFormData({
-      supplier_id: String(order.supplier?.id || ''),
-      order_date: order.order_date ? new Date(order.order_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      expected_delivery_date: order.expected_delivery_date ? new Date(order.expected_delivery_date).toISOString().split('T')[0] : '',
-      status: order.status,
-      notes: order.notes || '',
-    });
     setShowPoEditModal(true);
-  };
-
-  const updatePurchaseOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingPurchaseOrder) return;
-
-    try {
-      setPoSaving(true);
-      await axios.put(
-        `/api/purchasing/purchase-orders/${editingPurchaseOrder.id}`,
-        {
-          supplier_id: Number(poEditFormData.supplier_id),
-          order_date: poEditFormData.order_date,
-          expected_delivery_date: poEditFormData.expected_delivery_date || null,
-          status: poEditFormData.status,
-          notes: poEditFormData.notes,
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-
-      setShowPoEditModal(false);
-      setEditingPurchaseOrder(null);
-      fetchPurchaseOrders();
-      fetchGRNs();
-    } catch (error: unknown) {
-      console.error('Error updating purchase order:', error);
-      showNotice('Update Failed', getApiErrorMessage(error, 'Failed to update purchase order.'), 'error');
-    } finally {
-      setPoSaving(false);
-    }
   };
 
   const removePurchaseOrder = async (order: PurchaseOrder) => {
@@ -623,7 +608,7 @@ export default function GRNPage() {
       discount_amount: Number(grn.discount_amount || 0),
       payment_timing: grn.payment_timing || 'post_payment',
       payment_type: grn.payment_type || 'cash',
-      paid_amount: Number(grn.paid_amount || 0),
+      paid_amount: onTimeRaised(grn),
       payment_reference: grn.payment_reference || '',
       items: grnItems,
     });
@@ -647,7 +632,7 @@ export default function GRNPage() {
           payment_type: (['cash', 'bank_transfer', 'cheque', 'card'].includes(String(grn.payment_type || ''))
             ? (grn.payment_type as 'cash' | 'bank_transfer' | 'cheque' | 'card')
             : 'cash'),
-          amount: Number(grn.paid_amount || 0),
+          amount: onTimeRaised(grn),
           company_id: grn.payment_company_id ? Number(grn.payment_company_id) : null,
           bank_account_id: null,
           reference: grn.payment_reference || '',
@@ -663,7 +648,15 @@ export default function GRNPage() {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      showNotice('GRN Created', 'GRN created successfully!', 'success');
+      const raised = Number(response.data?.pending_payment_amount || 0);
+      showNotice(
+        'GRN created',
+        'The GRN is saved and sent to the store. Stock goes up when the store keeper accepts it in Stock › Goods in.' +
+          (raised > 0
+            ? ` The payment of LKR ${raised.toFixed(2)} was sent to Accounts › Main accounts for approval. Money leaves the company account only when it is approved.`
+            : ''),
+        'success'
+      );
       setShowGrnForm(false);
       setSelectedOrder(null);
       setIsEditing(false);
@@ -675,7 +668,7 @@ export default function GRNPage() {
     } catch (error: unknown) {
       console.error('Error creating GRN:', error);
       let firstErrorMessage = '';
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         const errorsObject = error.response?.data?.errors;
         if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
           const firstError = Object.values(errorsObject)[0];
@@ -708,7 +701,7 @@ export default function GRNPage() {
     } catch (error: unknown) {
       console.error('Error updating GRN:', error);
       let firstErrorMessage = '';
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         const errorsObject = error.response?.data?.errors;
         if (errorsObject && typeof errorsObject === 'object' && !Array.isArray(errorsObject)) {
           const firstError = Object.values(errorsObject)[0];
@@ -1114,60 +1107,40 @@ export default function GRNPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
           <PageSkeleton />
-          <p className="text-gray-600">Loading Purchase Orders...</p>
+          <p className="text-stone-600">Loading Purchase Orders...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="w-full py-8 px-3 sm:px-4 lg:px-6">
-        <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-              <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-              <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-              <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-            </div>
-          </div>
-        </section>
-
-        {isWidgetVisible('purchasing-grn-hero-card') && <div className="mb-8">
+    <div>
+      <div className="w-full">
+        {isWidgetVisible('purchasing-grn-hero-card') && <div className="page-enter mb-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Goods Received Notes (GRN)</h1>
-              <p className="mt-2 text-gray-600">
-                Manage purchase orders and goods received notes.
+              <h2 className="text-lg font-semibold text-stone-900">Goods received</h2>
+              <p className="mt-0.5 text-sm text-stone-500">
+                Receive deliveries against purchase orders and review past GRNs.
               </p>
             </div>
-            <button
-              onClick={() => router.back()}
-              className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Back to Purchasing
-            </button>
           </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
 
         {/* Tab Navigation */}
         {isWidgetVisible('purchasing-grn-tab-navigation') && <div className="mb-6">
-          <div className="border-b border-gray-200">
+          <div className="border-b border-stone-200">
             <nav className="-mb-px flex space-x-8">
               <button
                 onClick={() => setCurrentView('po')}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   currentView === 'po'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-stone-900 text-stone-900'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
                 }`}
               >
                 Purchase Orders
@@ -1176,30 +1149,30 @@ export default function GRNPage() {
                 onClick={() => setCurrentView('grn')}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   currentView === 'grn'
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-stone-900 text-stone-900'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
                 }`}
               >
                 GRN Records ({filteredGrns.length})
               </button>
             </nav>
           </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-tab-navigation', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-tab-navigation', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
 
         {/* Purchase Orders View */}
         {isWidgetVisible('purchasing-grn-po-view-card') && currentView === 'po' && (
           <>
-          <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_18px_60px_-30px_rgba(30,64,175,0.35)]">
-            <div className="border-b border-blue-100 bg-gradient-to-r from-slate-900 via-blue-900 to-cyan-900 px-6 py-5">
+          <div className="overflow-hidden rounded-lg border border-blue-100 bg-white">
+            <div className="border-b border-stone-100 px-6 py-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold text-white">Available Purchase Orders</h2>
-                  <p className="mt-1 text-sm text-blue-100/85">
+                  <h2 className="text-base font-semibold text-stone-900">Available Purchase Orders</h2>
+                  <p className="mt-1 text-sm text-stone-500">
                     Purchase orders that are approved or pending and can receive goods.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white/90">
+                <div className="inline-flex items-center gap-2 inline-flex items-center gap-2 text-sm text-stone-500">
                   <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
                   {filteredPurchaseOrders.length} of {purchaseOrders.length} receivable orders
                 </div>
@@ -1208,39 +1181,38 @@ export default function GRNPage() {
 
             {purchaseOrders.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <div className="mb-4 text-6xl text-gray-400">📦</div>
-                <h3 className="mb-2 text-lg font-medium text-gray-900">No Purchase Orders Available</h3>
-                <p className="mb-4 text-gray-600">
+                <h3 className="mb-2 text-lg font-medium text-stone-900">No Purchase Orders Available</h3>
+                <p className="mb-4 text-stone-600">
                   There are no approved or pending purchase orders that can receive goods.
                 </p>
                 <button
                   onClick={() => router.push('/dashboard/purchasing/purchase-orders')}
-                  className="inline-flex items-center rounded-full border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                  className="inline-flex items-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700"
                 >
                   Create Purchase Order
                 </button>
               </div>
             ) : (
               <>
-                <div className="border-b border-blue-100 bg-gradient-to-r from-blue-50/90 via-cyan-50/70 to-slate-50 px-6 py-4">
+                <div className="border-b border-blue-100 bg-stone-50 px-6 py-4">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
                     <div className="lg:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Search</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Search</label>
                       <input
                         type="text"
                         value={poSearch}
                         onChange={(e) => setPoSearch(e.target.value)}
                         placeholder="PO #, supplier, email, phone"
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Status</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Status</label>
                       <select
                         value={poStatusFilter}
                         onChange={(e) => setPoStatusFilter(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       >
                         <option value="all">All</option>
                         <option value="pending">Pending</option>
@@ -1251,11 +1223,11 @@ export default function GRNPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Supplier</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Supplier</label>
                       <select
                         value={poSupplierFilter}
                         onChange={(e) => setPoSupplierFilter(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       >
                         <option value="all">All Suppliers</option>
                         {poSuppliers.map((supplierName) => (
@@ -1265,56 +1237,56 @@ export default function GRNPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">From Date</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">From Date</label>
                       <input
                         type="date"
                         value={poFromDate}
                         onChange={(e) => setPoFromDate(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">To Date</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">To Date</label>
                       <input
                         type="date"
                         value={poToDate}
                         onChange={(e) => setPoToDate(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto bg-gradient-to-b from-white to-slate-50/60">
-                  <table className="min-w-full divide-y divide-slate-200/80">
-                    <thead className="bg-slate-100/80">
+                <div className="overflow-x-auto bg-white">
+                  <table className="min-w-full divide-y divide-stone-200/80">
+                    <thead className="bg-stone-100/80">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Order #
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Supplier
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Order Date
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Expected Delivery
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Status
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Purchase Price
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Sell Price
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Total Amount
                         </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                           Items
                         </th>
                         <th className="relative px-6 py-3">
@@ -1322,33 +1294,42 @@ export default function GRNPage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200/70 bg-white">
+                    <tbody className="divide-y divide-stone-200/70 bg-white">
                       {paginatedOrders.length === 0 ? (
                         <tr>
-                          <td colSpan={10} className="px-6 py-8 text-center text-sm text-slate-500">
+                          <td colSpan={10} className="px-6 py-8 text-center text-sm text-stone-500">
                             No purchase orders found for selected filters.
                           </td>
                         </tr>
                       ) : (
                       paginatedOrders.map((order) => (
-                        <tr key={order.id} className="transition hover:bg-blue-50/40">
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
+                        <tr
+                          key={order.id}
+                          onClick={() => setViewingOrder(order)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') setViewingOrder(order);
+                          }}
+                          tabIndex={0}
+                          title="View purchase order"
+                          className="cursor-pointer transition hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
+                        >
+                          <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-stone-900">
                             <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                               {order.order_number}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-900">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-900">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-xs font-bold text-white">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">
                                 {order.supplier.name.charAt(0).toUpperCase()}
                               </div>
-                              <span className="font-medium text-slate-800">{order.supplier.name}</span>
+                              <span className="font-medium text-stone-800">{order.supplier.name}</span>
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                             {new Date(order.created_at || order.order_date).toLocaleString()}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                             {order.expected_delivery_date
                               ? new Date(order.expected_delivery_date).toLocaleDateString()
                               : 'Not specified'
@@ -1359,21 +1340,21 @@ export default function GRNPage() {
                               {getStatusLabel(order.status)}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                             {getPriceRange(order, 'purchase')}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                             {getPriceRange(order, 'sell')}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-800">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-stone-800">
                             LKR {parseFloat(order.total_amount.toString()).toFixed(2)}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
                               {order.items.length} items
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
+                          <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                             <div className="flex justify-end gap-2">
                               <button
                                 onClick={() => openEditPurchaseOrder(order)}
@@ -1389,13 +1370,13 @@ export default function GRNPage() {
                                 Delete PO
                               </button>
                               {hasGrnForOrder(order.id) ? (
-                                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                                <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
                                   GRN Created
                                 </span>
                               ) : (
                                 <button
                                   onClick={() => createGRN(order)}
-                                  className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:from-emerald-600 hover:to-teal-600"
+                                  className="rounded-full bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-700"
                                 >
                                   Create GRN
                                 </button>
@@ -1410,37 +1391,37 @@ export default function GRNPage() {
 
                 {/* Pagination */}
                 {filteredPurchaseOrders.length > 0 && totalPages > 1 && (
-                  <div className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+                  <div className="flex items-center justify-between border-t border-stone-200 bg-white px-4 py-3 sm:px-6">
                     <div className="flex flex-1 justify-between sm:hidden">
                       <button
                         onClick={() => handlePageChange(currentPage - 1)}
                         disabled={currentPage === 1}
-                        className="relative inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative inline-flex items-center rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Previous
                       </button>
                       <button
                         onClick={() => handlePageChange(currentPage + 1)}
                         disabled={currentPage === totalPages}
-                        className="relative ml-3 inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative ml-3 inline-flex items-center rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Next
                       </button>
                     </div>
                     <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm text-slate-700">
+                        <p className="text-sm text-stone-700">
                           Showing <span className="font-medium">{startIndex + 1}</span> to{' '}
                           <span className="font-medium">{Math.min(endIndex, filteredPurchaseOrders.length)}</span> of{' '}
                           <span className="font-medium">{filteredPurchaseOrders.length}</span> results
                         </p>
                       </div>
                       <div>
-                        <nav className="relative z-0 inline-flex -space-x-px overflow-hidden rounded-xl border border-slate-200 shadow-sm" aria-label="Pagination">
+                        <nav className="relative z-0 inline-flex -space-x-px overflow-hidden rounded-xl border border-stone-200 shadow-sm" aria-label="Pagination">
                           <button
                             onClick={() => handlePageChange(currentPage - 1)}
                             disabled={currentPage === 1}
-                            className="relative inline-flex items-center border-r border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="relative inline-flex items-center border-r border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <span className="sr-only">Previous</span>
                             <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -1451,10 +1432,10 @@ export default function GRNPage() {
                             <button
                               key={page}
                               onClick={() => handlePageChange(page)}
-                              className={`relative inline-flex items-center border-r border-slate-200 px-4 py-2 text-sm font-medium ${
+                              className={`relative inline-flex items-center border-r border-stone-200 px-4 py-2 text-sm font-medium ${
                                 page === currentPage
-                                  ? 'z-10 bg-blue-600 text-white'
-                                  : 'bg-white text-slate-600 hover:bg-slate-50'
+                                  ? 'z-10 bg-stone-900 text-white'
+                                  : 'bg-white text-stone-600 hover:bg-stone-50'
                               }`}
                             >
                               {page}
@@ -1463,7 +1444,7 @@ export default function GRNPage() {
                           <button
                             onClick={() => handlePageChange(currentPage + 1)}
                             disabled={currentPage === totalPages}
-                            className="relative inline-flex items-center bg-white px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="relative inline-flex items-center bg-white px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <span className="sr-only">Next</span>
                             <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -1478,23 +1459,23 @@ export default function GRNPage() {
               </>
             )}
           </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-po-view-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-po-view-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
           </>
         )}
 
         {/* GRN Records View */}
         {isWidgetVisible('purchasing-grn-records-view-card') && currentView === 'grn' && (
           <>
-          <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_18px_60px_-30px_rgba(30,64,175,0.35)]">
-            <div className="border-b border-blue-100 bg-gradient-to-r from-slate-900 via-blue-900 to-cyan-900 px-6 py-5">
+          <div className="overflow-hidden rounded-lg border border-blue-100 bg-white">
+            <div className="border-b border-stone-100 px-6 py-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold text-white">GRN Records</h2>
-                  <p className="mt-1 text-sm text-blue-100/85">
+                  <h2 className="text-base font-semibold text-stone-900">GRN Records</h2>
+                  <p className="mt-1 text-sm text-stone-500">
                     View and manage existing Goods Received Notes.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white/90">
+                <div className="inline-flex items-center gap-2 inline-flex items-center gap-2 text-sm text-stone-500">
                   <span className="h-2 w-2 rounded-full bg-cyan-300"></span>
                   {filteredGrns.length} filtered records
                 </div>
@@ -1503,39 +1484,39 @@ export default function GRNPage() {
 
             {grns.length === 0 ? (
               <div className="px-6 py-12 text-center">
-                <div className="mb-4 text-6xl text-gray-400">📋</div>
-                <h3 className="mb-2 text-lg font-medium text-gray-900">No GRN Records</h3>
-                <p className="mb-4 text-gray-600">
+                <div className="mb-4 text-6xl text-stone-400">📋</div>
+                <h3 className="mb-2 text-lg font-medium text-stone-900">No GRN Records</h3>
+                <p className="mb-4 text-stone-600">
                 View and manage existing Goods Received Notes.
                 </p>
                 <button
                   onClick={() => setCurrentView('po')}
-                  className="inline-flex items-center rounded-full border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                  className="inline-flex items-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700"
                 >
                   Create First GRN
                 </button>
               </div>
             ) : (
               <>
-                <div className="border-b border-blue-100 bg-gradient-to-r from-blue-50/90 via-cyan-50/70 to-slate-50 px-6 py-4">
+                <div className="border-b border-blue-100 bg-stone-50 px-6 py-4">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
                     <div className="lg:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Search</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Search</label>
                       <input
                         type="text"
                         value={grnSearch}
                         onChange={(e) => setGrnSearch(e.target.value)}
                         placeholder="GRN #, PO #, supplier"
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Status</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Status</label>
                       <select
                         value={grnStatusFilter}
                         onChange={(e) => setGrnStatusFilter(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       >
                         <option value="all">All</option>
                         <option value="pending">Pending</option>
@@ -1546,11 +1527,11 @@ export default function GRNPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Supplier</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">Supplier</label>
                       <select
                         value={grnSupplierFilter}
                         onChange={(e) => setGrnSupplierFilter(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       >
                         <option value="all">All Suppliers</option>
                         {grnSuppliers.map((supplierName) => (
@@ -1560,88 +1541,100 @@ export default function GRNPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">From Date</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">From Date</label>
                       <input
                         type="date"
                         value={grnFromDate}
                         onChange={(e) => setGrnFromDate(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">To Date</label>
+                      <label className="mb-1 block text-xs font-semibold text-stone-500">To Date</label>
                       <input
                         type="date"
                         value={grnToDate}
                         onChange={(e) => setGrnToDate(e.target.value)}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-black focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto bg-gradient-to-b from-white to-slate-50/60">
-                <table className="min-w-full divide-y divide-slate-200/80">
-                  <thead className="bg-slate-100/80">
+                <div className="overflow-x-auto bg-white">
+                <table className="min-w-full divide-y divide-stone-200/80">
+                  <thead className="bg-stone-100/80">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         GRN #
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         PO #
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Supplier
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Received Date
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Status
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Net Amount
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Payment
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Payment Option
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Items
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                         Total Accepted
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
+                        Store
                       </th>
                       <th className="relative px-6 py-3">
                         <span className="sr-only">Actions</span>
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/70 bg-white">
+                  <tbody className="divide-y divide-stone-200/70 bg-white">
                     {paginatedGrns.length === 0 ? (
                       <tr>
-                        <td colSpan={11} className="px-6 py-8 text-center text-sm text-slate-500">
+                        <td colSpan={12} className="px-6 py-8 text-center text-sm text-stone-500">
                           No GRN records found for selected filters.
                         </td>
                       </tr>
                     ) : (
                       paginatedGrns.map((grn) => (
-                        <tr key={grn.id} className="transition hover:bg-blue-50/40">
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
+                        <tr
+                          key={grn.id}
+                          onClick={() => setViewingGrn(grn)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') setViewingGrn(grn);
+                          }}
+                          tabIndex={0}
+                          title="View GRN"
+                          className="cursor-pointer transition hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
+                        >
+                          <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-stone-900">
                             <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                               {grn.grn_number}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-900">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-900">
                             {grn.purchase_order.order_number}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-900">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-900">
                             {grn.purchase_order.supplier.name}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                             {new Date(grn.received_date).toLocaleDateString()}
                           </td>
                           <td className="whitespace-nowrap px-6 py-4">
@@ -1649,7 +1642,7 @@ export default function GRNPage() {
                               {grn.status}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-800">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-stone-800">
                             LKR {Number(grn.net_amount || 0).toFixed(2)}
                           </td>
                           <td className="whitespace-nowrap px-6 py-4 text-sm">
@@ -1662,32 +1655,48 @@ export default function GRNPage() {
                             }`}>
                               {grn.payment_status || 'unpaid'}
                             </span>
+                            {Number(grn.pending_payment_amount || 0) > 0 && (
+                              <span className="mt-1 block text-xs text-amber-700">LKR {Number(grn.pending_payment_amount || 0).toFixed(2)} awaiting approval</span>
+                            )}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-700">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-700">
                             <div className="space-y-1">
                               <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 grn.payment_timing === 'on_time'
                                   ? 'bg-cyan-100 text-cyan-700'
-                                  : 'bg-slate-100 text-slate-700'
+                                  : 'bg-stone-100 text-stone-700'
                               }`}>
                                 {grn.payment_timing === 'on_time' ? 'On-time' : 'Post'}
                               </span>
                               {grn.payment_timing === 'on_time' && (
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-stone-500">
                                   {grn.payment_type || '-'} • {grn.payment_reference || '-'}
                                 </p>
                               )}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">
                               {grn.grn_items.length} items
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-800">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-stone-800">
                             {Number(grn.grn_items.reduce((sum, item) => sum + (Number(item.accepted_quantity) || 0), 0)).toFixed(2)}
                           </td>
-                          <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
+                          <td className="whitespace-nowrap px-6 py-4 text-sm" title={grn.store_status === 'rejected' ? grn.store_note || '' : undefined}>
+                            <span
+                              className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${
+                                grn.store_status === 'accepted'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : grn.store_status === 'rejected'
+                                    ? 'bg-rose-50 text-rose-700'
+                                    : 'bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              {grn.store_status === 'accepted' ? 'In stock' : grn.store_status === 'rejected' ? 'Sent back' : 'Waiting for store'}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                             <div className="flex space-x-2">
                               <button
                                 onClick={() => editGRN(grn)}
@@ -1711,36 +1720,36 @@ export default function GRNPage() {
                 </div>
 
                 {filteredGrns.length > 0 && (
-                  <div className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+                  <div className="flex items-center justify-between border-t border-stone-200 bg-white px-4 py-3 sm:px-6">
                     <div className="flex flex-1 justify-between sm:hidden">
                       <button
                         onClick={() => setGrnCurrentPage((prev) => Math.max(1, prev - 1))}
                         disabled={grnCurrentPage === 1}
-                        className="relative inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative inline-flex items-center rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Previous
                       </button>
                       <button
                         onClick={() => setGrnCurrentPage((prev) => Math.min(grnTotalPages, prev + 1))}
                         disabled={grnCurrentPage === grnTotalPages}
-                        className="relative ml-3 inline-flex items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="relative ml-3 inline-flex items-center rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Next
                       </button>
                     </div>
 
                     <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-                      <p className="text-sm text-slate-700">
+                      <p className="text-sm text-stone-700">
                         Showing <span className="font-medium">{grnStartIndex + 1}</span> to{' '}
                         <span className="font-medium">{Math.min(grnEndIndex, filteredGrns.length)}</span> of{' '}
                         <span className="font-medium">{filteredGrns.length}</span> GRN records
                       </p>
 
-                      <nav className="relative z-0 inline-flex -space-x-px overflow-hidden rounded-xl border border-slate-200 shadow-sm" aria-label="GRN Pagination">
+                      <nav className="relative z-0 inline-flex -space-x-px overflow-hidden rounded-xl border border-stone-200 shadow-sm" aria-label="GRN Pagination">
                         <button
                           onClick={() => setGrnCurrentPage((prev) => Math.max(1, prev - 1))}
                           disabled={grnCurrentPage === 1}
-                          className="relative inline-flex items-center border-r border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="relative inline-flex items-center border-r border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span className="sr-only">Previous</span>
                           <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -1752,10 +1761,10 @@ export default function GRNPage() {
                           <button
                             key={page}
                             onClick={() => setGrnCurrentPage(page)}
-                            className={`relative inline-flex items-center border-r border-slate-200 px-4 py-2 text-sm font-medium ${
+                            className={`relative inline-flex items-center border-r border-stone-200 px-4 py-2 text-sm font-medium ${
                               page === grnCurrentPage
-                                ? 'z-10 bg-blue-600 text-white'
-                                : 'bg-white text-slate-600 hover:bg-slate-50'
+                                ? 'z-10 bg-stone-900 text-white'
+                                : 'bg-white text-stone-600 hover:bg-stone-50'
                             }`}
                           >
                             {page}
@@ -1765,7 +1774,7 @@ export default function GRNPage() {
                         <button
                           onClick={() => setGrnCurrentPage((prev) => Math.min(grnTotalPages, prev + 1))}
                           disabled={grnCurrentPage === grnTotalPages}
-                          className="relative inline-flex items-center bg-white px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="relative inline-flex items-center bg-white px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span className="sr-only">Next</span>
                           <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -1779,114 +1788,34 @@ export default function GRNPage() {
               </>
             )}
           </div>
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-records-view-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-records-view-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
           </>
         )}
       </div>
 
       {/* Purchase Order Edit Modal */}
       {isWidgetVisible('purchasing-grn-po-edit-modal-pane') && showPoEditModal && editingPurchaseOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-2xl">
-            <div className="border-b border-blue-100 bg-gradient-to-r from-blue-50 to-cyan-50 px-6 py-4">
-              <h3 className="text-lg font-semibold text-slate-900">Edit Purchase Order</h3>
-              <p className="text-sm text-slate-600">{editingPurchaseOrder.order_number}</p>
-            </div>
-
-            <form onSubmit={updatePurchaseOrder} className="space-y-4 px-6 py-5">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Supplier</label>
-                  <select
-                    value={poEditFormData.supplier_id}
-                    onChange={(e) => setPoEditFormData({ ...poEditFormData, supplier_id: e.target.value })}
-                    className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                    required
-                  >
-                    <option value="">Select Supplier</option>
-                    {Array.isArray((purchaseOrders || [])) &&
-                      Array.from(new Map(purchaseOrders.map((po) => [po.supplier.id, po.supplier])).values()).map((supplier) => (
-                        <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
-                      ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Status</label>
-                  <select
-                    value={poEditFormData.status}
-                    onChange={(e) => setPoEditFormData({ ...poEditFormData, status: e.target.value as 'pending' | 'approved' | 'received' | 'cancelled' })}
-                    className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                    required
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="approved">Approved</option>
-                    <option value="received">Received</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Order Date</label>
-                  <input
-                    type="date"
-                    value={poEditFormData.order_date}
-                    onChange={(e) => setPoEditFormData({ ...poEditFormData, order_date: e.target.value })}
-                    className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Expected Delivery</label>
-                  <input
-                    type="date"
-                    value={poEditFormData.expected_delivery_date}
-                    onChange={(e) => setPoEditFormData({ ...poEditFormData, expected_delivery_date: e.target.value })}
-                    className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Notes</label>
-                <textarea
-                  rows={3}
-                  value={poEditFormData.notes}
-                  onChange={(e) => setPoEditFormData({ ...poEditFormData, notes: e.target.value })}
-                  className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                  placeholder="Optional notes"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPoEditModal(false);
-                    setEditingPurchaseOrder(null);
-                  }}
-                  className="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={poSaving}
-                  className="rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 px-5 py-2 text-sm font-semibold text-white transition hover:from-blue-700 hover:to-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {poSaving ? 'Saving...' : 'Update Purchase Order'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <PurchaseOrderEditModal
+          order={editingPurchaseOrder}
+          token={token}
+          onClose={() => {
+            setShowPoEditModal(false);
+            setEditingPurchaseOrder(null);
+          }}
+          onSaved={(message) => {
+            setShowPoEditModal(false);
+            setEditingPurchaseOrder(null);
+            fetchPurchaseOrders();
+            fetchGRNs();
+            showNotice('Purchase order updated', message, 'success');
+          }}
+        />
       )}
 
       {/* Notice Modal */}
       {noticeModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-950/55 p-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-5 shadow-xl">
             <div className="mb-3 flex items-center gap-3">
               <div className={`flex h-10 w-10 items-center justify-center rounded-full text-white ${
                 noticeModal.tone === 'success'
@@ -1897,13 +1826,13 @@ export default function GRNPage() {
               }`}>
                 {noticeModal.tone === 'success' ? '✓' : noticeModal.tone === 'error' ? '!' : 'i'}
               </div>
-              <h4 className="text-lg font-semibold text-slate-900">{noticeModal.title}</h4>
+              <h4 className="text-lg font-semibold text-stone-900">{noticeModal.title}</h4>
             </div>
-            <p className="text-sm text-slate-600">{noticeModal.message}</p>
+            <p className="text-sm text-stone-600">{noticeModal.message}</p>
             <div className="mt-5 flex justify-end">
               <button
                 onClick={() => setNoticeModal(null)}
-                className="rounded-full bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+                className="rounded-full bg-stone-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-stone-700"
               >
                 OK
               </button>
@@ -1914,20 +1843,20 @@ export default function GRNPage() {
 
       {/* Confirmation Modal */}
       {confirmModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-950/55 p-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-5 shadow-xl">
             <div className="mb-3 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500 text-white">?</div>
-              <h4 className="text-lg font-semibold text-slate-900">{confirmModal.title}</h4>
+              <h4 className="text-lg font-semibold text-stone-900">{confirmModal.title}</h4>
             </div>
-            <p className="text-sm text-slate-600">{confirmModal.message}</p>
+            <p className="text-sm text-stone-600">{confirmModal.message}</p>
             <div className="mt-5 flex justify-end gap-3">
               <button
                 onClick={() => {
                   setConfirmModal(null);
                   setConfirmAction(null);
                 }}
-                className="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                className="rounded-full border border-stone-300 bg-white px-5 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
               >
                 Cancel
               </button>
@@ -1939,7 +1868,7 @@ export default function GRNPage() {
                   setConfirmModal(null);
                   setConfirmAction(null);
                 }}
-                className="rounded-full bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+                className="rounded-full bg-stone-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-stone-700"
               >
                 Confirm
               </button>
@@ -1948,537 +1877,648 @@ export default function GRNPage() {
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{purchasingGrnWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{purchasingGrnWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+
+      {viewingOrder && (
+        <PurchaseOrderViewModal
+          order={viewingOrder}
+          token={token}
+          onClose={() => setViewingOrder(null)}
+          onPrintError={(message) => showNotice('Could not print', message, 'error')}
+          leftActions={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const o = viewingOrder;
+                  setViewingOrder(null);
+                  openEditPurchaseOrder(o);
+                }}
+                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              >
+                Edit order
+              </button>
+              {!hasGrnForOrder(viewingOrder.id) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const o = viewingOrder;
+                    setViewingOrder(null);
+                    removePurchaseOrder(o);
+                  }}
+                  className="inline-flex items-center justify-center rounded-md border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                >
+                  Delete order
+                </button>
+              )}
+            </>
+          }
+          primaryAction={
+            hasGrnForOrder(viewingOrder.id) ? (
+              <span className="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-3 py-2 text-sm text-stone-600">GRN already created</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const o = viewingOrder;
+                  setViewingOrder(null);
+                  createGRN(o);
+                }}
+                className="inline-flex items-center justify-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
+              >
+                Create GRN
+              </button>
+            )
+          }
+        />
+      )}
+
+      {viewingGrn && (
+        <GrnViewModal
+          grn={viewingGrn as unknown as GrnView}
+          onClose={() => setViewingGrn(null)}
+          onEdit={() => {
+            const g = viewingGrn;
+            setViewingGrn(null);
+            editGRN(g);
+          }}
+          onDelete={() => {
+            const id = viewingGrn.id;
+            setViewingGrn(null);
+            deleteGRN(id);
+          }}
+        />
+      )}
 
       {/* GRN Form Modal */}
-      {isWidgetVisible('purchasing-grn-form-modal-pane') && showGrnForm && selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-[1180px] overflow-hidden rounded-[30px] border border-white/20 bg-white shadow-[0_36px_120px_-45px_rgba(29,78,216,0.55)]">
-            <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.3),_transparent_45%),linear-gradient(125deg,_rgba(15,23,42,0.95)_0%,_rgba(30,64,175,0.94)_45%,_rgba(14,116,144,0.9)_100%)]"></div>
-            <div className="relative max-h-[90vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-4 px-6 pb-6 pt-7 text-white sm:px-8">
-                <div>
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl">
-                    {isEditing ? '✎' : '📥'}
-                  </div>
-                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                    {isEditing ? 'Edit' : 'Create'} Goods Received Note
+      {isWidgetVisible('purchasing-grn-form-modal-pane') && showGrnForm && selectedOrder && (() => {
+        const closeGrn = () => {
+          setShowGrnForm(false);
+          setIsEditing(false);
+          setSelectedGrn(null);
+          setSelectedOrder(null);
+          setGrnOpenRows([]);
+        };
+        const fmt = (n: unknown) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const q = (n: unknown) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
+        const day = (v?: string | null) =>
+          v ? new Date(String(v).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+        const label = 'mb-1 block text-xs font-medium text-stone-600';
+        const field =
+          'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+        const cell =
+          'w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-emerald-600/20';
+        const totals = grnFormData.items.reduce(
+          (t, it) => ({
+            received: t.received + Number(it.received_quantity || 0),
+            accepted: t.accepted + Number(it.accepted_quantity || 0),
+            rejected: t.rejected + Number(it.rejected_quantity || 0),
+          }),
+          { received: 0, accepted: 0, rejected: 0 }
+        );
+        const ordered = selectedOrder.items.reduce((s, row) => s + Number(row.quantity || 0), 0);
+        const noPrice = grnFormData.items.filter((it) => Number(it.accepted_quantity || 0) > 0 && Number(it.purchase_price || 0) <= 0).length;
+        const toggleRow = (i: number) => setGrnOpenRows((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
+        const qualityTone: Record<string, string> = {
+          accepted: 'text-emerald-700',
+          rejected: 'text-rose-700',
+          partial: 'text-amber-700',
+          pending: 'text-stone-600',
+        };
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="grn-form-title">
+            <form onSubmit={handleGrnSubmit} className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-stone-200 bg-white text-stone-900 shadow-xl">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-6 py-4">
+                <div className="min-w-0">
+                  <h3 id="grn-form-title" className="text-lg font-semibold">
+                    {isEditing ? 'Edit goods received note' : 'Receive goods'}
                   </h3>
-                  <p className="mt-2 max-w-2xl text-sm text-white/85 sm:text-base">
-                    PO {selectedOrder?.order_number} • Capture received quantities, pricing adjustments and quality checks in one guided flow.
+                  <p className="text-sm text-stone-500">
+                    <span className="font-medium text-stone-800">{selectedOrder.order_number}</span> · {selectedOrder.supplier?.name || 'Supplier'} · ordered{' '}
+                    {day(selectedOrder.order_date)}
+                    {selectedOrder.expected_delivery_date ? ` · due ${day(selectedOrder.expected_delivery_date)}` : ''}
                   </p>
                 </div>
-                <button
-                  onClick={() => {
-                    setShowGrnForm(false);
-                    setIsEditing(false);
-                    setSelectedGrn(null);
-                    setSelectedOrder(null);
-                  }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
-                >
-                  <span className="text-2xl">&times;</span>
+                <button type="button" onClick={closeGrn} className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Close">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
 
-              <form onSubmit={handleGrnSubmit} className="px-6 pb-6 sm:px-8 sm:pb-8">
-                <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-500">Receiving Details</p>
-                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex-1 overflow-y-auto">
+                {/* 1. Delivery */}
+                <section className="grid gap-4 border-b border-stone-200 px-6 py-5 md:grid-cols-[170px_minmax(0,1fr)] md:gap-8">
+                  <div>
+                    <h4 className="text-sm font-semibold">1. Delivery</h4>
+                    <p className="mt-1 text-xs text-stone-500">When the goods arrived.</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
                     <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Received Date</label>
+                      <label htmlFor="grn-date" className={label}>
+                        Received on <span className="text-rose-600">*</span>
+                      </label>
                       <input
+                        id="grn-date"
                         type="date"
                         value={grnFormData.received_date}
                         onChange={(e) => setGrnFormData({ ...grnFormData, received_date: e.target.value })}
-                        className="w-full rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/30 px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                        className={field}
                         required
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Notes</label>
-                      <textarea
+                      <label htmlFor="grn-notes" className={label}>
+                        Notes
+                      </label>
+                      <input
+                        id="grn-notes"
                         value={grnFormData.notes}
                         onChange={(e) => setGrnFormData({ ...grnFormData, notes: e.target.value })}
-                        className="w-full rounded-xl border border-blue-100 bg-gradient-to-b from-white to-blue-50/30 px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                        rows={3}
-                        placeholder="Optional notes about the received goods"
+                        className={field}
+                        placeholder="Optional, e.g. delivery note number, vehicle"
                       />
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <div className="mt-6 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm">
-                  <div className="mb-4 flex items-start justify-between gap-4">
+                {/* 2. Items */}
+                <section className="border-b border-stone-200 px-6 py-5">
+                  <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <h4 className="text-lg font-semibold text-gray-800">Received Items</h4>
-                      <p className="mt-1 text-sm text-gray-500">Verify quantities, set quality status and adjust pricing where needed.</p>
+                      <h4 className="text-sm font-semibold">2. Check the items</h4>
+                      <p className="mt-1 text-xs text-stone-500">
+                        Quantities start as ordered. Change <b>Received</b> if less arrived, and enter <b>Rejected</b> for anything you send back. Accepted goods go into stock.
+                      </p>
                     </div>
-                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-700">
-                      {selectedOrder.items.length} line items
-                    </span>
+                    <p className="text-xs text-stone-600">
+                      Ordered <b className="tabular-nums">{q(ordered)}</b> · received <b className="tabular-nums">{q(totals.received)}</b> · accepted{' '}
+                      <b className="tabular-nums text-emerald-700">{q(totals.accepted)}</b>
+                      {totals.rejected > 0 && (
+                        <>
+                          {' '}
+                          · rejected <b className="tabular-nums text-rose-700">{q(totals.rejected)}</b>
+                        </>
+                      )}
+                    </p>
                   </div>
 
-                  <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/80 p-4">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <svg className="h-5 w-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                        </svg>
-                      </div>
-                      <div className="ml-3">
-                        <p className="text-sm text-blue-800">
-                          <strong>Auto-filled quantities:</strong> Received and Accepted quantities are pre-filled with PO quantities. Adjust rejected quantity to automatically recalculate accepted quantity.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">PO Quantity</p>
-                      <p className="mt-1 text-lg font-bold text-slate-900">
-                        {selectedOrder.items.reduce((sum, row) => sum + Number(row.quantity || 0), 0).toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-600">Received</p>
-                      <p className="mt-1 text-lg font-bold text-blue-700">
-                        {grnFormData.items.reduce((sum, row) => sum + Number(row.received_quantity || 0), 0).toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-600">Accepted</p>
-                      <p className="mt-1 text-lg font-bold text-emerald-700">
-                        {grnFormData.items.reduce((sum, row) => sum + Number(row.accepted_quantity || 0), 0).toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-rose-600">Rejected</p>
-                      <p className="mt-1 text-lg font-bold text-rose-700">
-                        {grnFormData.items.reduce((sum, row) => sum + Number(row.rejected_quantity || 0), 0).toFixed(2)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-inner">
-                    <table className="min-w-[1500px] w-full divide-y divide-slate-200">
-                      <thead className="sticky top-0 z-10 bg-slate-100/95 backdrop-blur supports-[backdrop-filter]:bg-slate-100/85">
+                  <div className="overflow-x-auto rounded-md border border-stone-200">
+                    <table className="w-full min-w-[920px] text-sm">
+                      <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs font-medium text-stone-500">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Item</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">PO Qty</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Purchase Price</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Sell Price</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Expiry Date</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Received Qty</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                            Accepted Qty
-                            <span className="mt-1 block text-[11px] normal-case tracking-normal text-blue-600 font-medium">Auto-calculated</span>
+                          <th className="px-3 py-2">Item</th>
+                          <th className="w-24 px-3 py-2 text-right">Received</th>
+                          <th className="w-24 px-3 py-2 text-right">Rejected</th>
+                          <th className="w-24 px-3 py-2 text-right">Accepted</th>
+                          <th className="w-32 px-3 py-2 text-right">Cost each (LKR)</th>
+                          <th className="w-36 px-3 py-2">Expiry</th>
+                          <th className="w-28 px-3 py-2 text-right">Amount</th>
+                          <th className="w-10 px-2 py-2">
+                            <span className="sr-only">More</span>
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Rejected Qty</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Quality Status</th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Remarks</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
-                        {selectedOrder.items.map((orderItem, index) => (
-                          <tr key={orderItem.id} className="transition hover:bg-blue-50/40 focus-within:bg-blue-50/40">
-                            <td className="px-4 py-4 text-sm text-slate-900">
-                              <div className="flex flex-col">
-                                <span className="font-semibold">{orderItem.inventory_item.name}</span>
-                                <span className="mt-1 inline-flex w-fit rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-600">
-                                  {orderItem.inventory_item.type || 'item'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4 text-sm font-semibold text-blue-700">
-                              {Number(orderItem.quantity || 0).toFixed(2)}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <div className="inline-flex items-center rounded-lg border border-blue-100 bg-white px-2 py-1.5 shadow-sm focus-within:ring-2 focus-within:ring-blue-100">
-                                <span className="mr-1 text-xs font-semibold text-slate-500">LKR</span>
+                      <tbody className="divide-y divide-stone-100">
+                        {selectedOrder.items.map((orderItem, index) => {
+                          const row = grnFormData.items[index];
+                          const open = grnOpenRows.includes(index);
+                          const accepted = Number(row?.accepted_quantity || 0);
+                          const price = Number(row?.purchase_price || 0);
+                          const status = row?.quality_status || 'pending';
+                          const short = Number(row?.received_quantity || 0) < Number(orderItem.quantity || 0);
+                          return [
+                            <tr key={`r-${orderItem.id}`} className="align-top">
+                              <td className="px-3 py-2.5">
+                                <p className="font-medium text-stone-900">{orderItem.inventory_item?.name || 'Removed item'}</p>
+                                <p className="text-xs text-stone-500">
+                                  Ordered {q(orderItem.quantity)}
+                                  {short && <span className="ml-1 text-amber-700">· short {q(Number(orderItem.quantity || 0) - Number(row?.received_quantity || 0))}</span>}
+                                  {status !== 'pending' && <span className={`ml-1 capitalize ${qualityTone[status]}`}>· {status}</span>}
+                                </p>
+                              </td>
+                              <td className="px-3 py-2">
                                 <input
                                   type="number"
-                                  value={grnFormData.items[index]?.purchase_price || 0}
+                                  aria-label={`Received, ${orderItem.inventory_item?.name}`}
+                                  value={row?.received_quantity || 0}
+                                  onChange={(e) => updateReceivedQuantity(index, parseFloat(e.target.value) || 0)}
+                                  className={`${cell} text-right tabular-nums`}
+                                  min="0"
+                                  step="0.01"
+                                  required
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  aria-label={`Rejected, ${orderItem.inventory_item?.name}`}
+                                  value={row?.rejected_quantity || 0}
+                                  onChange={(e) => updateRejectedQuantity(index, parseFloat(e.target.value) || 0)}
+                                  className={`${cell} text-right tabular-nums ${Number(row?.rejected_quantity || 0) > 0 ? 'border-rose-300 text-rose-700' : ''}`}
+                                  min="0"
+                                  step="0.01"
+                                />
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-medium tabular-nums text-emerald-700" title="Received minus rejected">
+                                {q(accepted)}
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  aria-label={`Cost each, ${orderItem.inventory_item?.name}`}
+                                  value={row?.purchase_price || 0}
                                   onChange={(e) => updateGrnItem(index, 'purchase_price', parseFloat(e.target.value) || 0)}
-                                  className="w-24 bg-transparent px-1 text-sm text-black focus:outline-none"
+                                  className={`${cell} text-right tabular-nums ${accepted > 0 && price <= 0 ? 'border-amber-300 bg-amber-50' : ''}`}
                                   min="0"
                                   step="0.01"
                                 />
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <div className="inline-flex items-center rounded-lg border border-blue-100 bg-white px-2 py-1.5 shadow-sm focus-within:ring-2 focus-within:ring-blue-100">
-                                <span className="mr-1 text-xs font-semibold text-slate-500">LKR</span>
+                              </td>
+                              <td className="px-3 py-2">
                                 <input
-                                  type="number"
-                                  value={grnFormData.items[index]?.sell_price || 0}
-                                  onChange={(e) => updateGrnItem(index, 'sell_price', parseFloat(e.target.value) || 0)}
-                                  className="w-24 bg-transparent px-1 text-sm text-black focus:outline-none"
-                                  min="0"
-                                  step="0.01"
+                                  type="date"
+                                  aria-label={`Expiry, ${orderItem.inventory_item?.name}`}
+                                  value={row?.expiry_date || ''}
+                                  onChange={(e) => updateGrnItem(index, 'expiry_date', e.target.value)}
+                                  className={cell}
                                 />
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <input
-                                type="date"
-                                value={grnFormData.items[index]?.expiry_date || ''}
-                                onChange={(e) => updateGrnItem(index, 'expiry_date', e.target.value)}
-                                className="w-36 rounded-lg border border-blue-100 bg-white px-2 py-1.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                              />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <input
-                                type="number"
-                                value={grnFormData.items[index]?.received_quantity || 0}
-                                onChange={(e) => updateReceivedQuantity(index, parseFloat(e.target.value) || 0)}
-                                className="w-24 rounded-lg border border-blue-100 bg-white px-2 py-1.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                                min="0"
-                                step="0.01"
-                                required
-                              />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <input
-                                type="number"
-                                value={grnFormData.items[index]?.accepted_quantity || 0}
-                                readOnly
-                                className="w-24 cursor-not-allowed rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-sm font-semibold text-emerald-700"
-                                min="0"
-                                step="0.01"
-                              />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <input
-                                type="number"
-                                value={grnFormData.items[index]?.rejected_quantity || 0}
-                                onChange={(e) => updateRejectedQuantity(index, parseFloat(e.target.value) || 0)}
-                                className="w-24 rounded-lg border border-blue-100 bg-white px-2 py-1.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                                min="0"
-                                step="0.01"
-                              />
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <select
-                                value={grnFormData.items[index]?.quality_status || 'pending'}
-                                onChange={(e) => updateGrnItem(index, 'quality_status', e.target.value)}
-                                className={`w-36 rounded-lg border px-2 py-1.5 text-sm font-medium shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 ${
-                                  (grnFormData.items[index]?.quality_status || 'pending') === 'accepted'
-                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                    : (grnFormData.items[index]?.quality_status || 'pending') === 'rejected'
-                                      ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                      : (grnFormData.items[index]?.quality_status || 'pending') === 'partial'
-                                        ? 'border-amber-200 bg-amber-50 text-amber-700'
-                                        : 'border-blue-100 bg-white text-black'
-                                }`}
-                              >
-                                <option value="pending">Pending</option>
-                                <option value="accepted">Accepted</option>
-                                <option value="rejected">Rejected</option>
-                                <option value="partial">Partial</option>
-                              </select>
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-4">
-                              <input
-                                type="text"
-                                value={grnFormData.items[index]?.remarks || ''}
-                                onChange={(e) => updateGrnItem(index, 'remarks', e.target.value)}
-                                className="w-40 rounded-lg border border-blue-100 bg-white px-2 py-1.5 text-sm text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                                placeholder="Remarks"
-                              />
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">{price > 0 ? fmt(accepted * price) : <span className="text-stone-400">—</span>}</td>
+                              <td className="px-2 py-2">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRow(index)}
+                                  aria-expanded={open}
+                                  aria-label={open ? 'Hide more details' : 'More details: selling price, quality, remarks'}
+                                  title="Selling price, quality and remarks"
+                                  className={`rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 ${
+                                    row?.remarks || Number(row?.sell_price || 0) > 0 || status !== 'pending' ? 'text-stone-700' : ''
+                                  }`}
+                                >
+                                  <svg className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m6 9 6 6 6-6" />
+                                  </svg>
+                                </button>
+                              </td>
+                            </tr>,
+                            open && (
+                              <tr key={`d-${orderItem.id}`} className="bg-stone-50">
+                                <td colSpan={8} className="px-3 py-3">
+                                  <div className="grid gap-3 sm:grid-cols-[160px_160px_minmax(0,1fr)]">
+                                    <div>
+                                      <label className={label}>Selling price (LKR)</label>
+                                      <input
+                                        type="number"
+                                        value={row?.sell_price || 0}
+                                        onChange={(e) => updateGrnItem(index, 'sell_price', parseFloat(e.target.value) || 0)}
+                                        className={`${cell} text-right tabular-nums`}
+                                        min="0"
+                                        step="0.01"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className={label}>Quality check</label>
+                                      <select value={status} onChange={(e) => updateGrnItem(index, 'quality_status', e.target.value)} className={cell}>
+                                        <option value="pending">Not checked yet</option>
+                                        <option value="accepted">Passed</option>
+                                        <option value="partial">Partly passed</option>
+                                        <option value="rejected">Failed</option>
+                                      </select>
+                                    </div>
+                                    <div>
+                                      <label className={label}>Remarks</label>
+                                      <input
+                                        type="text"
+                                        value={row?.remarks || ''}
+                                        onChange={(e) => updateGrnItem(index, 'remarks', e.target.value)}
+                                        className={cell}
+                                        placeholder="e.g. damaged bags, reason for rejection"
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            ),
+                          ];
+                        })}
                       </tbody>
+                      <tfoot className="border-t border-stone-200 bg-stone-50">
+                        <tr>
+                          <td colSpan={6} className="px-3 py-2.5 text-right text-sm text-stone-600">
+                            Value of accepted goods
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{fmt(grnTotalAmount)}</td>
+                          <td />
+                        </tr>
+                      </tfoot>
                     </table>
                   </div>
-                </div>
+                  {noPrice > 0 && (
+                    <p className="mt-2 text-xs text-amber-800">
+                      {noPrice} accepted item{noPrice === 1 ? ' has' : 's have'} no cost yet, so {noPrice === 1 ? 'its' : 'their'} value is 0. Enter the cost from the supplier&apos;s invoice.
+                    </p>
+                  )}
+                </section>
 
-                <div className="mt-6 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm">
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <h4 className="text-lg font-semibold text-slate-800">Payment Details</h4>
-                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                      Before submit
-                    </span>
+                {/* 3. Payment */}
+                <section className="grid gap-4 px-6 py-5 md:grid-cols-[170px_minmax(0,1fr)] md:gap-8">
+                  <div>
+                    <h4 className="text-sm font-semibold">3. Payment</h4>
+                    <p className="mt-1 text-xs text-stone-500">Pay the supplier now, or later from Accounts.</p>
                   </div>
-                  <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Payment Option</label>
-                      <select
-                        value={grnFormData.payment_timing}
-                        onChange={(e) => {
-                          const timing = e.target.value as 'post_payment' | 'on_time';
-                          setGrnFormData({
-                            ...grnFormData,
-                            payment_timing: timing,
-                            paid_amount: timing === 'on_time' ? grnFormData.paid_amount : 0,
-                            payment_reference: timing === 'on_time' ? grnFormData.payment_reference : '',
-                          });
-                        }}
-                        className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                      >
-                        <option value="post_payment">Post Payment (pay later in Accounts)</option>
-                        <option value="on_time">On-time Payment (pay now with GRN)</option>
-                      </select>
+                  <div className="space-y-4">
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(
+                        [
+                          { v: 'post_payment', t: 'Pay later', d: 'Added to what you owe this supplier. Pay from Accounts › GRN payments.' },
+                          { v: 'on_time', t: 'Pay now', d: 'Record the payment with this GRN (cash, bank transfer, cheque or card).' },
+                        ] as const
+                      ).map((o) => (
+                        <label
+                          key={o.v}
+                          className={`flex cursor-pointer gap-2.5 rounded-md border px-3 py-2.5 ${
+                            grnFormData.payment_timing === o.v ? 'border-stone-900 bg-stone-50' : 'border-stone-200 hover:border-stone-300'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="grn-pay-timing"
+                            checked={grnFormData.payment_timing === o.v}
+                            onChange={() =>
+                              setGrnFormData({
+                                ...grnFormData,
+                                payment_timing: o.v,
+                                paid_amount: o.v === 'on_time' ? grnFormData.paid_amount : 0,
+                                payment_reference: o.v === 'on_time' ? grnFormData.payment_reference : '',
+                              })
+                            }
+                            className="mt-0.5 h-4 w-4 accent-stone-900"
+                          />
+                          <span>
+                            <span className="block text-sm font-medium">{o.t}</span>
+                            <span className="block text-xs text-stone-500">{o.d}</span>
+                          </span>
+                        </label>
+                      ))}
                     </div>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Payment Status Preview</label>
-                      <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800">
-                        {grnFormData.payment_timing === 'post_payment' ? 'Will appear in Accounts GRN Payment Control' : 'Will save as on-time payment in this GRN'}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Total GRN Amount</label>
-                      <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800">
-                        LKR {Number(grnTotalAmount || 0).toFixed(2)}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Discount</label>
-                      <div className="flex items-center">
-                        <span className="mr-2 text-sm text-gray-500">LKR</span>
-                        <input
-                          type="number"
-                          value={grnFormData.discount_amount}
-                          onChange={(e) => setGrnFormData({ ...grnFormData, discount_amount: parseFloat(e.target.value) || 0 })}
-                          className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                          min="0"
-                          max={Number(grnTotalAmount || 0)}
-                          step="0.01"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Net Amount</label>
-                      <div className="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800">
-                        LKR {Number(grnNetAmount || 0).toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
 
-                  {grnFormData.payment_timing === 'on_time' && (
-                    <div className="mt-4 space-y-4">
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                        <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-stone-200 bg-stone-200 text-sm">
+                      <div className="bg-white px-3 py-2">
+                        <dt className="text-xs text-stone-500">Goods value</dt>
+                        <dd className="mt-0.5 font-medium tabular-nums">LKR {fmt(grnTotalAmount)}</dd>
+                      </div>
+                      <div className="bg-white px-3 py-2">
+                        <dt>
+                          <label htmlFor="grn-discount" className="text-xs text-stone-500">
+                            Discount (LKR)
+                          </label>
+                        </dt>
+                        <dd>
+                          <input
+                            id="grn-discount"
+                            type="number"
+                            value={grnFormData.discount_amount}
+                            onChange={(e) => setGrnFormData({ ...grnFormData, discount_amount: parseFloat(e.target.value) || 0 })}
+                            className="mt-0.5 w-full rounded border border-stone-300 px-2 py-1 text-right text-sm tabular-nums outline-none focus:border-stone-500"
+                            min="0"
+                            max={Number(grnTotalAmount || 0)}
+                            step="0.01"
+                          />
+                        </dd>
+                      </div>
+                      <div className="bg-white px-3 py-2">
+                        <dt className="text-xs text-stone-500">To pay</dt>
+                        <dd className="mt-0.5 text-base font-semibold tabular-nums">LKR {fmt(grnNetAmount)}</dd>
+                      </div>
+                    </dl>
+
+                    {grnFormData.payment_timing === 'on_time' && (
+                      <div className="space-y-3 rounded-md border border-stone-200 p-3">
+                        <label className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
                           <input
                             type="checkbox"
                             checked={useMultiplePayments}
                             onChange={(e) => setUseMultiplePayments(e.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            className="h-4 w-4 accent-stone-900"
                           />
-                          Use multiple payment methods (cash + bank transfer + cheque)
+                          Split across more than one payment method
                         </label>
-                      </div>
 
-                      {!useMultiplePayments && (
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                          <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700">Pay From Company Account</label>
-                            <select
-                              value={paymentCompanyId}
-                              onChange={(e) => setPaymentCompanyId(e.target.value)}
-                              className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                            >
-                              <option value="">Select company</option>
-                              {companyAccounts.map((company) => (
-                                <option key={company.id} value={String(company.id)}>
-                                  {company.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700">Pay Type</label>
-                            <select
-                              value={grnFormData.payment_type}
-                              onChange={(e) => setGrnFormData({ ...grnFormData, payment_type: e.target.value })}
-                              className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                            >
-                              <option value="cash">Cash</option>
-                              <option value="bank_transfer">Bank Transfer</option>
-                              <option value="cheque">Cheque</option>
-                              <option value="card">Card</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700">Pay Amount</label>
-                            <div className="flex items-center">
-                              <span className="mr-2 text-sm text-gray-500">LKR</span>
+                        {!useMultiplePayments ? (
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <div>
+                              <label htmlFor="grn-pay-co" className={label}>
+                                Pay from
+                              </label>
+                              <select id="grn-pay-co" value={paymentCompanyId} onChange={(e) => setPaymentCompanyId(e.target.value)} className={field}>
+                                <option value="">Select account</option>
+                                {companyAccounts.map((company) => (
+                                  <option key={company.id} value={String(company.id)}>
+                                    {company.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label htmlFor="grn-pay-type" className={label}>
+                                Method
+                              </label>
+                              <select
+                                id="grn-pay-type"
+                                value={grnFormData.payment_type}
+                                onChange={(e) => setGrnFormData({ ...grnFormData, payment_type: e.target.value })}
+                                className={field}
+                              >
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank transfer</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="card">Card</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label htmlFor="grn-pay-amount" className={label}>
+                                Amount (LKR)
+                              </label>
                               <input
+                                id="grn-pay-amount"
                                 type="number"
                                 value={grnFormData.paid_amount}
                                 onChange={(e) => setGrnFormData({ ...grnFormData, paid_amount: parseFloat(e.target.value) || 0 })}
-                                className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                                className={`${field} text-right tabular-nums`}
                                 min="0"
                                 max={Number(grnNetAmount || 0)}
                                 step="0.01"
                               />
+                              <p className="mt-1 text-xs text-stone-500">
+                                Available LKR {fmt(onTimeAvailableBalance)}
+                                {Number(grnFormData.paid_amount || 0) !== Number(grnNetAmount || 0) && grnNetAmount > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setGrnFormData({ ...grnFormData, paid_amount: Number(grnNetAmount || 0) })}
+                                    className="ml-2 font-medium text-stone-700 underline underline-offset-2"
+                                  >
+                                    Pay in full
+                                  </button>
+                                )}
+                              </p>
                             </div>
-                            <p className="mt-1 text-xs text-slate-500">
-                              Available: LKR {Number(onTimeAvailableBalance || 0).toFixed(2)}
-                            </p>
+                            <div>
+                              <label htmlFor="grn-pay-ref" className={label}>
+                                Reference
+                              </label>
+                              <input
+                                id="grn-pay-ref"
+                                type="text"
+                                value={grnFormData.payment_reference}
+                                onChange={(e) => setGrnFormData({ ...grnFormData, payment_reference: e.target.value })}
+                                className={field}
+                                placeholder="Transfer ID, cheque no."
+                              />
+                            </div>
                           </div>
-                          <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700">Reference</label>
-                            <input
-                              type="text"
-                              value={grnFormData.payment_reference}
-                              onChange={(e) => setGrnFormData({ ...grnFormData, payment_reference: e.target.value })}
-                              className="w-full rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-sm text-black shadow-sm transition-all duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
-                              placeholder="Txn ID / Cheque # / Ref"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {useMultiplePayments && (
-                        <div className="space-y-3">
-                          {paymentLines.map((line, index) => (
-                            <div key={`payment-line-${index}`} className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 md:grid-cols-5">
-                              <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Type</label>
-                                <select
-                                  value={line.payment_type}
-                                  onChange={(e) => updatePaymentLine(index, {
-                                    payment_type: e.target.value as 'cash' | 'bank_transfer' | 'cheque' | 'card',
-                                    company_id: e.target.value === 'bank_transfer' ? null : (line.company_id || Number(paymentCompanyId || 0) || null),
-                                    bank_account_id: e.target.value === 'bank_transfer' ? line.bank_account_id : null,
-                                  })}
-                                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-black focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                >
-                                  <option value="cash">Cash</option>
-                                  <option value="bank_transfer">Bank Transfer</option>
-                                  <option value="cheque">Cheque</option>
-                                  <option value="card">Card</option>
-                                </select>
-                              </div>
-
-                              <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Amount</label>
-                                <input
-                                  type="number"
-                                  value={line.amount}
-                                  onChange={(e) => updatePaymentLine(index, { amount: parseFloat(e.target.value) || 0 })}
-                                  min="0"
-                                  step="0.01"
-                                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-black focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                />
-                              </div>
-
-                              {line.payment_type === 'bank_transfer' ? (
+                        ) : (
+                          <div className="space-y-2">
+                            {paymentLines.map((line, index) => (
+                              <div key={`payment-line-${index}`} className="grid gap-2 sm:grid-cols-[140px_130px_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
                                 <div>
-                                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Bank Account</label>
+                                  <label className={label}>Method</label>
                                   <select
-                                    value={String(line.bank_account_id || '')}
-                                    onChange={(e) => updatePaymentLine(index, { bank_account_id: Number(e.target.value || 0) || null })}
-                                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-black focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                    value={line.payment_type}
+                                    onChange={(e) =>
+                                      updatePaymentLine(index, {
+                                        payment_type: e.target.value as 'cash' | 'bank_transfer' | 'cheque' | 'card',
+                                        company_id: e.target.value === 'bank_transfer' ? null : line.company_id || Number(paymentCompanyId || 0) || null,
+                                        bank_account_id: e.target.value === 'bank_transfer' ? line.bank_account_id : null,
+                                      })
+                                    }
+                                    className={field}
                                   >
-                                    <option value="">Select bank account</option>
-                                    {companyBankAccounts.map((account) => (
-                                      <option key={account.id} value={String(account.id)}>
-                                        {account.company_name} - {account.bank_name} ({account.account_no})
-                                      </option>
-                                    ))}
+                                    <option value="cash">Cash</option>
+                                    <option value="bank_transfer">Bank transfer</option>
+                                    <option value="cheque">Cheque</option>
+                                    <option value="card">Card</option>
                                   </select>
                                 </div>
-                              ) : (
                                 <div>
-                                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Company</label>
-                                  <select
-                                    value={String(line.company_id || '')}
-                                    onChange={(e) => updatePaymentLine(index, { company_id: Number(e.target.value || 0) || null })}
-                                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-black focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                  >
-                                    <option value="">Select company</option>
-                                    {companyAccounts.map((company) => (
-                                      <option key={company.id} value={String(company.id)}>
-                                        {company.name}
-                                      </option>
-                                    ))}
-                                  </select>
+                                  <label className={label}>Amount (LKR)</label>
+                                  <input
+                                    type="number"
+                                    value={line.amount}
+                                    onChange={(e) => updatePaymentLine(index, { amount: parseFloat(e.target.value) || 0 })}
+                                    min="0"
+                                    step="0.01"
+                                    className={`${field} text-right tabular-nums`}
+                                  />
                                 </div>
-                              )}
-
-                              <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Reference</label>
-                                <input
-                                  type="text"
-                                  value={String(line.reference || '')}
-                                  onChange={(e) => updatePaymentLine(index, { reference: e.target.value })}
-                                  placeholder="Txn / Cheque / Ref"
-                                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-black focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                />
-                              </div>
-
-                              <div className="flex items-end justify-end">
+                                {line.payment_type === 'bank_transfer' ? (
+                                  <div>
+                                    <label className={label}>Bank account</label>
+                                    <select
+                                      value={String(line.bank_account_id || '')}
+                                      onChange={(e) => updatePaymentLine(index, { bank_account_id: Number(e.target.value || 0) || null })}
+                                      className={field}
+                                    >
+                                      <option value="">Select bank account</option>
+                                      {companyBankAccounts.map((account) => (
+                                        <option key={account.id} value={String(account.id)}>
+                                          {account.bank_name} ({account.account_no})
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <label className={label}>Pay from</label>
+                                    <select
+                                      value={String(line.company_id || '')}
+                                      onChange={(e) => updatePaymentLine(index, { company_id: Number(e.target.value || 0) || null })}
+                                      className={field}
+                                    >
+                                      <option value="">Select account</option>
+                                      {companyAccounts.map((company) => (
+                                        <option key={company.id} value={String(company.id)}>
+                                          {company.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
+                                <div>
+                                  <label className={label}>Reference</label>
+                                  <input
+                                    type="text"
+                                    value={String(line.reference || '')}
+                                    onChange={(e) => updatePaymentLine(index, { reference: e.target.value })}
+                                    placeholder="Transfer ID, cheque no."
+                                    className={field}
+                                  />
+                                </div>
                                 <button
                                   type="button"
                                   onClick={() => removePaymentLine(index)}
                                   disabled={paymentLines.length <= 1}
-                                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="mb-0.5 rounded p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                                  aria-label="Remove payment"
                                 >
-                                  Remove
+                                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18 18 6M6 6l12 12" />
+                                  </svg>
                                 </button>
                               </div>
+                            ))}
+                            <div className="flex items-center justify-between border-t border-stone-100 pt-2 text-sm">
+                              <button type="button" onClick={addPaymentLine} className="font-medium text-stone-700 hover:text-stone-900">
+                                + Add payment method
+                              </button>
+                              <span className="text-stone-600">
+                                Total paid <b className="tabular-nums text-stone-900">LKR {fmt(totalPaymentLinesAmount)}</b>
+                              </span>
                             </div>
-                          ))}
-
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">Split Payment Total</p>
-                              <p className="text-sm font-semibold text-emerald-900">LKR {Number(totalPaymentLinesAmount || 0).toFixed(2)}</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={addPaymentLine}
-                              className="rounded-full border border-emerald-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                            >
-                              + Add Payment Type
-                            </button>
                           </div>
-                        </div>
+                        )}
+                      </div>
+                    )}
+
+                    <p className="text-xs text-stone-600">
+                      You owe {selectedOrder.supplier?.name || 'this supplier'} <b className="tabular-nums">LKR {fmt(currentSupplierOutstanding)}</b> now.
+                      {grnPendingAmount > 0 ? (
+                        <>
+                          {' '}
+                          This GRN adds <b className="tabular-nums">LKR {fmt(grnPendingAmount)}</b>, making it <b className="tabular-nums">LKR {fmt(projectedSupplierOutstanding)}</b>.
+                        </>
+                      ) : (
+                        ' This GRN is fully paid, so the amount owed does not change.'
                       )}
-                    </div>
-                  )}
-
-                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">Supplier Outstanding Impact</p>
-                    <div className="mt-2 grid grid-cols-1 gap-2 text-sm text-amber-900 md:grid-cols-3">
-                      <p>Current: <span className="font-semibold">LKR {currentSupplierOutstanding.toFixed(2)}</span></p>
-                      <p>Added by this GRN: <span className="font-semibold">LKR {grnPendingAmount.toFixed(2)}</span></p>
-                      <p>Projected: <span className="font-semibold">LKR {projectedSupplierOutstanding.toFixed(2)}</span></p>
-                    </div>
+                    </p>
                   </div>
-                </div>
+                </section>
+              </div>
 
-                <div className="sticky bottom-0 -mx-6 mt-6 flex justify-end space-x-3 border-t border-blue-100 bg-white/95 px-6 py-4 sm:-mx-8 sm:px-8">
+              {/* Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-6 py-3">
+                <p className="text-sm text-stone-600">
+                  {q(totals.accepted)} accepted into stock · <span className="font-semibold text-stone-900">LKR {fmt(grnNetAmount)}</span>
+                  {grnFormData.payment_timing === 'post_payment' ? ' to pay later' : ''}
+                </p>
+                <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowGrnForm(false);
-                      setIsEditing(false);
-                      setSelectedGrn(null);
-                      setSelectedOrder(null);
-                    }}
-                    className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    onClick={closeGrn}
+                    className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
                   >
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-emerald-600 hover:to-teal-600"
-                  >
-                    {isEditing ? 'Update' : 'Create'} GRN
+                  <button type="submit" className="inline-flex items-center justify-center rounded-md bg-stone-900 px-5 py-2 text-sm font-medium text-white hover:bg-stone-700">
+                    {isEditing ? 'Save GRN' : 'Create GRN'}
                   </button>
                 </div>
-              </form>
-            </div>
+              </div>
+            </form>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

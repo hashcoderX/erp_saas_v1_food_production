@@ -12,12 +12,15 @@ class Department extends Model
         'tenant_id',
         'branch_id',
         'name',
+        'category',
+        'sort_order',
         'description',
         'is_active',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'sort_order' => 'integer',
     ];
 
     public function tenant(): BelongsTo

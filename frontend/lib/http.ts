@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { enforceHttpsForSecurePage, resolveApiOrigin } from './apiOrigin';
+import { attachSessionExpiryHandler } from './sessionExpiry';
 
 const http = axios.create({
   // Keep /api paths in callers; only centralize backend origin here.
@@ -16,6 +17,8 @@ http.interceptors.request.use((config) => {
   }
   return config;
 });
+
+attachSessionExpiryHandler(http);
 
 export * from 'axios';
 export default http;

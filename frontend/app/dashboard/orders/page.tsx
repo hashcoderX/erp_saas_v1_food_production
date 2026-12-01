@@ -964,157 +964,118 @@ export default function DashboardOrderListPage() {
     }
   }, [handleOrderAction, invoiceBankAccountId, invoiceChequeBankName, invoiceChequeDate, invoiceChequeNumber, invoiceEditLines, invoiceOrderDiscount, invoiceOrderDiscountAmount, invoicePaidAmount, invoicePaidAmountValue, invoicePaymentType]);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-rose-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-rose-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-red-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+  const money2 = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const setLastDays = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - (days - 1));
+    setFromDate(start.toISOString().slice(0, 10));
+    setToDate(end.toISOString().slice(0, 10));
+  };
+  const fieldClass =
+    'w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20';
+  const quietBtn =
+    'rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50';
+  const th = 'px-4 py-2.5 text-xs font-medium text-stone-500';
+  const orderStatusMeta = (row: (typeof recentOrderRows)[number]) => {
+    const s = String(row.status || '').toLowerCase();
+    if (s === 'rejected') return { label: 'Rejected', dot: 'bg-rose-500', text: 'text-rose-700' };
+    if (Boolean(row.invoice_number) || ['invoiced', 'completed'].includes(s)) return { label: 'Invoiced', dot: 'bg-stone-400', text: 'text-stone-600' };
+    return {
+      label: String(row.status || 'pending').replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      dot: 'bg-emerald-500',
+      text: 'text-stone-800',
+    };
+  };
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Order Collection</h1>
-              <p className="text-xs text-gray-600">Common admin view for outlet and factory order collection</p>
-            </div>
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 rounded-md text-sm font-medium hover:bg-rose-100"
-            >
-              Back to Dashboard
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <main className="w-full space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        {/* Header */}
+        <header className="page-enter flex flex-col gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Orders</h1>
+            <p className="mt-1 text-sm text-stone-500">Orders collected from outlets and the factory, in one place.</p>
+          </div>
+          <button
+            type="button"
+            onClick={openCreateOrderModal}
+            className="self-start rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:self-auto"
+          >
+            New order
+          </button>
+        </header>
+
+        {/* Filters */}
+        <section aria-label="Date filter" className="flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor="orders-from" className="mb-1 block text-xs font-medium text-stone-600">From</label>
+            <input id="orders-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={fieldClass} />
+          </div>
+          <div>
+            <label htmlFor="orders-to" className="mb-1 block text-xs font-medium text-stone-600">To</label>
+            <input id="orders-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={fieldClass} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => token && loadData(token)} className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
+              Apply
+            </button>
+            <button type="button" onClick={() => { setFromDate(''); setToDate(''); }} className="rounded-md px-3 py-2 text-sm text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900">
+              Clear
+            </button>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-stone-200" />
+            <button type="button" onClick={() => setLastDays(7)} className="rounded-md px-2.5 py-2 text-sm text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900">
+              Last 7 days
+            </button>
+            <button type="button" onClick={() => setLastDays(30)} className="rounded-md px-2.5 py-2 text-sm text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900">
+              Last 30 days
             </button>
           </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">Filter Window</h2>
-              <p className="text-sm text-gray-600">Control the period to analyze order collection movement across outlets.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const end = new Date();
-                  const start = new Date();
-                  start.setDate(end.getDate() - 6);
-                  setFromDate(start.toISOString().slice(0, 10));
-                  setToDate(end.toISOString().slice(0, 10));
-                }}
-                className="px-3 py-1.5 text-xs rounded-md border border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100"
-              >
-                Last 7 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const end = new Date();
-                  const start = new Date();
-                  start.setDate(end.getDate() - 29);
-                  setFromDate(start.toISOString().slice(0, 10));
-                  setToDate(end.toISOString().slice(0, 10));
-                }}
-                className="px-3 py-1.5 text-xs rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-              >
-                Last 30 Days
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="w-full rounded-xl border border-rose-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="w-full rounded-xl border border-rose-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none"
-              />
-            </div>
-            <div className="md:col-span-2 flex items-end gap-2">
-              <button
-                onClick={() => token && loadData(token)}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md text-sm font-medium hover:from-blue-700 hover:to-indigo-700"
-              >
-                Apply Filters
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFromDate('');
-                  setToDate('');
-                }}
-                className="px-4 py-2 border border-gray-300 bg-white text-gray-700 rounded-md text-sm font-medium hover:bg-gray-50"
-              >
-                Clear Dates
-              </button>
-            </div>
-          </div>
         </section>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Pending Order Count</div>
-            <div className="text-2xl font-bold text-gray-900">{grandCount}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Pending Order Amount</div>
-            <div className="text-2xl font-bold text-gray-900">{grandTotal.toFixed(2)}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Pending Order Quantity</div>
-            <div className="text-2xl font-bold text-gray-900">{grandQty.toFixed(2)}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Outlets With Pending Orders</div>
-            <div className="text-2xl font-bold text-gray-900">{summary.length}</div>
-          </div>
-          <div className="rounded-xl border border-white/60 bg-white/85 backdrop-blur-lg p-4 shadow-sm">
-            <div className="text-xs text-gray-500">Pending Avg Ticket</div>
-            <div className="text-2xl font-bold text-gray-900">{averageTicket.toFixed(2)}</div>
-          </div>
-        </section>
+        {/* Pending summary */}
+        <dl className="grid grid-cols-2 divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 xl:grid-cols-5 xl:divide-x [&>div]:border-stone-100 max-xl:[&>div]:border-b">
+          {[
+            { label: 'Pending orders', value: String(grandCount) },
+            { label: 'Pending amount', value: money2(grandTotal) },
+            { label: 'Pending quantity', value: money2(grandQty) },
+            { label: 'Outlets waiting', value: String(summary.length) },
+            { label: 'Average order', value: money2(averageTicket) },
+          ].map((stat) => (
+            <div key={stat.label} className="px-5 py-4">
+              <dt className="text-sm text-stone-500">{stat.label}</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{loading ? '–' : stat.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-rose-50 to-pink-50 text-sm font-semibold text-gray-800">Outlet-wise Order Summary</div>
+        {/* Outlet summary */}
+        <section aria-labelledby="outlet-summary-heading" className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+          <h2 id="outlet-summary-heading" className="border-b border-stone-100 px-5 py-3.5 text-base font-semibold text-stone-900">By outlet</h2>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full">
+              <thead className="border-b border-stone-100 bg-stone-50/60">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Outlet</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Order Count</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Quantity</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
+                  <th className={`${th} text-left`}>Outlet</th>
+                  <th className={`${th} text-right`}>Orders</th>
+                  <th className={`${th} text-right`}>Quantity</th>
+                  <th className={`${th} text-right`}>Amount</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="divide-y divide-stone-100">
                 {loading ? (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">Loading...</td></tr>
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-stone-500">Loading…</td></tr>
                 ) : summary.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No order summary records found.</td></tr>
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-stone-500">No orders in this period.</td></tr>
                 ) : (
                   summary.map((row) => (
-                    <tr key={row.outlet_id} className="hover:bg-rose-50/40 transition-colors">
-                      <td className="px-4 py-2.5 text-sm text-gray-800">
-                        <div className="font-medium">{row.outlet_code} - {row.outlet_name}</div>
+                    <tr key={row.outlet_id} className="transition-colors hover:bg-stone-50">
+                      <td className="px-4 py-2.5 text-sm text-stone-800">
+                        <span className="text-stone-400">{row.outlet_code}</span> {row.outlet_name}
                       </td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.total_sales || 0)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.total_quantity || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-900 font-semibold">{Number(row.total_amount || 0).toFixed(2)}</td>
+                      <td className="px-4 py-2.5 text-right text-sm tabular-nums text-stone-700">{Number(row.total_sales || 0)}</td>
+                      <td className="px-4 py-2.5 text-right text-sm tabular-nums text-stone-700">{money2(Number(row.total_quantity || 0))}</td>
+                      <td className="px-4 py-2.5 text-right text-sm font-medium tabular-nums text-stone-900">{money2(Number(row.total_amount || 0))}</td>
                     </tr>
                   ))
                 )}
@@ -1123,134 +1084,128 @@ export default function DashboardOrderListPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-blue-50 to-indigo-50">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-sm font-semibold text-gray-800">Recent Order Lines</div>
-                <div className="mt-0.5 text-xs text-gray-500">
-                  {recentOrderFilter === 'active' ? 'Rejected and invoiced orders are hidden by default.' : `Showing ${recentOrderFilter} orders.`}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-gray-600">
-                  <span>View</span>
-                  <select
-                    value={recentOrderFilter}
-                    onChange={(e) => setRecentOrderFilter(e.target.value as 'active' | 'rejected' | 'invoiced')}
-                    className="rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        {/* Recent orders */}
+        <section aria-labelledby="recent-orders-heading" className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-3.5">
+            <div>
+              <h2 id="recent-orders-heading" className="text-base font-semibold text-stone-900">Recent orders</h2>
+              <p className="mt-0.5 text-sm text-stone-500">
+                {recentOrderFilter === 'active' ? 'Rejected and invoiced orders are hidden.' : `Showing ${recentOrderFilter} orders.`}
+              </p>
+            </div>
+            {/* Segmented filter */}
+            <div role="radiogroup" aria-label="Order view" className="inline-flex rounded-md border border-stone-200 bg-stone-50 p-0.5">
+              {([
+                ['active', 'Active'],
+                ['rejected', 'Rejected'],
+                ['invoiced', 'Invoiced'],
+              ] as const).map(([value, label]) => {
+                const active = recentOrderFilter === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setRecentOrderFilter(value)}
+                    className={`rounded px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                      active ? 'bg-white font-medium text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'
+                    }`}
                   >
-                    <option value="active">Active Orders</option>
-                    <option value="rejected">Rejected Orders</option>
-                    <option value="invoiced">Invoiced Orders</option>
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  onClick={openCreateOrderModal}
-                  className="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  Create Order
-                </button>
-              </div>
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full">
+              <thead className="border-b border-stone-100 bg-stone-50/60">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Order #</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Outlet</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Remark</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Amount</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+                  <th className={`${th} text-left`}>Order</th>
+                  <th className={`${th} text-left`}>Outlet</th>
+                  <th className={`${th} text-left`}>Date</th>
+                  <th className={`${th} text-left`}>Customer</th>
+                  <th className={`${th} text-left`}>Type</th>
+                  <th className={`${th} text-left`}>Status</th>
+                  <th className={`${th} text-right`}>Qty</th>
+                  <th className={`${th} text-right`}>Amount</th>
+                  <th className={`${th} text-right`}><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="divide-y divide-stone-100">
                 {loading ? (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">Loading...</td></tr>
+                  <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-stone-500">Loading…</td></tr>
                 ) : recentOrderRows.length === 0 ? (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">No {recentOrderFilter} order records found.</td></tr>
+                  <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-stone-500">No {recentOrderFilter} orders found.</td></tr>
                 ) : (
-                  paginatedRecentOrderRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-blue-50/40 transition-colors">
-                      <td className="px-4 py-2.5 text-sm text-gray-800 font-medium">{row.do_number || row.sale_number}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">{row.outlet?.code || '-'} - {row.outlet?.name || '-'}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">{new Date(row.sale_date).toLocaleString()}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">{row.customer_name || '-'}</td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">
-                        {row.order_type === 'factory_order' ? 'Factory Order' : 'Outlet Order'}
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-gray-700">
-                        <span className={`inline-flex rounded-full px-2 py-1 text-[11px] font-semibold ${
-                          String(row.status || '').toLowerCase() === 'rejected'
-                            ? 'bg-red-100 text-red-700'
-                            : (Boolean(row.invoice_number) || ['invoiced', 'completed'].includes(String(row.status || '').toLowerCase()))
-                              ? 'bg-violet-100 text-violet-700'
-                              : 'bg-emerald-100 text-emerald-700'
-                        }`}>
-                          {Boolean(row.invoice_number) || ['invoiced', 'completed'].includes(String(row.status || '').toLowerCase())
-                            ? 'Invoiced'
-                            : (String(row.status || 'pending').replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()))}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-700">{Number(row.total_quantity || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right text-gray-900 font-semibold">{Number(row.total_amount || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2.5 text-sm text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrder(row)}
-                            className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                          >
-                            View
-                          </button>
-                          {canDeleteOrder(row) ? (
+                  paginatedRecentOrderRows.map((row) => {
+                    const meta = orderStatusMeta(row);
+                    return (
+                      <tr key={row.id} className="transition-colors hover:bg-stone-50">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-sm font-medium text-stone-900">{row.do_number || row.sale_number}</td>
+                        <td className="px-4 py-2.5 text-sm text-stone-700">
+                          <span className="text-stone-400">{row.outlet?.code || '–'}</span> {row.outlet?.name || '–'}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-sm text-stone-600">
+                          {new Date(row.sale_date).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </td>
+                        <td className="px-4 py-2.5 text-sm text-stone-700">{row.customer_name || '–'}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-sm text-stone-600">
+                          {row.order_type === 'factory_order' ? 'Factory' : 'Outlet'}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-sm">
+                          <span className={`inline-flex items-center gap-1.5 ${meta.text}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                            {meta.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right text-sm tabular-nums text-stone-700">{money2(Number(row.total_quantity || 0))}</td>
+                        <td className="px-4 py-2.5 text-right text-sm font-medium tabular-nums text-stone-900">{money2(Number(row.total_amount || 0))}</td>
+                        <td className="px-4 py-2.5 text-right text-sm">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => setOrderToDelete(row)}
-                              className="rounded-md border border-rose-200 bg-white px-2 py-1.5 text-rose-600 hover:bg-rose-50"
-                              title="Delete order"
-                              aria-label={`Delete order ${row.sale_number}`}
+                              onClick={() => setSelectedOrder(row)}
+                              className="rounded-md px-2.5 py-1 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+                              Open
                             </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                            {canDeleteOrder(row) ? (
+                              <button
+                                type="button"
+                                onClick={() => setOrderToDelete(row)}
+                                className="rounded-md p-1.5 text-stone-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                title="Delete order"
+                                aria-label={`Delete order ${row.sale_number}`}
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
+                              </button>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
+
           {!loading && recentOrderRows.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-white px-4 py-3 text-sm">
-              <div className="text-gray-600">
-                Showing {recentOrdersStart + 1}-{recentOrdersEnd} of {recentOrderRows.length}
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 px-5 py-3 text-sm">
+              <p className="tabular-nums text-stone-500">
+                {recentOrdersStart + 1}–{recentOrdersEnd} of {recentOrderRows.length}
+              </p>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRecentOrdersPage((prev) => Math.max(1, prev - 1))}
-                  disabled={safeRecentOrdersPage <= 1}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
+                <button type="button" onClick={() => setRecentOrdersPage((prev) => Math.max(1, prev - 1))} disabled={safeRecentOrdersPage <= 1} className={quietBtn}>
                   Previous
                 </button>
-                <span className="text-xs text-gray-600">
-                  Page {safeRecentOrdersPage} / {recentOrdersTotalPages}
+                <span className="tabular-nums text-stone-500">
+                  {safeRecentOrdersPage} / {recentOrdersTotalPages}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setRecentOrdersPage((prev) => Math.min(recentOrdersTotalPages, prev + 1))}
-                  disabled={safeRecentOrdersPage >= recentOrdersTotalPages}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
+                <button type="button" onClick={() => setRecentOrdersPage((prev) => Math.min(recentOrdersTotalPages, prev + 1))} disabled={safeRecentOrdersPage >= recentOrdersTotalPages} className={quietBtn}>
                   Next
                 </button>
               </div>
@@ -1303,22 +1258,20 @@ export default function DashboardOrderListPage() {
 
         return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5">
-          <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-[0_40px_120px_-30px_rgba(15,23,42,0.6)]">
+          <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
             {/* Header */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-900 px-6 pb-6 pt-5 text-white">
-              <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-violet-500/30 blur-3xl" aria-hidden="true" />
-              <div className="pointer-events-none absolute -bottom-24 left-10 h-48 w-48 rounded-full bg-cyan-400/20 blur-3xl" aria-hidden="true" />
+            <div className="relative overflow-hidden bg-stone-900 px-6 pb-6 pt-5 text-white">
 
               <div className="relative flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-100 ring-1 ring-inset ring-white/15">
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/70 ring-1 ring-inset ring-white/15">
                       {order.order_type === 'factory_order' ? 'Factory Order' : 'Outlet Order'}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-inset ${statusTone}`}>{statusLabel}</span>
                   </div>
                   <h3 className="mt-2 truncate text-xl font-bold tracking-tight sm:text-2xl">{order.sale_number || '-'}</h3>
-                  <p className="mt-0.5 text-sm text-indigo-200/80">{orderDate}</p>
+                  <p className="mt-0.5 text-sm text-stone-400">{orderDate}</p>
                 </div>
                 <button
                   type="button"
@@ -1341,7 +1294,7 @@ export default function DashboardOrderListPage() {
                   <ol className="grid grid-cols-4 gap-2">
                     {steps.map((step, index) => (
                       <li key={step.label} className="min-w-0">
-                        <div className={`h-1.5 rounded-full ${step.done ? 'bg-gradient-to-r from-emerald-300 to-cyan-300 shadow-[0_0_10px_rgba(110,231,183,0.6)]' : 'bg-white/15'}`} />
+                        <div className={`h-1.5 rounded-full ${step.done ? 'bg-emerald-400 ' : 'bg-white/15'}`} />
                         <p className={`mt-1.5 truncate text-[11px] font-semibold ${step.done ? 'text-white' : 'text-white/45'}`}>
                           {step.done ? '✓ ' : `${index + 1}. `}{step.label}
                         </p>
@@ -1356,28 +1309,28 @@ export default function DashboardOrderListPage() {
             <div className="flex-1 space-y-5 overflow-y-auto bg-slate-50/60 px-5 py-5 sm:px-6">
               {/* Parties + references */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-200">
+                <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Customer</p>
+                    <p className="text-xs font-medium text-stone-500">Customer</p>
                     <p className="truncate text-sm font-semibold text-slate-900">{order.customer_name || '-'}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-sky-500 text-white shadow-md shadow-cyan-200">
+                <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M3 9 5 3h14l2 6" /><path d="M4 9h16v12H4z" /><path d="M9 21v-6h6v6" /></svg>
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Outlet</p>
+                    <p className="text-xs font-medium text-stone-500">Outlet</p>
                     <p className="truncate text-sm font-semibold text-slate-900">{order.outlet?.code || '-'} · {order.outlet?.name || '-'}</p>
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">DO number</p>
+                      <p className="text-xs font-medium text-stone-500">DO number</p>
                       <p className={`truncate text-sm font-semibold ${order.do_number ? 'text-slate-900' : 'text-slate-300'}`}>{order.do_number || 'Not created yet'}</p>
                     </div>
                     {order.do_number ? (
@@ -1392,8 +1345,8 @@ export default function DashboardOrderListPage() {
                     ) : null}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Invoice number</p>
+                <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                  <p className="text-xs font-medium text-stone-500">Invoice number</p>
                   <p className={`text-sm font-semibold ${order.invoice_number ? 'text-slate-900' : 'text-slate-300'}`}>{order.invoice_number || 'Not created yet'}</p>
                 </div>
               </div>
@@ -1406,30 +1359,30 @@ export default function DashboardOrderListPage() {
                   { label: 'Discount', value: money(order.discount_amount), tone: 'text-emerald-600' },
                   { label: `Paid · ${(order.payment_type || 'cash').toUpperCase()}`, value: money(order.paid_amount), tone: 'text-sky-600' },
                 ].map((tile) => (
-                  <div key={tile.label} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-                    <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-400">{tile.label}</p>
+                  <div key={tile.label} className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                    <p className="truncate text-xs font-medium text-stone-500">{tile.label}</p>
                     <p className={`mt-0.5 text-base font-bold ${tile.tone}`}>{tile.value}</p>
                   </div>
                 ))}
-                <div className={`col-span-2 rounded-2xl px-4 py-3 text-white shadow-lg sm:col-span-1 ${balance > 0 ? 'bg-gradient-to-br from-rose-500 to-orange-500 shadow-rose-200' : 'bg-gradient-to-br from-emerald-500 to-teal-500 shadow-emerald-200'}`}>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-white/80">{balance > 0 ? 'Balance due' : 'Settled'}</p>
+                <div className={`col-span-2 rounded-lg px-4 py-3 text-white shadow-lg sm:col-span-1 ${balance > 0 ? 'bg-rose-600' : 'bg-emerald-700'}`}>
+                  <p className="text-xs font-medium text-white/70">{balance > 0 ? 'Balance due' : 'Settled'}</p>
                   <p className="mt-0.5 text-lg font-extrabold">{money(balance)}</p>
                 </div>
               </div>
 
               {/* Notes */}
               {order.notes ? (
-                <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+                <div className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3">
                   <span className="text-lg leading-none">📝</span>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">Notes</p>
+                    <p className="text-xs font-medium text-stone-500">Notes</p>
                     <p className="text-sm text-amber-900">{order.notes}</p>
                   </div>
                 </div>
               ) : null}
 
               {/* Items */}
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                   <p className="text-sm font-semibold text-slate-900">Items</p>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{items.length}</span>
@@ -1440,14 +1393,14 @@ export default function DashboardOrderListPage() {
                   <ul className="divide-y divide-slate-100">
                     {items.map((item) => (
                       <li key={item.id} className="flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-100 to-indigo-100 text-sm font-bold text-indigo-700">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-sm font-semibold text-stone-600">
                           {String(item.item_name || '?').trim().charAt(0).toUpperCase()}
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-slate-900" title={item.item_name || ''}>{item.item_name || '-'}</p>
                           <p className="truncate text-xs text-slate-500" title={item.item_code || ''}>
                             {item.item_code || '-'}
-                            {item.issue_type ? <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">{item.issue_type}</span> : null}
+                            {item.issue_type ? <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{item.issue_type}</span> : null}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -1479,7 +1432,7 @@ export default function DashboardOrderListPage() {
                   type="button"
                   onClick={() => handleOrderAction('accept')}
                   disabled={acceptDisabled}
-                  className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  className="rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-slate-400 disabled:shadow-none"
                 >
                   {processingAction === 'accept' ? 'Accepting...' : '✓ Accept'}
                 </button>
@@ -1487,7 +1440,7 @@ export default function DashboardOrderListPage() {
                   type="button"
                   onClick={openCreateDoModal}
                   disabled={doDisabled}
-                  className="rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-sky-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  className="rounded-xl bg-stone-900 hover:bg-stone-700 px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-slate-400 disabled:shadow-none"
                 >
                   {processingAction === 'create-do' ? 'Creating...' : 'Create DO'}
                 </button>
@@ -1495,7 +1448,7 @@ export default function DashboardOrderListPage() {
                   type="button"
                   onClick={openCreateInvoiceModal}
                   disabled={invoiceDisabled}
-                  className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  className="rounded-xl bg-stone-900 hover:bg-stone-700 px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-slate-400 disabled:shadow-none"
                 >
                   {processingAction === 'create-invoice' ? 'Creating...' : 'Create Invoice'}
                 </button>
@@ -1517,11 +1470,11 @@ export default function DashboardOrderListPage() {
         if (doStep === 'preview') {
           return (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5">
-          <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-blue-50 px-5 py-4">
+          <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Step 2 of 2</span>
+                  <span className="rounded-full bg-stone-900 px-2 py-0.5 text-xs font-medium text-white/70">Step 2 of 2</span>
                   <h4 className="text-lg font-bold text-slate-900">Preview Delivery Order</h4>
                 </div>
                 <p className="mt-0.5 text-sm text-slate-600">Check the lines, apply any discount, then create and print.</p>
@@ -1540,7 +1493,7 @@ export default function DashboardOrderListPage() {
                   ['Stock from', loadLabel],
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+                    <p className="text-xs font-medium text-stone-500">{label}</p>
                     <p className="truncate font-semibold text-slate-900" title={String(value)}>{value}</p>
                   </div>
                 ))}
@@ -1653,7 +1606,7 @@ export default function DashboardOrderListPage() {
                 type="button"
                 onClick={() => void submitCreateDo()}
                 disabled={processingAction !== null || doEditLines.length === 0}
-                className="rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-sky-200 hover:from-sky-600 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-stone-900 hover:bg-stone-700 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {processingAction === 'create-do' ? 'Creating DO...' : 'Confirm, Create DO & Print'}
               </button>
@@ -1668,7 +1621,7 @@ export default function DashboardOrderListPage() {
           <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
             <div className="mb-3 border-b border-slate-200 pb-2">
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">Step 1 of 2</span>
+                <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-stone-500">Step 1 of 2</span>
                 <h4 className="text-base font-semibold text-slate-900">Create DO Configuration</h4>
               </div>
               <p className="text-xs text-slate-600">Order: {selectedOrder.sale_number}</p>
@@ -1778,7 +1731,7 @@ export default function DashboardOrderListPage() {
 
         return (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5">
-          <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
               <div>
                 <div className="flex items-center gap-2">
@@ -2070,16 +2023,16 @@ export default function DashboardOrderListPage() {
 
       {showCreateInvoiceModal && selectedOrder && (
         <div className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-5">
-          <div className="max-h-[94vh] w-[98vw] max-w-[1800px] overflow-y-auto rounded-3xl border border-white/60 bg-white p-4 shadow-[0_24px_80px_rgba(15,23,42,0.35)] sm:p-6">
-            <div className="mb-5 flex items-center justify-between rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 via-white to-violet-50 px-4 py-4">
+          <div className="max-h-[94vh] w-[98vw] max-w-[1800px] overflow-y-auto rounded-xl border border-white/60 bg-white p-4 shadow-xl sm:p-6">
+            <div className="mb-5 flex items-center justify-between rounded-lg border border-indigo-100 bg-white px-4 py-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-lg font-bold text-white shadow-lg shadow-indigo-200">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-stone-900 text-lg font-semibold text-white">
                   $
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="text-lg font-bold tracking-tight text-slate-900">Order To Invoice</h4>
-                    <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-indigo-700">Final Review</span>
+                    <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-stone-500">Final Review</span>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">Review items, discounts, and payment details before creating the invoice.</p>
                 </div>
@@ -2093,26 +2046,26 @@ export default function DashboardOrderListPage() {
               </button>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-900 px-4 py-3 text-sm text-white shadow-lg shadow-slate-200">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-900 px-4 py-3 text-sm text-white">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Source Order</div>
+                <div className="text-xs font-medium text-stone-500">Source Order</div>
                 <div className="mt-0.5 font-bold tracking-wide">{selectedOrder.sale_number || '-'}</div>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 Ready for invoice
               </div>
             </div>
 
-            <div className="max-h-[42vh] overflow-auto rounded-2xl border border-slate-200 shadow-sm">
+            <div className="max-h-[42vh] overflow-auto rounded-lg border border-slate-200 shadow-sm">
               <table className="min-w-full table-fixed divide-y divide-slate-200 bg-white">
-                <thead className="sticky top-0 z-10 bg-gradient-to-r from-slate-50 to-indigo-50">
+                <thead className="sticky top-0 z-10 bg-stone-50">
                   <tr>
-                    <th className="w-[48%] px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Item</th>
-                    <th className="w-[12%] px-3 py-3 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Qty</th>
-                    <th className="w-[14%] px-3 py-3 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Unit Price</th>
-                    <th className="w-[16%] px-3 py-3 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Line Discount</th>
-                    <th className="w-[10%] px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Net Line</th>
+                    <th className="w-[48%] px-4 py-3 text-left text-xs font-medium text-stone-500">Item</th>
+                    <th className="w-[12%] px-3 py-3 text-right text-xs font-medium text-stone-500">Qty</th>
+                    <th className="w-[14%] px-3 py-3 text-right text-xs font-medium text-stone-500">Unit Price</th>
+                    <th className="w-[16%] px-3 py-3 text-right text-xs font-medium text-stone-500">Line Discount</th>
+                    <th className="w-[10%] px-4 py-3 text-right text-xs font-medium text-stone-500">Net Line</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -2170,12 +2123,12 @@ export default function DashboardOrderListPage() {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
-              <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white px-4 py-3 text-sm text-slate-600 shadow-sm">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Subtotal</div>
+              <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+                <div className="text-xs font-medium text-stone-500">Subtotal</div>
                 <div className="mt-1 text-lg font-bold text-slate-900">{invoiceEditSubtotal.toFixed(2)}</div>
               </div>
-              <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white px-4 py-3 text-sm text-slate-700 shadow-sm">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-rose-500">Order Discount</div>
+              <div className="rounded-lg border border-rose-100 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+                <div className="mb-2 text-xs font-medium text-stone-500">Order Discount</div>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -2195,12 +2148,12 @@ export default function DashboardOrderListPage() {
                   </select>
                 </div>
               </div>
-              <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white px-4 py-3 text-sm text-slate-600 shadow-sm">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-indigo-500">Net Total</div>
+              <div className="rounded-lg border border-indigo-100 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+                <div className="text-xs font-medium text-stone-500">Net Total</div>
                 <div className="mt-1 text-lg font-bold text-indigo-700">{invoiceEditNetTotal.toFixed(2)}</div>
               </div>
-              <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white px-4 py-3 text-sm text-slate-700 shadow-sm">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-600">Paid Amount</div>
+              <div className="rounded-lg border border-emerald-100 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+                <div className="mb-2 text-xs font-medium text-stone-500">Paid Amount</div>
                 <input
                   type="number"
                   min="0"
@@ -2210,8 +2163,8 @@ export default function DashboardOrderListPage() {
                   className="w-full rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-right text-sm font-semibold text-slate-800 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                 />
               </div>
-              <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white px-4 py-3 text-sm text-slate-700 shadow-sm">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-violet-600">Payment Method</div>
+              <div className="rounded-lg border border-violet-100 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+                <div className="mb-2 text-xs font-medium text-stone-500">Payment Method</div>
                 <select
                   value={invoicePaymentType}
                   onChange={(e) => setInvoicePaymentType(e.target.value as 'cash' | 'bank' | 'card' | 'online' | 'cheque')}
@@ -2224,14 +2177,14 @@ export default function DashboardOrderListPage() {
                   <option value="cheque">Cheque</option>
                 </select>
               </div>
-              <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white px-4 py-3 text-sm text-slate-600 shadow-sm">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-600">Balance Due</div>
+              <div className="rounded-lg border border-amber-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+                <div className="text-xs font-medium text-stone-500">Balance Due</div>
                 <div className="mt-1 text-lg font-bold text-amber-700">{invoiceBalanceAmount.toFixed(2)}</div>
               </div>
             </div>
 
             {invoicePaymentType === 'bank' && (
-              <div className="mt-4 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-4 text-sm text-slate-700 shadow-sm">
+              <div className="mt-4 rounded-lg border border-blue-200 bg-stone-50 px-4 py-4 text-sm text-slate-700 shadow-sm">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">$</span>
                   <div>
@@ -2269,7 +2222,7 @@ export default function DashboardOrderListPage() {
             )}
 
             {invoicePaymentType === 'cheque' && (
-              <div className="mt-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-4 text-sm text-slate-700 shadow-sm">
+              <div className="mt-4 rounded-lg border border-amber-200 bg-stone-50 px-4 py-4 text-sm text-slate-700 shadow-sm">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-xs font-bold text-white">#</span>
                   <div>
@@ -2327,7 +2280,7 @@ export default function DashboardOrderListPage() {
                 type="button"
                 onClick={() => void submitCreateInvoiceWithEdit()}
                 disabled={processingAction !== null}
-                className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:from-indigo-700 hover:to-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-stone-900 hover:bg-stone-700 px-5 py-2 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {processingAction === 'create-invoice' ? 'Creating...' : 'Create Invoice'}
               </button>
@@ -2346,7 +2299,7 @@ export default function DashboardOrderListPage() {
 
       {orderToDelete && (
         <div className="fixed inset-0 z-[78] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-2xl">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
@@ -2384,7 +2337,7 @@ export default function DashboardOrderListPage() {
 
       {alertModalMessage && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-2xl">
             <h4 className="text-base font-semibold text-slate-900">Action Alert</h4>
             <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{alertModalMessage}</p>
             <div className="mt-5 flex justify-end">
@@ -2402,7 +2355,7 @@ export default function DashboardOrderListPage() {
 
       {showRejectReasonModal && selectedOrder && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-red-100 bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,0.3)]">
+          <div className="w-full max-w-md rounded-lg border border-red-100 bg-white p-5 shadow-xl">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-lg text-red-600">
                 !
@@ -2416,7 +2369,7 @@ export default function DashboardOrderListPage() {
               </div>
             </div>
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-xs font-bold uppercase tracking-[0.1em] text-slate-500">Reject Reason</span>
+              <span className="mb-1.5 block text-xs font-bold text-slate-500">Reject Reason</span>
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
@@ -2441,7 +2394,7 @@ export default function DashboardOrderListPage() {
                 type="button"
                 onClick={() => void submitRejectOrder()}
                 disabled={processingAction !== null}
-                className="rounded-xl bg-gradient-to-r from-red-600 to-rose-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-red-200 hover:from-red-700 hover:to-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {processingAction === 'reject' ? 'Rejecting...' : 'Reject Order'}
               </button>

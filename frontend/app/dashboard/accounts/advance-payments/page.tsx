@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { askReason } from '@/lib/askReason';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -447,55 +448,58 @@ export default function AdvancePaymentsPage() {
   };
 
   const deleteRecord = async (id: number) => {
+    const reason = await askReason({
+      title: 'Delete this advance payment?',
+      message: 'Its amount is put back on the company account. Only an administrator can delete money records.',
+    });
+    if (!reason) return;
     try {
-      await api.delete(`/advance-payments/${id}`);
+      await api.delete(`/advance-payments/${id}`, { data: { reason } });
       setRecords((prev) => prev.filter((row) => row.id !== id));
     } catch (error) {
       console.error('Failed to delete advance payment:', error);
+      setErrorMessage(
+        (isAxiosError(error) && (error.response?.data as { message?: string } | undefined)?.message) || 'Failed to delete the advance payment.'
+      );
     }
   };
 
   const fieldClassName =
-    'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 shadow-sm outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100';
+    'w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-stone-900 shadow-sm outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100';
 
   if (!token || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(20,184,166,0.18),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(14,165,233,0.14),_transparent_30%),linear-gradient(180deg,_#f0fdfa_0%,_#ecfeff_55%,_#f8fafc_100%)]">
-      <div className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        <div className="rounded-[30px] border border-white/80 bg-white/90 shadow-[0_32px_90px_-40px_rgba(8,145,178,0.6)] p-6 backdrop-blur-xl">
+    <div>
+      <div className="w-full space-y-6">
+        <div className="page-enter">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">
-                <span className="h-2 w-2 rounded-full bg-cyan-500" />
-                Accounts
-              </p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">Advance Payments</h1>
-              <p className="mt-2 text-sm text-slate-600">Manage supplier, employee, travel, contractor, rent, insurance, utility, and customer advances.</p>
+              <h2 className="text-lg font-semibold text-stone-900">Advance Payments</h2>
+              <p className="mt-2 text-sm text-stone-600">Manage supplier, employee, travel, contractor, rent, insurance, utility, and customer advances.</p>
             </div>
-            <Link href="/dashboard/accounts" className="inline-flex items-center gap-2 rounded-xl border border-cyan-200 bg-white px-4 py-2 text-sm font-semibold text-cyan-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-cyan-50">← Back to Accounts</Link>
           </div>
         </div>
 
         <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div className="xl:col-span-2 rounded-2xl border border-white/70 bg-white/90 p-5 shadow-xl shadow-cyan-100/40 space-y-4">
-            <div className="flex flex-col gap-1 border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-semibold text-gray-900">Record Advance Payment</h2>
-              <p className="text-sm text-slate-500">Post a new advance transaction with the correct accounting class and source details.</p>
+          <div className="xl:col-span-2 rounded-lg border border-stone-200 bg-white p-5 space-y-4">
+            <div className="flex flex-col gap-1 border-b border-stone-100 pb-3">
+              <h2 className="text-lg font-semibold text-stone-900">Record Advance Payment</h2>
+              <p className="text-sm text-stone-500">Post a new advance transaction with the correct accounting class and source details.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Date *</label>
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClassName} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Advance Type *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Advance Type *</label>
                 <select value={advanceType} onChange={(e) => setAdvanceType(e.target.value as AdvanceType)} className={fieldClassName}>
                   {ADVANCE_TYPE_META.map((item) => (
                     <option key={item.value} value={item.value}>{item.label}</option>
@@ -503,7 +507,7 @@ export default function AdvancePaymentsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Party / Employee / Supplier *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Party / Employee / Supplier *</label>
                 <input
                   value={beneficiaryName}
                   onChange={(e) => setBeneficiaryName(e.target.value)}
@@ -534,7 +538,7 @@ export default function AdvancePaymentsPage() {
                         <option key={employee.id} value={employee.label} />
                       ))}
                     </datalist>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-stone-500">
                       {employeesLoading ? 'Loading employees...' : 'Type to search registered employees.'}
                     </p>
                   </>
@@ -546,7 +550,7 @@ export default function AdvancePaymentsPage() {
                         <option key={supplier.id} value={supplier.label} />
                       ))}
                     </datalist>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-stone-500">
                       {suppliersLoading ? 'Loading suppliers...' : 'Type to search registered suppliers.'}
                     </p>
                   </>
@@ -558,18 +562,18 @@ export default function AdvancePaymentsPage() {
                         <option key={customer.id} value={customer.label} />
                       ))}
                     </datalist>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-stone-500">
                       {customersLoading ? 'Loading customers...' : 'Type to search registered customers.'}
                     </p>
                   </>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Amount *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Amount *</label>
                 <input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className={fieldClassName} placeholder="0.00" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Payment Method *</label>
                 <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)} className={fieldClassName}>
                   <option value="cash">Cash</option>
                   <option value="bank_transfer">Bank Transfer</option>
@@ -580,7 +584,7 @@ export default function AdvancePaymentsPage() {
               </div>
               {paymentMethod === 'bank_transfer' && (
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Company Bank Account *</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Company Bank Account *</label>
                   <select value={companyBankAccountId} onChange={(e) => setCompanyBankAccountId(e.target.value)} className={fieldClassName}>
                     <option value="">Select Bank Account</option>
                     {filteredBankAccounts.map((account) => (
@@ -597,11 +601,11 @@ export default function AdvancePaymentsPage() {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Reference</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Reference</label>
                 <input value={reference} onChange={(e) => setReference(e.target.value)} className={fieldClassName} placeholder="Voucher / transaction ref" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Note</label>
                 <input value={note} onChange={(e) => setNote(e.target.value)} className={fieldClassName} placeholder="Optional note" />
               </div>
             </div>
@@ -615,29 +619,29 @@ export default function AdvancePaymentsPage() {
             {errorMessage && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">{errorMessage}</div>}
 
             <div className="flex justify-end">
-              <button onClick={submitRecord} disabled={submitting} className="rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-cyan-200 transition hover:-translate-y-0.5 hover:from-cyan-700 hover:to-teal-700 disabled:transform-none disabled:opacity-60">
+              <button onClick={submitRecord} disabled={submitting} className="rounded-xl bg-stone-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:transform-none disabled:opacity-60">
                 {submitting ? 'Saving...' : 'Record Advance'}
               </button>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/50 space-y-3">
-            <h3 className="text-lg font-semibold text-gray-900">Advance Summary</h3>
-            <div className="rounded-xl border border-cyan-100 bg-gradient-to-br from-cyan-50 to-teal-50 px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Net Advance Exposure</p>
+          <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-3">
+            <h3 className="text-lg font-semibold text-stone-900">Advance Summary</h3>
+            <div className="rounded-xl border border-cyan-100 bg-white px-4 py-3">
+              <p className="text-xs text-stone-500">Net Advance Exposure</p>
               <p className="text-2xl font-bold text-cyan-900">{netAdvanceBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-              <p className="text-xs text-slate-500 mt-1">Outflows minus customer advance receipts</p>
+              <p className="text-xs text-stone-500 mt-1">Outflows minus customer advance receipts</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-              <p className="text-xs uppercase tracking-wide text-slate-500">Total Records</p>
-              <p className="text-xl font-semibold text-slate-900">{filteredRecords.length}</p>
+            <div className="rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
+              <p className="text-xs text-stone-500">Total Records</p>
+              <p className="text-xl font-semibold text-stone-900">{filteredRecords.length}</p>
             </div>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/50">
+        <section className="rounded-lg border border-stone-200 bg-white p-5">
           <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Advance Payment Register</h2>
+            <h2 className="text-lg font-semibold text-stone-900">Advance Payment Register</h2>
             <div className="flex flex-col sm:flex-row gap-2">
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by party or reference..." className={fieldClassName} />
               <select value={classificationFilter} onChange={(e) => setClassificationFilter(e.target.value as 'all' | AccountingClassification)} className={fieldClassName}>
@@ -649,29 +653,29 @@ export default function AdvancePaymentsPage() {
               </select>
             </div>
           </div>
-          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-stone-200">
             <table className="min-w-[1150px] w-full bg-white">
-              <thead className="bg-slate-50/90">
+              <thead className="bg-stone-50/90">
                 <tr>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Date</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Type</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Party</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Class</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Entry</th>
-                  <th className="px-3 py-2 text-right text-xs font-semibold text-slate-700 uppercase">Amount</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Payment</th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-slate-700 uppercase">Reference</th>
-                  <th className="px-3 py-2 text-right text-xs font-semibold text-slate-700 uppercase">Action</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Date</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Type</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Party</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Class</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Entry</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold text-stone-700">Amount</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Payment</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-stone-700">Reference</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold text-stone-700">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredRecords.map((row, index) => (
-                  <tr key={row.id} className={`border-b border-slate-100 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/40'}`}>
-                    <td className="px-3 py-2 text-sm text-slate-700">{row.date}</td>
-                    <td className="px-3 py-2 text-sm text-slate-900">{ADVANCE_TYPE_META.find((item) => item.value === row.advance_type)?.label || row.advance_type}</td>
-                    <td className="px-3 py-2 text-sm text-slate-900">{row.beneficiary_name}</td>
-                    <td className="px-3 py-2 text-sm text-slate-700">
-                      <span className="inline-flex rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+                  <tr key={row.id} className={`border-b border-stone-100 ${index % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}`}>
+                    <td className="px-3 py-2 text-sm text-stone-700">{row.date}</td>
+                    <td className="px-3 py-2 text-sm text-stone-900">{ADVANCE_TYPE_META.find((item) => item.value === row.advance_type)?.label || row.advance_type}</td>
+                    <td className="px-3 py-2 text-sm text-stone-900">{row.beneficiary_name}</td>
+                    <td className="px-3 py-2 text-sm text-stone-700">
+                      <span className="inline-flex rounded-full bg-stone-100 px-2 py-1 text-xs font-medium text-stone-700">
                         {CLASS_LABELS[row.accounting_classification]}
                       </span>
                     </td>
@@ -680,13 +684,13 @@ export default function AdvancePaymentsPage() {
                         {ENTRY_LABELS[row.entry_type]}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-sm text-right font-semibold text-slate-900">{Number(row.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td className="px-3 py-2 text-sm text-slate-700">
+                    <td className="px-3 py-2 text-sm text-right font-semibold text-stone-900">{Number(row.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td className="px-3 py-2 text-sm text-stone-700">
                       <span className="inline-flex rounded-full bg-cyan-50 px-2 py-1 text-xs font-medium capitalize text-cyan-700">
                         {row.payment_method.replace(/_/g, ' ')}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-600">{row.reference || '-'}</td>
+                    <td className="px-3 py-2 text-sm text-stone-600">{row.reference || '-'}</td>
                     <td className="px-3 py-2 text-right">
                       <button onClick={() => deleteRecord(row.id)} className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-100">Delete</button>
                     </td>
@@ -694,7 +698,7 @@ export default function AdvancePaymentsPage() {
                 ))}
                 {filteredRecords.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="px-3 py-6 text-center text-sm text-slate-500">No advance payment records found.</td>
+                    <td colSpan={9} className="px-3 py-6 text-center text-sm text-stone-500">No advance payment records found.</td>
                   </tr>
                 )}
               </tbody>

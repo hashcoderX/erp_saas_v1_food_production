@@ -3,6 +3,10 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { Bitcount_Single } from 'next/font/google';
+
+// Display face for the SaaraAI wordmark. Self-hosted by next/font (works offline); body stays DM Sans.
+const bitcount = Bitcount_Single({ subsets: ['latin'], weight: 'variable', display: 'swap' });
 
 type AssistantMode = 'help' | 'document' | 'graph' | 'details';
 
@@ -153,175 +157,232 @@ export default function DashboardAssistantPage() {
     setQuestion(topic.prompt);
   };
 
-  const copyText = async (text: string) => {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyText = async (text: string, key = 'answer') => {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 1600);
     } catch {
       // no-op
     }
   };
 
+  const canSubmit = !loading && Boolean(question.trim()) && Boolean(token);
+
+  // Restrained dark palette: solid surfaces, hairline borders, one accent (emerald) used only for state.
+  const panel = 'rounded-xl border border-[#1f1f1f] bg-[#111111]';
+  const textBtn =
+    'rounded-md px-2 py-1 text-xs font-medium text-neutral-400 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400';
+  const enter = (delay: number) => ({ '--enter-delay': `${delay}ms` } as React.CSSProperties);
+
   return (
-    <div
-      className="min-h-screen bg-[radial-gradient(circle_at_8%_10%,_rgba(34,211,238,0.2),_transparent_28%),radial-gradient(circle_at_90%_12%,_rgba(16,185,129,0.22),_transparent_30%),radial-gradient(circle_at_70%_88%,_rgba(14,165,233,0.18),_transparent_30%),linear-gradient(180deg,_#ecfeff_0%,_#f8fafc_42%,_#f0fdfa_100%)] py-4 px-3 sm:py-6 sm:px-4 lg:py-8 lg:px-6"
-    >
+    <div className="min-h-screen bg-[#0a0a0a] px-4 py-6 text-neutral-100 [color-scheme:dark] selection:bg-emerald-400/25 sm:px-6 lg:px-8 lg:py-8">
       <div className="w-full">
-        <div className="mb-6 overflow-hidden rounded-[30px] border border-white/85 bg-white/85 p-5 shadow-[0_28px_100px_-42px_rgba(6,182,212,0.55)] backdrop-blur-xl sm:p-7">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* Header */}
+        <header className="page-enter flex flex-col gap-4 border-b border-[#1f1f1f] pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-neutral-100 p-2 sm:flex">
+              <img src="/icons/modules/assistant.png" alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
+            </div>
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-700">
-                Skilled AI Assistant
-              </p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Work with SaaraAI</h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
+              <h1 className="flex flex-wrap items-baseline gap-x-2.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <span>Work with</span>
+                <span className={`${bitcount.className} saara-reveal text-3xl font-medium tracking-normal text-emerald-400 sm:text-4xl`}>
+                  SaaraAI
+                </span>
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm text-neutral-400">
                 Live AI support for document making, graph previewing, and finding operational details.
               </p>
             </div>
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-100"
-            >
-              Back to Dashboard
-            </button>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-          <section className="rounded-2xl border border-white/80 bg-white/92 p-5 shadow-[0_20px_70px_-35px_rgba(14,165,233,0.5)]">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">Ask Assistant</h2>
-                <p className="mt-1 text-sm text-slate-500">Choose mode and enter your question.</p>
-              </div>
-              <div className="rounded-xl border border-cyan-100 bg-cyan-50 px-3 py-2 text-right">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-cyan-700">Mode</p>
-                <p className="text-sm font-bold text-slate-900">{modeLabel[mode]}</p>
+          <button
+            type="button"
+            onClick={() => router.push('/dashboard')}
+            className="inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1.5 text-sm text-neutral-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:self-auto"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="h-4 w-4">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Dashboard
+          </button>
+        </header>
+
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+          {/* Ask panel */}
+          <section aria-labelledby="ask-heading" className={`page-enter ${panel} p-5 sm:p-6`} style={enter(80)}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 id="ask-heading" className="text-base font-semibold text-white">Ask Assistant</h2>
+
+              {/* Segmented control */}
+              <div role="radiogroup" aria-label="Assistant mode" className="inline-flex rounded-lg border border-[#262626] bg-[#0a0a0a] p-0.5">
+                {(Object.keys(modeLabel) as AssistantMode[]).map((entry) => {
+                  const active = mode === entry;
+                  return (
+                    <button
+                      key={entry}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setMode(entry)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                        active ? 'bg-[#262626] text-white' : 'text-neutral-400 hover:text-neutral-200'
+                      }`}
+                    >
+                      {modeLabel[entry]}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(Object.keys(modeLabel) as AssistantMode[]).map((entry) => (
-                <button
-                  key={entry}
-                  type="button"
-                  onClick={() => setMode(entry)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    mode === entry
-                      ? 'border-cyan-300 bg-cyan-100 text-cyan-800'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-cyan-300 hover:bg-cyan-50'
-                  }`}
-                >
-                  {modeLabel[entry]}
-                </button>
-              ))}
-            </div>
-
+            <label htmlFor="assistant-question" className="sr-only">Your request</label>
             <textarea
+              id="assistant-question"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && canSubmit) {
+                  e.preventDefault();
+                  submitQuery();
+                }
+              }}
               placeholder="Type your request..."
               rows={6}
-              className="mt-3 w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+              className="mt-4 w-full resize-y rounded-lg border border-[#262626] bg-[#0a0a0a] px-3.5 py-3 text-sm leading-relaxed text-neutral-100 placeholder:text-neutral-500 transition-colors focus:border-neutral-500 focus:outline-none"
             />
 
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-500">Tip: use Document mode for SOPs, Graph mode for process maps.</p>
+            <div className="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-neutral-500">
+                Use Document for SOPs and Graph for process maps.
+                <span className="hidden sm:inline"> Press Ctrl + Enter to send.</span>
+              </p>
               <button
                 type="button"
                 onClick={submitQuery}
-                disabled={loading || !question.trim() || !token}
-                className="rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-cyan-200/80 transition hover:from-cyan-700 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={!canSubmit}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111] disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
               >
+                {loading && (
+                  <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                )}
                 {loading ? 'Thinking...' : 'Ask Assistant'}
               </button>
             </div>
 
             {error && (
-              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+              <p role="alert" className="mt-4 border-l-2 border-red-500 pl-3 text-sm text-red-400">
+                {error}
+              </p>
             )}
 
-            {response && (
-              <div className="mt-4 space-y-3 rounded-2xl border border-cyan-100 bg-gradient-to-br from-cyan-50/80 via-white to-emerald-50/70 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-cyan-700">Assistant Answer</p>
-                  <button
-                    type="button"
-                    onClick={() => copyText(response.answer)}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                  >
-                    Copy
-                  </button>
-                </div>
-                <p className="whitespace-pre-wrap text-sm text-slate-700">{response.answer || 'No summary returned.'}</p>
-
-                {response.document && (
-                  <div className="rounded-xl border border-emerald-100 bg-white p-3">
-                    <div className="mb-2 flex items-center justify-between">
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">Document Draft</p>
-                      <button
-                        type="button"
-                        onClick={() => copyText(response.document)}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                      >
-                        Copy
+            <div aria-live="polite">
+              {response && (
+                <div className="mt-6 divide-y divide-[#1f1f1f] border-t border-[#1f1f1f]">
+                  <div className="py-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-white">Answer</h3>
+                      <button type="button" onClick={() => copyText(response.answer, 'answer')} className={textBtn}>
+                        {copiedKey === 'answer' ? 'Copied' : 'Copy'}
                       </button>
                     </div>
-                    <pre className="whitespace-pre-wrap text-xs text-slate-700">{response.document}</pre>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
+                      {response.answer || 'No summary returned.'}
+                    </p>
                   </div>
-                )}
 
-                {response.graph_mermaid && (
-                  <div className="rounded-xl border border-sky-100 bg-white p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sky-700">Graph Preview</p>
-                    <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{response.graph_mermaid}</pre>
-                    {graphEdges.length > 0 && (
-                      <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                        {graphEdges.map((edge) => (
-                          <div key={edge} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600">
-                            {edge}
-                          </div>
-                        ))}
+                  {response.document && (
+                    <div className="py-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-white">Document draft</h3>
+                        <button type="button" onClick={() => copyText(response.document, 'document')} className={textBtn}>
+                          {copiedKey === 'document' ? 'Copied' : 'Copy'}
+                        </button>
                       </div>
-                    )}
-                  </div>
-                )}
+                      <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-[#0a0a0a] p-3.5 font-sans text-[13px] leading-relaxed text-neutral-300">
+                        {response.document}
+                      </pre>
+                    </div>
+                  )}
 
-                {response.details.length > 0 && (
-                  <div className="rounded-xl border border-amber-100 bg-white p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-700">Detail Finder</p>
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-                      {response.details.map((detail) => (
-                        <li key={detail}>{detail}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
+                  {response.graph_mermaid && (
+                    <div className="py-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-white">Graph preview</h3>
+                        <button type="button" onClick={() => copyText(response.graph_mermaid, 'graph')} className={textBtn}>
+                          {copiedKey === 'graph' ? 'Copied' : 'Copy'}
+                        </button>
+                      </div>
+                      <pre className="mt-2 overflow-x-auto rounded-lg bg-[#0a0a0a] p-3.5 font-mono text-xs text-neutral-300">
+                        {response.graph_mermaid}
+                      </pre>
+                      {graphEdges.length > 0 && (
+                        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-xs text-neutral-400 sm:grid-cols-2">
+                          {graphEdges.map((edge) => (
+                            <li key={edge} className="truncate">{edge}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+
+                  {response.details.length > 0 && (
+                    <div className="py-4">
+                      <h3 className="text-sm font-semibold text-white">Key details</h3>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-300 marker:text-neutral-600">
+                        {response.details.map((detail) => (
+                          <li key={detail}>{detail}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </section>
 
-          <section className="rounded-2xl border border-white/80 bg-white/92 p-5 shadow-[0_20px_70px_-35px_rgba(16,185,129,0.5)]">
-            <h2 className="text-base font-semibold text-slate-900">Quick Starter</h2>
-            <p className="mt-1 text-xs text-slate-500">Tap a scenario to auto-fill prompt + mode.</p>
-            <div className="mt-3 space-y-2.5">
-              {helpTopics.map((topic) => (
-                <button
-                  key={topic.id}
-                  type="button"
-                  onClick={() => applyTopic(topic)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left transition hover:border-cyan-300 hover:bg-cyan-50"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">{topic.title}</p>
-                    <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-cyan-700">
-                      {modeLabel[topic.mode]}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600">{topic.summary}</p>
-                </button>
-              ))}
+          {/* Quick starter */}
+          <section aria-labelledby="starter-heading" className={`page-enter ${panel} self-start`} style={enter(160)}>
+            <div className="px-5 pb-3 pt-5">
+              <h2 id="starter-heading" className="text-base font-semibold text-white">Quick Starter</h2>
+              <p className="mt-1 text-sm text-neutral-500">Pick a scenario to fill in the prompt.</p>
             </div>
+            <ul className="divide-y divide-[#1f1f1f] border-t border-[#1f1f1f]">
+              {helpTopics.map((topic) => (
+                <li key={topic.id}>
+                  <button
+                    type="button"
+                    onClick={() => applyTopic(topic)}
+                    className="group flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-sm font-medium text-neutral-100">{topic.title}</span>
+                        <span className="shrink-0 text-xs text-neutral-500">{modeLabel[topic.mode]}</span>
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-neutral-400">{topic.summary}</span>
+                    </span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-neutral-600 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-300"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
       </div>

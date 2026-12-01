@@ -21,7 +21,11 @@ class DistributionPaymentController extends Controller
 {
     private function isAdminUser($user): bool
     {
-        if (!$user || !$user->employee_id) {
+        if (!$user) {
+            return false;
+        }
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 
@@ -653,8 +657,11 @@ class DistributionPaymentController extends Controller
         ]);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'a customer payment')) {
+            return $denied;
+        }
         $payment = DistributionPayment::find($id);
 
         if (!$payment) {
@@ -663,6 +670,7 @@ class DistributionPaymentController extends Controller
                 'message' => 'Distribution payment not found',
             ], 404);
         }
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $payment, 'customer payment (bank posting reversed)');
 
         DB::transaction(function () use ($payment) {
             if ((string) $payment->payment_method === 'bank_transfer') {

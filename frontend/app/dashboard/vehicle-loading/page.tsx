@@ -220,7 +220,7 @@ export default function VehicleLoading() {
       name: 'Pending Loads',
       value: pendingLoads,
       icon: '⏳',
-      color: 'bg-orange-500',
+      color: 'bg-stone-900',
       description: 'Awaiting dispatch',
     },
     {
@@ -523,147 +523,129 @@ export default function VehicleLoading() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-          </div>
-        </div>
-      </section>
-
-      {isWidgetVisible('vehicle-loading-hero-card') && <div className="rounded-lg bg-white p-6 shadow-sm">
-        <h1 className="mb-2 text-3xl font-bold text-gray-900">Vehicle Loading Dashboard</h1>
-        <p className="text-gray-600">Manage your fleet, loads, and logistics operations</p>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+      {isWidgetVisible('vehicle-loading-hero-card') && <div className="page-enter">
+        <h2 className="text-lg font-semibold text-stone-900">Overview</h2>
+        <p className="text-stone-600">Manage your fleet, loads, and logistics operations</p>
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </div>}
 
       {isWidgetVisible('vehicle-loading-stats-grid') && <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
         {stats.filter((stat) => isWidgetVisible(stat.key)).map((stat) => (
-          <div key={stat.key} className="relative rounded-lg bg-white p-6 shadow-sm">
+          <div key={stat.key} className="relative rounded-lg border border-stone-200 bg-white p-5">
             <div className="flex items-center">
-              <div className={`rounded-lg p-3 ${stat.color}`}>
-                <span className="text-2xl">{stat.icon}</span>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">{stat.name}</p>
-                <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                <p className="text-xs text-gray-500">{stat.description}</p>
+              <div>
+                <p className="text-sm text-stone-500">{stat.name}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{stat.value}</p>
+                <p className="text-xs text-stone-500">{stat.description}</p>
               </div>
             </div>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange(stat.key, false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange(stat.key, false)} className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>
         ))}
-        {!widgetControlsLocked && <div className="md:col-span-2 lg:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-stats-grid', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="md:col-span-2 lg:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-stats-grid', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </div>}
 
-      {isWidgetVisible('vehicle-loading-quick-actions-card') && <div className="rounded-lg bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-bold text-gray-900">Quick Actions</h2>
+      {isWidgetVisible('vehicle-loading-quick-actions-card') && <div className="rounded-lg border border-stone-200 bg-white p-6">
+        <h2 className="mb-4 text-base font-semibold text-stone-900">Quick Actions</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {isWidgetVisible('vehicle-loading-quick-action-create-load') && <div className="relative">
-            <Link href="/dashboard/vehicle-loading/loads" className="flex items-center rounded-lg bg-green-50 p-4 transition-colors hover:bg-green-100"><span className="mr-3 text-2xl">📦</span><div><p className="font-medium text-gray-900">Create New Load</p><p className="text-sm text-gray-600">Schedule a new delivery</p></div></Link>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-create-load', false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            <Link href="/dashboard/vehicle-loading/loads" className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><img src="/icons/modules/manage-stock.png" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} /><div><p className="font-medium text-stone-900">Create New Load</p><p className="text-sm text-stone-500">Schedule a new delivery</p></div></Link>
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-create-load', false)} className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>}
           {isWidgetVisible('vehicle-loading-quick-action-add-vehicle') && <div className="relative">
-            <Link href="/dashboard/vehicle-loading/vehicles" className="flex items-center rounded-lg bg-blue-50 p-4 transition-colors hover:bg-blue-100"><span className="mr-3 text-2xl">🚛</span><div><p className="font-medium text-gray-900">Add Vehicle</p><p className="text-sm text-gray-600">Register new vehicle</p></div></Link>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-add-vehicle', false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            <Link href="/dashboard/vehicle-loading/vehicles" className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><img src="/icons/modules/vehicle-loading.png" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} /><div><p className="font-medium text-stone-900">Add Vehicle</p><p className="text-sm text-stone-500">Register new vehicle</p></div></Link>
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-add-vehicle', false)} className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>}
           {isWidgetVisible('vehicle-loading-quick-action-add-driver') && <div className="relative">
-            <Link href="/dashboard/vehicle-loading/drivers" className="flex items-center rounded-lg bg-yellow-50 p-4 transition-colors hover:bg-yellow-100"><span className="mr-3 text-2xl">👨‍🚗</span><div><p className="font-medium text-gray-900">Add Driver</p><p className="text-sm text-gray-600">Register new driver</p></div></Link>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-add-driver', false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            <Link href="/dashboard/vehicle-loading/drivers" className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><img src="/icons/hrm/add-employee.png" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} /><div><p className="font-medium text-stone-900">Add Driver</p><p className="text-sm text-stone-500">Register new driver</p></div></Link>
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-add-driver', false)} className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>}
           {isWidgetVisible('vehicle-loading-quick-action-plan-route') && <div className="relative">
-            <Link href="/dashboard/vehicle-loading/routes" className="flex items-center rounded-lg bg-purple-50 p-4 transition-colors hover:bg-purple-100"><span className="mr-3 text-2xl">🗺️</span><div><p className="font-medium text-gray-900">Plan Route</p><p className="text-sm text-gray-600">Create delivery route</p></div></Link>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-plan-route', false)} className="absolute right-2 top-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            <Link href="/dashboard/vehicle-loading/routes" className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"><img src="/icons/modules/branches.png" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" draggable={false} /><div><p className="font-medium text-stone-900">Plan Route</p><p className="text-sm text-stone-500">Create delivery route</p></div></Link>
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-action-plan-route', false)} className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
           </div>}
         </div>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-actions-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-quick-actions-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </div>}
 
-      {isWidgetVisible('vehicle-loading-recent-activity-card') && <div className="rounded-lg bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-xl font-bold text-gray-900">Recent Activity</h2>
+      {isWidgetVisible('vehicle-loading-recent-activity-card') && <div className="rounded-lg border border-stone-200 bg-white p-6">
+        <h2 className="mb-4 text-base font-semibold text-stone-900">Recent Activity</h2>
         <div className="space-y-4">
           {recentLoads.length === 0 ? (
             <div className="py-8 text-center">
-              <span className="text-4xl">📦</span>
-              <p className="mt-2 text-gray-500">No recent loads</p>
+              <p className="text-sm text-stone-500">No recent loads.</p>
             </div>
           ) : (
             recentLoads.map((load) => {
               const row = <>
-                <span className="mr-3 text-xl">{load.status === 'in_transit' ? '🚛' : load.status === 'delivered' ? '✅' : load.status === 'pending' ? '⏳' : '📦'}</span>
+                <span aria-hidden="true" className={`mr-3 h-2 w-2 shrink-0 rounded-full ${load.status === 'in_transit' ? 'bg-sky-500' : load.status === 'delivered' ? 'bg-emerald-500' : load.status === 'pending' ? 'bg-amber-500' : 'bg-stone-300'}`} />
                 <div className="flex-1">
-                  <p className="font-medium text-gray-900">Load #{load.load_number}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="font-medium text-stone-900">Load #{load.load_number}</p>
+                  <p className="text-sm text-stone-600">
                     {load.vehicle?.registration_number || 'Unknown vehicle'} • {load.route?.destination || 'Unknown destination'} • {new Date(load.created_at || '').toLocaleDateString()}
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">Click to view item-wise available quantity in vehicle</p>
+                  <p className="mt-1 text-xs text-stone-500">Click to view item-wise available quantity in vehicle</p>
                 </div>
-                <span className={`text-sm font-medium ${load.status === 'in_transit' ? 'text-green-600' : load.status === 'delivered' ? 'text-blue-600' : load.status === 'pending' ? 'text-orange-600' : 'text-gray-600'}`}>
+                <span className={`text-sm font-medium ${load.status === 'in_transit' ? 'text-green-600' : load.status === 'delivered' ? 'text-blue-600' : load.status === 'pending' ? 'text-stone-700' : 'text-stone-600'}`}>
                   {load.status === 'in_transit' ? 'In Transit' : load.status === 'delivered' ? 'Completed' : load.status === 'pending' ? 'Pending' : load.status}
                 </span>
               </>;
               return isWidgetVisible('vehicle-loading-recent-activity-row-button')
-                ? <button key={load.id} type="button" onClick={() => handleViewLoadItems(load)} className="flex w-full items-center rounded-lg bg-gray-50 p-4 text-left transition-colors hover:bg-gray-100">{row}</button>
-                : <div key={load.id} className="flex w-full items-center rounded-lg bg-gray-50 p-4 text-left">{row}</div>;
+                ? <button key={load.id} type="button" onClick={() => handleViewLoadItems(load)} className="flex w-full items-center rounded-lg bg-stone-50 p-4 text-left transition-colors hover:bg-stone-100">{row}</button>
+                : <div key={load.id} className="flex w-full items-center rounded-lg bg-stone-50 p-4 text-left">{row}</div>;
             })
           )}
         </div>
         {!widgetControlsLocked && <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-recent-activity-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>
-          {isWidgetVisible('vehicle-loading-recent-activity-row-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-recent-activity-row-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+          <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-recent-activity-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>
+          {isWidgetVisible('vehicle-loading-recent-activity-row-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-recent-activity-row-button', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
         </div>}
       </div>}
 
       {isWidgetVisible('vehicle-loading-load-items-modal-pane') && showLoadItemsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 p-4">
           <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              <h3 className="text-lg font-semibold text-gray-900">Vehicle Load Item Availability</h3>
+            <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
+              <h3 className="text-lg font-semibold text-stone-900">Vehicle Load Item Availability</h3>
               <div className="flex items-center gap-2">
-                {isWidgetVisible('vehicle-loading-load-items-modal-close-button') && <button type="button" onClick={closeLoadItemsModal} className="text-gray-500 hover:text-gray-700">✕</button>}
-                {!widgetControlsLocked && isWidgetVisible('vehicle-loading-load-items-modal-close-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-close-button', false)} className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-                {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-pane', false)} className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+                {isWidgetVisible('vehicle-loading-load-items-modal-close-button') && <button type="button" onClick={closeLoadItemsModal} className="text-stone-500 hover:text-stone-700">✕</button>}
+                {!widgetControlsLocked && isWidgetVisible('vehicle-loading-load-items-modal-close-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-close-button', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
+                {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-pane', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
               </div>
             </div>
 
             <div className="space-y-4 p-6">
               {selectedLoad && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-6">
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Load Number</p><p className="text-sm font-semibold text-gray-900">{selectedLoad.load_number}</p></div>
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Vehicle</p><p className="text-sm font-semibold text-gray-900">{selectedLoad.vehicle?.registration_number || '-'}</p></div>
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Status</p><p className="text-sm font-semibold text-gray-900">{(selectedLoad.status || '-').replace('_', ' ')}</p></div>
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Driver</p><p className="text-sm font-semibold text-gray-900">{getPersonName(selectedLoad.driver)}</p></div>
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Sales Ref</p><p className="text-sm font-semibold text-gray-900">{getPersonName(selectedLoad.sales_ref || selectedLoad.salesRef)}</p></div>
-                  <div className="rounded-md bg-gray-50 p-3"><p className="text-xs uppercase text-gray-500">Total Qty</p><p className="text-sm font-semibold text-gray-900">{totalSelectedQty.toFixed(2)}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Load Number</p><p className="text-sm font-semibold text-stone-900">{selectedLoad.load_number}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Vehicle</p><p className="text-sm font-semibold text-stone-900">{selectedLoad.vehicle?.registration_number || '-'}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Status</p><p className="text-sm font-semibold text-stone-900">{(selectedLoad.status || '-').replace('_', ' ')}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Driver</p><p className="text-sm font-semibold text-stone-900">{getPersonName(selectedLoad.driver)}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Sales Ref</p><p className="text-sm font-semibold text-stone-900">{getPersonName(selectedLoad.sales_ref || selectedLoad.salesRef)}</p></div>
+                  <div className="rounded-md bg-stone-50 p-3"><p className="text-xs text-stone-500">Total Qty</p><p className="text-sm font-semibold text-stone-900">{totalSelectedQty.toFixed(2)}</p></div>
                 </div>
               )}
 
-              <div className="overflow-x-auto rounded-lg border border-gray-200">
-                <table className="min-w-full divide-y divide-gray-200">
-                  {isWidgetVisible('vehicle-loading-load-items-modal-table-headings') && <thead className="bg-gray-50">
+              <div className="overflow-x-auto rounded-lg border border-stone-200">
+                <table className="min-w-full divide-y divide-stone-200">
+                  {isWidgetVisible('vehicle-loading-load-items-modal-table-headings') && <thead className="bg-stone-50">
                     <tr>
-                      <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Product Code</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Item Name</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium uppercase text-gray-500">Type</th>
-                      <th className="px-4 py-2 text-right text-xs font-medium uppercase text-gray-500">Loaded Qty</th>
-                      <th className="px-4 py-2 text-right text-xs font-medium uppercase text-gray-500">Sold Qty</th>
-                      <th className="px-4 py-2 text-right text-xs font-medium uppercase text-gray-500">Available Qty In Vehicle</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Product Code</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item Name</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Type</th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Loaded Qty</th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Sold Qty</th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Available Qty In Vehicle</th>
                     </tr>
                   </thead>}
-                  <tbody className="divide-y divide-gray-200 bg-white">
+                  <tbody className="divide-y divide-stone-200 bg-white">
                     {modalLoading ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">Loading item list...</td>
+                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">Loading item list...</td>
                       </tr>
                     ) : selectedLoadItems.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No items available for this vehicle load.</td>
+                        <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">No items available for this vehicle load.</td>
                       </tr>
                     ) : (
                       selectedLoadItems.map((item) => {
@@ -674,12 +656,12 @@ export default function VehicleLoading() {
 
                         return (
                           <tr key={item.id}>
-                            <td className="px-4 py-2 text-sm text-gray-700">{item.product_code}</td>
-                            <td className="px-4 py-2 text-sm text-gray-700">{item.name}</td>
-                            <td className="px-4 py-2 text-sm text-gray-700">{item.type.replace('_', ' ')}</td>
-                            <td className="px-4 py-2 text-right text-sm font-medium text-gray-700">{loadedQtyBefore.toFixed(2)}</td>
-                            <td className="px-4 py-2 text-right text-sm font-medium text-gray-700">{soldQty.toFixed(2)}</td>
-                            <td className="px-4 py-2 text-right text-sm font-medium text-gray-700">{availableQty.toFixed(2)}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{item.product_code}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{item.name}</td>
+                            <td className="px-4 py-2 text-sm text-stone-700">{item.type.replace('_', ' ')}</td>
+                            <td className="px-4 py-2 text-right text-sm font-medium text-stone-700">{loadedQtyBefore.toFixed(2)}</td>
+                            <td className="px-4 py-2 text-right text-sm font-medium text-stone-700">{soldQty.toFixed(2)}</td>
+                            <td className="px-4 py-2 text-right text-sm font-medium text-stone-700">{availableQty.toFixed(2)}</td>
                           </tr>
                         );
                       })
@@ -687,13 +669,13 @@ export default function VehicleLoading() {
                   </tbody>
                 </table>
               </div>
-              {!widgetControlsLocked && isWidgetVisible('vehicle-loading-load-items-modal-table-headings') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-table-headings', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && isWidgetVisible('vehicle-loading-load-items-modal-table-headings') && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-load-items-modal-table-headings', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
             </div>
           </div>
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{vehicleLoadingWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{vehicleLoadingWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

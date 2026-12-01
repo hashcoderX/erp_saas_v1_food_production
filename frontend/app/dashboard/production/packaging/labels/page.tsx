@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { Badge, Empty, Notice, PageHeader, ui } from '../../_components/ui';
 
 type PackagingRow = {
   id: number;
@@ -175,105 +176,137 @@ export default function PackagingLabelsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-red-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-stone-50">
         <PageSkeleton />
       </div>
     );
   }
 
+  const allSelected = allSelectableIds.length > 0 && allSelectableIds.every((id) => selectedIds.includes(id));
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-red-50">
-      <nav className="bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Packaging Label Printing</h1>
-              <p className="text-xs text-gray-600">Single and bulk label printing with order and product metadata</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link href="/dashboard/production/packaging" className="px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 rounded-md text-sm font-medium hover:bg-rose-100">Back to Packaging</Link>
-              <Link href="/dashboard/production" className="px-4 py-2 border border-slate-200 bg-slate-50 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-100">Production Home</Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div className={ui.page}>
+      <main className={ui.main}>
+        <PageHeader
+          title="Print labels"
+          description="Print labels for packed or dispatched batches, one at a time or several together."
+          actions={
+            <Link href="/dashboard/production/packaging" className={ui.secondary}>
+              Back to packaging
+            </Link>
+          }
+        />
 
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {message && <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{message}</div>}
+        {message && <Notice tone="error" onClose={() => setMessage('')}>{message}</Notice>}
 
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl p-5">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <section className={ui.panel}>
+          <div className="grid gap-3 border-b border-stone-200 bg-stone-50 px-5 py-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-end">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Status</label>
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'packed' | 'dispatched' | '')} className="w-full rounded-xl border border-rose-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none">
-                <option value="">All</option>
+              <label htmlFor="lbl-status" className={ui.label}>
+                Status
+              </label>
+              <select id="lbl-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'packed' | 'dispatched' | '')} className={ui.input}>
+                <option value="">Any status</option>
                 <option value="packed">Packed</option>
                 <option value="dispatched">Dispatched</option>
               </select>
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-600 mb-1">Search</label>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Label code, product code/name, order" className="w-full rounded-xl border border-rose-100 bg-white/95 px-3 py-2.5 text-sm text-gray-900 shadow-sm focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none" />
+            <div>
+              <label htmlFor="lbl-search" className={ui.label}>
+                Search
+              </label>
+              <input
+                id="lbl-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Label code, product or order"
+                className={ui.input}
+              />
             </div>
-            <button type="button" onClick={() => token && loadRows(token)} className="h-[42px] px-4 py-2 bg-gradient-to-r from-slate-600 to-gray-700 text-white rounded-md text-sm font-medium hover:from-slate-700 hover:to-gray-800">
-              Apply
+            <button type="button" onClick={() => token && loadRows(token)} className={ui.secondary}>
+              Filter
             </button>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={selectAll} className="px-3 py-1.5 border border-rose-200 bg-rose-50 text-rose-700 rounded-md text-xs font-medium hover:bg-rose-100">Select All Printable</button>
-            <button type="button" onClick={clearSelection} className="px-3 py-1.5 border border-gray-300 bg-white text-gray-700 rounded-md text-xs font-medium hover:bg-gray-50">Clear Selection</button>
-            <button type="button" onClick={() => printLabels(printableRows)} className="px-3 py-1.5 bg-gradient-to-r from-rose-600 to-pink-600 text-white rounded-md text-xs font-medium hover:from-rose-700 hover:to-pink-700">Print Selected ({selectedIds.length})</button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
+            <p className="text-sm text-stone-600">
+              {selectedIds.length === 0 ? 'Nothing selected' : `${selectedIds.length} selected`}
+              {selectedIds.length > 0 && (
+                <button type="button" onClick={clearSelection} className="ml-3 text-xs text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline">
+                  Clear
+                </button>
+              )}
+            </p>
+            <button type="button" onClick={() => printLabels(printableRows)} disabled={selectedIds.length === 0} className={ui.primary}>
+              Print {selectedIds.length > 0 ? `${selectedIds.length} label${selectedIds.length === 1 ? '' : 's'}` : 'selected'}
+            </button>
           </div>
-        </section>
 
-        <section className="rounded-2xl border border-white/60 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200/80 bg-gradient-to-r from-rose-50 to-pink-50 text-sm font-semibold text-gray-800">Packaging Labels</div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full">
+              <thead className={ui.tableHead}>
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Select</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Label Code</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Order</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Packed Qty</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
+                  <th className={`${ui.th} w-10`}>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all printable labels"
+                      checked={allSelected}
+                      disabled={allSelectableIds.length === 0}
+                      onChange={() => (allSelected ? clearSelection() : selectAll())}
+                      className="h-4 w-4 accent-stone-900"
+                    />
+                  </th>
+                  <th className={ui.th}>Label</th>
+                  <th className={ui.th}>Product</th>
+                  <th className={ui.th}>Order</th>
+                  <th className={ui.thRight}>Packs</th>
+                  <th className={ui.th}>Status</th>
+                  <th className={ui.thRight}>
+                    <span className="sr-only">Print</span>
+                  </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className={ui.tableBody}>
                 {rows.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">No label records found.</td></tr>
+                  <tr>
+                    <td colSpan={7}>
+                      <Empty>No labels found.</Empty>
+                    </td>
+                  </tr>
                 ) : (
                   rows.map((row) => {
                     const printable = row.status === 'packed' || row.status === 'dispatched';
                     return (
-                      <tr key={row.id} className="hover:bg-rose-50/40 transition-colors">
-                        <td className="px-4 py-2.5 text-sm text-gray-700">
+                      <tr key={row.id} className={`${ui.row} ${selectedIds.includes(row.id) ? 'bg-stone-50' : ''}`}>
+                        <td className={ui.td}>
                           <input
                             type="checkbox"
+                            aria-label={`Select ${row.label_code}`}
                             disabled={!printable}
                             checked={selectedIds.includes(row.id)}
                             onChange={() => toggleSelection(row.id)}
+                            className="h-4 w-4 accent-stone-900"
                           />
                         </td>
-                        <td className="px-4 py-2.5 text-sm text-gray-800 font-semibold">{row.label_code}</td>
-                        <td className="px-4 py-2.5 text-sm text-indigo-700">{row.productionOrder?.plan?.order_number || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-gray-700">{row.productionOrder?.product?.code || '-'} - {row.productionOrder?.product?.name || '-'}</td>
-                        <td className="px-4 py-2.5 text-sm text-right text-rose-700 font-semibold">{Number(row.packed_quantity || 0).toFixed(3)}</td>
-                        <td className="px-4 py-2.5 text-sm font-semibold">
-                          <span className={row.status === 'dispatched' ? 'text-indigo-700' : row.status === 'packed' ? 'text-emerald-700' : 'text-slate-700'}>{row.status}</span>
+                        <td className={`${ui.td} font-medium text-stone-900`}>{row.label_code}</td>
+                        <td className={ui.td}>
+                          {row.productionOrder?.product?.code || '—'} · {row.productionOrder?.product?.name || '—'}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button
-                            type="button"
-                            disabled={!printable}
-                            onClick={() => printLabels([row])}
-                            className="px-3 py-1.5 border border-rose-200 bg-rose-50 text-rose-700 rounded-md text-xs font-medium hover:bg-rose-100 disabled:opacity-50"
-                          >
-                            Print
-                          </button>
+                        <td className={ui.td}>{row.productionOrder?.plan?.order_number || '—'}</td>
+                        <td className={ui.tdRight}>{Number(row.packed_quantity || 0).toLocaleString(undefined, { maximumFractionDigits: 3 })}</td>
+                        <td className={ui.td}>
+                          <Badge tone={row.status === 'packed' ? 'green' : row.status === 'dispatched' ? 'blue' : 'neutral'}>{row.status}</Badge>
+                        </td>
+                        <td className={`${ui.td} text-right`}>
+                          {printable ? (
+                            <button type="button" onClick={() => printLabels([row])} className={ui.small}>
+                              Print
+                            </button>
+                          ) : (
+                            <span className="text-xs text-stone-400" title="Only packed or dispatched batches can be printed">
+                              Not packed yet
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );

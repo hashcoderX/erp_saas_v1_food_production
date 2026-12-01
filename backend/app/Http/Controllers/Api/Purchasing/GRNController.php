@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Api\Purchasing;
 
 use App\Http\Controllers\Controller;
-use App\Models\Company;
 use App\Models\GoodsReceivedNote;
-use App\Models\CompanyBankAccount;
-use App\Models\MainCashTransaction;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrder;
+use App\Services\Purchasing\GrnPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +18,8 @@ class GRNController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = GoodsReceivedNote::with(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem']);
+        $query = GoodsReceivedNote::with(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem', 'payments.requester:id,name', 'payments.decider:id,name'])
+            ->withSum(['payments as pending_payment_amount' => fn ($q) => $q->where('status', 'pending')], 'amount');
 
         $grns = $query->get();
 
@@ -132,11 +131,14 @@ class GRNController extends Controller
         }
 
         $normalizedPaidAmount = min(max($inputPaidAmount, 0), $amounts['net_amount']);
-        $paymentStatus = $amounts['net_amount'] <= 0
-            ? 'paid'
-            : ($normalizedPaidAmount <= 0
-                ? 'unpaid'
-                : ($normalizedPaidAmount >= $amounts['net_amount'] ? 'paid' : 'partial'));
+        if ($paymentTiming === 'on_time' && $inputPaidAmount - $amounts['net_amount'] > 0.004) {
+            return response()->json([
+                'message' => 'The payment is more than the GRN total of LKR ' . number_format($amounts['net_amount'], 2) . '.',
+                'errors' => ['paid_amount' => ['The payment can\'t be more than the GRN total.']],
+            ], 422);
+        }
+        // Nothing is paid until the main account approves the payment.
+        $paymentStatus = $amounts['net_amount'] <= 0 ? 'paid' : 'unpaid';
         $singlePaymentType = $paymentTiming === 'on_time' ? ($validated['payment_type'] ?? null) : null;
         $singlePaymentCompanyId = $paymentTiming === 'on_time' ? (int) ($validated['payment_company_id'] ?? 0) : null;
         $singlePaymentReference = $paymentTiming === 'on_time' ? ($validated['payment_reference'] ?? null) : null;
@@ -166,6 +168,8 @@ class GRNController extends Controller
                 'received_date' => $validated['received_date'],
                 'notes' => $validated['notes'] ?? null,
                 'status' => 'received',
+                // Stock is added only when the store keeper accepts this GRN (Stock › Goods in).
+                'store_status' => 'pending',
                 'total_amount' => $amounts['total_amount'],
                 'discount_amount' => $amounts['discount_amount'],
                 'net_amount' => $amounts['net_amount'],
@@ -175,8 +179,8 @@ class GRNController extends Controller
                 'payment_company_id' => $paymentCompanyId,
                 'payment_breakdown' => $paymentTiming === 'on_time' ? $paymentBreakdown : null,
                 'payment_reference' => $paymentReference,
-                'paid_amount' => $normalizedPaidAmount,
-                'paid_at' => $normalizedPaidAmount > 0 ? now() : null,
+                'paid_amount' => 0,
+                'paid_at' => null,
                 'payment_note' => null,
             ]);
 
@@ -195,152 +199,33 @@ class GRNController extends Controller
                 ]);
             }
 
-            // Update inventory stock quantities and PO received quantities
-            $grnItems = $grn->grnItems()->with('purchaseOrderItem.inventoryItem')->get();
+            // Record what purchasing received against the PO. Stock itself is added when the store accepts.
+            $grnItems = $grn->grnItems()->with('purchaseOrderItem')->get();
             foreach ($grnItems as $grnItem) {
                 $acceptedQty = (float) $grnItem->accepted_quantity;
-
                 $purchaseOrderItem = $grnItem->purchaseOrderItem;
-                $inventoryItem = $purchaseOrderItem?->inventoryItem;
-
-                if ($inventoryItem && $acceptedQty !== 0.0) {
-                    $inventoryItem->increment('current_stock', $acceptedQty);
-                }
-
                 if ($purchaseOrderItem && $acceptedQty !== 0.0) {
                     $purchaseOrderItem->increment('received_quantity', $acceptedQty);
-                }
-
-                if ($inventoryItem) {
-                    $this->applyReceiptCommercials($inventoryItem, $purchaseOrderItem, $grnItem);
                 }
             }
 
             if ($paymentTiming === 'on_time' && $normalizedPaidAmount > 0) {
-                if (!empty($paymentBreakdown)) {
-                    foreach ($paymentBreakdown as $line) {
-                        $lineType = (string) ($line['payment_type'] ?? '');
-                        $lineAmount = (float) ($line['amount'] ?? 0);
-                        $lineReference = isset($line['reference']) ? (string) $line['reference'] : '';
-                        if ($lineAmount <= 0) {
-                            continue;
-                        }
-
-                        if (in_array($lineType, ['bank_transfer', 'bank_deposit'], true)) {
-                            $bankAccountId = (int) ($line['bank_account_id'] ?? 0);
-                            $selectedBankAccount = CompanyBankAccount::query()->lockForUpdate()->find($bankAccountId);
-                            if (!$selectedBankAccount) {
-                                throw new \Illuminate\Validation\ValidationException(
-                                    validator([], []),
-                                    response()->json([
-                                        'message' => 'Validation failed',
-                                        'errors' => [
-                                            'payment_breakdown' => ['Invalid bank account in payment breakdown.'],
-                                        ],
-                                    ], 422)
-                                );
-                            }
-
-                            $available = (float) ($selectedBankAccount->current_balance ?? 0);
-                            if ($available < $lineAmount) {
-                                throw new \Illuminate\Validation\ValidationException(
-                                    validator([], []),
-                                    response()->json([
-                                        'message' => 'Validation failed',
-                                        'errors' => [
-                                            'payment_breakdown' => ['Insufficient bank account balance in payment breakdown.'],
-                                        ],
-                                    ], 422)
-                                );
-                            }
-
-                            $selectedBankAccount->current_balance = round(max($available - $lineAmount, 0), 2);
-                            $selectedBankAccount->save();
-
-                            if ($selectedBankAccount->company) {
-                                $newCompanyBankBalance = round(
-                                    (float) $selectedBankAccount->company->bankAccounts()->sum('current_balance'),
-                                    2
-                                );
-                                $selectedBankAccount->company->update([
-                                    'current_bank_balance' => $newCompanyBankBalance,
-                                ]);
-                            }
-
-                            MainCashTransaction::create([
-                                'date' => now(),
-                                'type' => 'out',
-                                'amount' => $lineAmount,
-                                'reference' => $lineReference !== '' ? $lineReference : $grn->grn_number,
-                                'note' => 'On-time GRN Payment ' . $grn->grn_number
-                                    . ' via ' . str_replace('_', ' ', $lineType)
-                                    . ' | Bank: ' . ($selectedBankAccount->bank_name ?? '-')
-                                    . ' | Account: ' . ($selectedBankAccount->account_no ?? '-'),
-                                'created_by' => $request->user()?->id,
-                            ]);
-                        } else {
-                            $lineCompanyId = (int) ($line['company_id'] ?? 0);
-                            if ($lineCompanyId <= 0) {
-                                throw new \Illuminate\Validation\ValidationException(
-                                    validator([], []),
-                                    response()->json([
-                                        'message' => 'Validation failed',
-                                        'errors' => [
-                                            'payment_breakdown' => ['Select company account for each non-bank payment line.'],
-                                        ],
-                                    ], 422)
-                                );
-                            }
-
-                            $company = $this->deductFromCompanyBalance($lineCompanyId, $lineType, $lineAmount);
-                            MainCashTransaction::create([
-                                'date' => now(),
-                                'type' => 'out',
-                                'amount' => $lineAmount,
-                                'reference' => $lineReference !== '' ? $lineReference : $grn->grn_number,
-                                'note' => 'On-time GRN Payment ' . $grn->grn_number
-                                    . ' via ' . str_replace('_', ' ', $lineType)
-                                    . ' | Company: ' . ($company->name ?? '-'),
-                                'created_by' => $request->user()?->id,
-                            ]);
-                        }
-                    }
-                } else {
-                    if ($paymentCompanyId === null || $paymentCompanyId <= 0) {
-                        throw new \Illuminate\Validation\ValidationException(
-                            validator([], []),
-                            response()->json([
-                                'message' => 'Validation failed',
-                                'errors' => [
-                                    'payment_company_id' => ['Select a company account for on-time GRN payment.'],
-                                ],
-                            ], 422)
-                        );
-                    }
-
-                    $company = $this->deductFromCompanyBalance($paymentCompanyId, (string) $paymentType, (float) $normalizedPaidAmount);
-
-                    MainCashTransaction::create([
-                        'date' => now(),
-                        'type' => 'out',
-                        'amount' => $normalizedPaidAmount,
-                        'reference' => $paymentReference ?: $grn->grn_number,
-                        'note' => 'On-time GRN Payment ' . $grn->grn_number
-                            . ' via ' . str_replace('_', ' ', (string) $paymentType)
-                            . ' | Company: ' . ($company->name ?? '-'),
-                        'created_by' => $request->user()?->id,
-                    ]);
-                }
+                $this->raiseOnTimePayments($grn, $paymentBreakdown, [
+                    'payment_type' => $paymentType,
+                    'amount' => $normalizedPaidAmount,
+                    'company_id' => $paymentCompanyId,
+                    'reference' => $paymentReference,
+                ], $request->user()?->id);
             }
 
-            $pendingAmount = $this->calculatePendingAmount((float) $amounts['net_amount'], (float) $normalizedPaidAmount);
+            $pendingAmount = $this->calculatePendingAmount((float) $amounts['net_amount'], 0);
             $this->syncSupplierOutstandingByPurchaseOrder((int) $validated['purchase_order_id'], 0, $pendingAmount);
             $this->syncPurchaseOrderStatusAndTotals((int) $validated['purchase_order_id']);
 
             return $grn;
         });
 
-        return response()->json($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem']), 201);
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])), 201);
     }
 
     /**
@@ -348,7 +233,7 @@ class GRNController extends Controller
      */
     public function show(GoodsReceivedNote $grn): JsonResponse
     {
-        return response()->json($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem']));
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])));
     }
 
     /**
@@ -405,6 +290,19 @@ class GRNController extends Controller
             }
         }
 
+        if (isset($validated['items']) && $grn->store_status === 'accepted') {
+            $before = $grn->grnItems()->pluck('accepted_quantity', 'purchase_order_item_id');
+            foreach ($validated['items'] as $line) {
+                $newAccepted = (float) ($line['accepted_quantity'] ?? $line['received_quantity']);
+                if (abs($newAccepted - (float) ($before[(int) $line['purchase_order_item_id']] ?? 0)) > 0.00001) {
+                    return response()->json([
+                        'message' => 'The store has already put this GRN into stock, so its quantities can\'t be changed here. Ask the store keeper to adjust the stock.',
+                        'errors' => ['items' => ['Quantities are locked after the store accepts the GRN.']],
+                    ], 422);
+                }
+            }
+        }
+
         if (($validated['payment_timing'] ?? ($grn->payment_timing ?? 'post_payment')) === 'on_time' && array_key_exists('paid_amount', $validated) && (float) ($validated['paid_amount'] ?? 0) <= 0) {
             return response()->json([
                 'message' => 'Validation failed',
@@ -434,11 +332,13 @@ class GRNController extends Controller
 
             $newNetAmount = round(max($newTotalAmount - $discountAmount, 0), 2);
             $incomingPaymentTiming = $validated['payment_timing'] ?? $grn->payment_timing ?? 'post_payment';
-            $incomingPaidAmount = array_key_exists('paid_amount', $validated)
-                ? (float) $validated['paid_amount']
-                : (float) $grn->paid_amount;
-            $existingPaidAmount = $incomingPaidAmount;
-            $normalizedPaidAmount = min(max($existingPaidAmount, 0), $newNetAmount);
+            // Approved payments are money already gone; an edit can't change them.
+            $normalizedPaidAmount = (float) $grn->paid_amount;
+            if ($normalizedPaidAmount - $newNetAmount > 0.004) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => ['LKR ' . number_format($normalizedPaidAmount, 2) . ' was already paid for this GRN, so its total can\'t go below that.'],
+                ]);
+            }
             $paymentStatus = $newNetAmount <= 0
                 ? 'paid'
                 : ($normalizedPaidAmount <= 0
@@ -474,6 +374,23 @@ class GRNController extends Controller
                 'payment_status' => $paymentStatus,
                 'paid_at' => $paidAt,
             ]);
+
+            // On-time payments still waiting for approval follow the edited payment details.
+            if (array_key_exists('payment_timing', $validated) || array_key_exists('paid_amount', $validated) || array_key_exists('payment_breakdown', $validated)) {
+                // The form sends the whole on-time amount; the part already approved is not asked for again.
+                $grn->payments()->where('status', 'pending')->where('source', 'on_time')->delete();
+                $requested = array_key_exists('paid_amount', $validated) ? (float) $validated['paid_amount'] : 0;
+                $requested -= (float) $grn->payments()->where('status', 'approved')->where('source', 'on_time')->sum('amount');
+                $requested = round(min($requested, max($newNetAmount - $normalizedPaidAmount - (float) $grn->payments()->where('status', 'pending')->sum('amount'), 0)), 2);
+                if ($incomingPaymentTiming === 'on_time' && $requested > 0) {
+                    $this->raiseOnTimePayments($grn->fresh(), $validated['payment_breakdown'] ?? [], [
+                        'payment_type' => $validated['payment_type'] ?? $grn->payment_type,
+                        'amount' => $requested,
+                        'company_id' => $validated['payment_company_id'] ?? $grn->payment_company_id,
+                        'reference' => $validated['payment_reference'] ?? $grn->payment_reference,
+                    ], request()->user()?->id);
+                }
+            }
 
             $this->syncSupplierOutstandingByPurchaseOrder((int) $grn->purchase_order_id, $oldPendingAmount, $newPendingAmount);
 
@@ -511,16 +428,19 @@ class GRNController extends Controller
                 }
 
                 if ($diff !== 0.0) {
-                    if ($purchaseOrderItem->inventoryItem) {
-                        $purchaseOrderItem->inventoryItem->increment('current_stock', $diff);
-                    }
                     $purchaseOrderItem->increment('received_quantity', $diff);
                 }
 
+                // Prices and expiry follow the GRN once it is in stock.
                 $newLine = $newGrnItems->get($poItemId);
-                if ($newLine && $purchaseOrderItem->inventoryItem) {
+                if ($grn->store_status === 'accepted' && $newLine && $purchaseOrderItem->inventoryItem) {
                     $this->applyReceiptCommercials($purchaseOrderItem->inventoryItem, $purchaseOrderItem, $newLine);
                 }
+            }
+
+            // A GRN the store sent back goes to the store again after it is corrected.
+            if ($grn->store_status === 'rejected') {
+                $grn->update(['store_status' => 'pending']);
             }
 
             $this->syncPurchaseOrderStatusAndTotals((int) $grn->purchase_order_id);
@@ -528,20 +448,11 @@ class GRNController extends Controller
             $grn = $grn->fresh();
         });
 
-        return response()->json($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem']));
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])));
     }
 
     public function recordPayment(Request $request, GoodsReceivedNote $grn): JsonResponse
     {
-        if (($grn->payment_timing ?? 'post_payment') !== 'post_payment') {
-            return response()->json([
-                'message' => 'Validation failed',
-                'errors' => [
-                    'payment_timing' => ['Only post payment GRNs can be settled from accounts.'],
-                ],
-            ], 422);
-        }
-
         $validated = $request->validate([
             'paid_amount' => 'required|numeric|min:0.01',
             'payment_type' => 'required|in:cash,bank_transfer,bank_deposit,cheque,party_cheque,card',
@@ -588,152 +499,31 @@ class GRNController extends Controller
             }
         }
 
-        DB::transaction(function () use (&$grn, $validated, $request) {
-            $netAmount = (float) $grn->net_amount;
-            $currentPaid = (float) $grn->paid_amount;
-            $incomingPaid = (float) $validated['paid_amount'];
-            $newPaidAmount = round($currentPaid + $incomingPaid, 2);
-            $oldPendingAmount = $this->calculatePendingAmount($netAmount, $currentPaid);
+        if ($grn->store_status === 'rejected') {
+            return response()->json([
+                'message' => 'The store sent this GRN back to purchasing. Pay it after it is corrected.',
+                'errors' => ['grn' => ['The store sent this GRN back.']],
+            ], 422);
+        }
 
-            if ($newPaidAmount > $netAmount) {
-                throw new \Illuminate\Validation\ValidationException(
-                    validator([], []),
-                    response()->json([
-                        'message' => 'Validation failed',
-                        'errors' => [
-                            'paid_amount' => ['Paid amount cannot exceed the GRN net amount.'],
-                        ],
-                    ], 422)
-                );
-            }
+        $payment = DB::transaction(fn () => app(GrnPaymentService::class)->raise($grn, [
+            'payment_type' => $validated['payment_type'],
+            'amount' => $validated['paid_amount'],
+            'company_id' => $validated['payment_company_id'] ?? null,
+            'bank_account_id' => $validated['bank_account_id'] ?? null,
+            'reference' => $validated['payment_reference'] ?? null,
+            'bank_name' => $validated['bank_name'] ?? null,
+            'cheque_number' => $validated['cheque_number'] ?? null,
+            'cheque_date' => $validated['cheque_date'] ?? null,
+            'payment_date' => $validated['paid_at'] ?? null,
+            'note' => $validated['payment_note'] ?? null,
+        ], 'settlement', $request->user()?->id));
 
-            $paymentStatus = $newPaidAmount >= $netAmount
-                ? 'paid'
-                : ($newPaidAmount > 0 ? 'partial' : 'unpaid');
-
-            $selectedBankAccount = null;
-            $paymentCompany = null;
-            if (in_array(($validated['payment_type'] ?? ''), ['bank_transfer', 'bank_deposit'], true)) {
-                $selectedBankAccount = CompanyBankAccount::find((int) $validated['bank_account_id']);
-                if (!$selectedBankAccount) {
-                    throw new \Illuminate\Validation\ValidationException(
-                        validator([], []),
-                        response()->json([
-                            'message' => 'Validation failed',
-                            'errors' => [
-                                'bank_account_id' => ['Selected bank account is not valid.'],
-                            ],
-                        ], 422)
-                    );
-                }
-
-                $available = (float) ($selectedBankAccount->current_balance ?? 0);
-                if ($available < $incomingPaid) {
-                    throw new \Illuminate\Validation\ValidationException(
-                        validator([], []),
-                        response()->json([
-                            'message' => 'Validation failed',
-                            'errors' => [
-                                'paid_amount' => ['Insufficient available balance in selected company bank account.'],
-                            ],
-                        ], 422)
-                    );
-                }
-
-                CompanyBankAccount::whereKey($selectedBankAccount->id)
-                    ->update(['current_balance' => DB::raw('current_balance - ' . (float) $incomingPaid)]);
-                $selectedBankAccount->refresh();
-
-                if ($selectedBankAccount->company) {
-                    $paymentCompany = $selectedBankAccount->company;
-                    $newCompanyBankBalance = round(
-                        (float) $selectedBankAccount->company->bankAccounts()->sum('current_balance'),
-                        2
-                    );
-                    $selectedBankAccount->company->update([
-                        'current_bank_balance' => $newCompanyBankBalance,
-                    ]);
-                }
-
-                MainCashTransaction::create([
-                    'date' => $validated['paid_at'] ?? now(),
-                    'type' => 'out',
-                    'amount' => $incomingPaid,
-                    'reference' => $validated['payment_reference'] ?? $grn->grn_number,
-                    'note' => 'GRN Payment ' . $grn->grn_number . ' via ' . str_replace('_', ' ', (string) $validated['payment_type'])
-                        . ' | Bank: ' . ($selectedBankAccount->bank_name ?? '-')
-                        . ' | Account: ' . ($selectedBankAccount->account_no ?? '-'),
-                    'created_by' => $request->user()?->id,
-                ]);
-            } else {
-                $paymentCompany = $this->deductFromCompanyBalance(
-                    (int) $validated['payment_company_id'],
-                    (string) $validated['payment_type'],
-                    (float) $incomingPaid
-                );
-
-                MainCashTransaction::create([
-                    'date' => $validated['paid_at'] ?? now(),
-                    'type' => 'out',
-                    'amount' => $incomingPaid,
-                    'reference' => $validated['payment_reference'] ?? $grn->grn_number,
-                    'note' => 'GRN Payment ' . $grn->grn_number . ' via ' . str_replace('_', ' ', (string) $validated['payment_type'])
-                        . ' | Company: ' . ($paymentCompany->name ?? '-'),
-                    'created_by' => $request->user()?->id,
-                ]);
-            }
-
-            $existingNote = trim((string) ($grn->payment_note ?? ''));
-            $incomingNote = trim((string) ($validated['payment_note'] ?? ''));
-            $paymentMetaParts = [
-                'Type: ' . str_replace('_', ' ', (string) ($validated['payment_type'] ?? '')),
-            ];
-
-            if (!empty($validated['payment_reference'])) {
-                $paymentMetaParts[] = 'Reference: ' . $validated['payment_reference'];
-            }
-            if ($selectedBankAccount) {
-                $paymentMetaParts[] = 'Bank: ' . ($selectedBankAccount->bank_name ?? '-');
-                $paymentMetaParts[] = 'Account: ' . ($selectedBankAccount->account_no ?? '-');
-            } elseif (!empty($validated['bank_name'])) {
-                $paymentMetaParts[] = 'Bank: ' . $validated['bank_name'];
-            }
-            if ($paymentCompany) {
-                $paymentMetaParts[] = 'Company: ' . ($paymentCompany->name ?? '-');
-            }
-            if (!empty($validated['cheque_number'])) {
-                $paymentMetaParts[] = 'Cheque #: ' . $validated['cheque_number'];
-            }
-            if (!empty($validated['cheque_date'])) {
-                $paymentMetaParts[] = 'Cheque Date: ' . $validated['cheque_date'];
-            }
-
-            $metaNote = implode(' | ', $paymentMetaParts);
-            $incomingNote = trim($metaNote . ($incomingNote !== '' ? "\n" . $incomingNote : ''));
-            $note = $existingNote;
-            if ($incomingNote !== '') {
-                $note = $existingNote !== '' ? $existingNote . "\n" . $incomingNote : $incomingNote;
-            }
-
-            $grn->update([
-                'paid_amount' => $newPaidAmount,
-                'payment_status' => $paymentStatus,
-                'payment_type' => $validated['payment_type'] ?? $grn->payment_type,
-                'payment_company_id' => $paymentCompany?->id ?? $grn->payment_company_id,
-                'payment_reference' => $validated['payment_reference'] ?? $grn->payment_reference,
-                'paid_at' => $validated['paid_at'] ?? now(),
-                'payment_note' => $note !== '' ? $note : null,
-            ]);
-
-            $newPendingAmount = $this->calculatePendingAmount($netAmount, $newPaidAmount);
-            $this->syncSupplierOutstandingByPurchaseOrder((int) $grn->purchase_order_id, $oldPendingAmount, $newPendingAmount);
-
-            $grn = $grn->fresh();
-        });
-
-        return response()->json(
-            $grn->fresh()->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])
-        );
+        return response()->json([
+            'message' => "Payment {$payment->payment_number} of LKR " . number_format((float) $payment->amount, 2) . ' was sent to the main account for approval. The money goes out when it is approved.',
+            'payment' => $payment,
+            'grn' => $this->withPayments($grn->fresh()->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])),
+        ], 201);
     }
 
     /**
@@ -741,6 +531,12 @@ class GRNController extends Controller
      */
     public function destroy(GoodsReceivedNote $grn): JsonResponse
     {
+        if ((float) $grn->paid_amount > 0) {
+            return response()->json([
+                'message' => 'LKR ' . number_format((float) $grn->paid_amount, 2) . ' was already paid to the supplier for ' . $grn->grn_number . ', so it can\'t be deleted. Payments are part of the accounts record.',
+            ], 422);
+        }
+
         DB::transaction(function () use ($grn) {
             $pendingAmount = $this->calculatePendingAmount((float) $grn->net_amount, (float) $grn->paid_amount);
 
@@ -753,7 +549,8 @@ class GRNController extends Controller
                 $purchaseOrderItem = $grnItem->purchaseOrderItem;
                 $inventoryItem = $purchaseOrderItem?->inventoryItem;
 
-                if ($inventoryItem && $acceptedQty !== 0.0) {
+                if ($grn->store_status === 'accepted' && $inventoryItem && $acceptedQty !== 0.0) {
+                    \App\Support\StockShortage::check((int) $inventoryItem->id, (string) $inventoryItem->name, $acceptedQty, (float) $inventoryItem->current_stock, 'GRN ' . $grn->grn_number . ' deleted');
                     $inventoryItem->decrement('current_stock', $acceptedQty);
                 }
 
@@ -771,7 +568,7 @@ class GRNController extends Controller
         return response()->json(['message' => 'GRN deleted successfully']);
     }
 
-    private function applyReceiptCommercials($inventoryItem, ?PurchaseOrderItem $purchaseOrderItem, $grnItem): void
+    public function applyReceiptCommercials($inventoryItem, ?PurchaseOrderItem $purchaseOrderItem, $grnItem): void
     {
         $existingUnit = (float) ($inventoryItem->unit_price ?? 0);
         $existingPurchase = (float) ($inventoryItem->purchase_price ?? 0);
@@ -827,70 +624,37 @@ class GRNController extends Controller
         ];
     }
 
+    /** @param array<int, array<string, mixed>> $breakdown */
+    private function raiseOnTimePayments(GoodsReceivedNote $grn, array $breakdown, array $single, ?int $userId): void
+    {
+        $service = app(GrnPaymentService::class);
+        $lines = collect($breakdown)->filter(fn ($l) => (float) ($l['amount'] ?? 0) > 0)->values();
+        if ($lines->isEmpty()) {
+            $lines = collect([$single]);
+        }
+        foreach ($lines as $line) {
+            $service->raise($grn, [
+                'payment_type' => (string) ($line['payment_type'] ?? ''),
+                'amount' => (float) ($line['amount'] ?? 0),
+                'company_id' => $line['company_id'] ?? null,
+                'bank_account_id' => $line['bank_account_id'] ?? null,
+                'reference' => $line['reference'] ?? null,
+                'payment_date' => $grn->received_date ? \Illuminate\Support\Carbon::parse($grn->received_date)->toDateString() : null,
+            ], 'on_time', $userId);
+        }
+    }
+
+    private function withPayments(GoodsReceivedNote $grn): GoodsReceivedNote
+    {
+        $grn->load(['payments.requester:id,name', 'payments.decider:id,name']);
+        $grn->setAttribute('pending_payment_amount', round((float) $grn->payments->where('status', 'pending')->sum('amount'), 2));
+
+        return $grn;
+    }
+
     private function calculatePendingAmount(float $netAmount, float $paidAmount): float
     {
         return round(max($netAmount - $paidAmount, 0), 2);
-    }
-
-    private function resolveBalanceFieldByPaymentType(string $paymentType): ?string
-    {
-        return match ($paymentType) {
-            'cash' => 'current_cash_balance',
-            'cheque', 'party_cheque' => 'current_cheque_balance',
-            'bank_transfer', 'bank_deposit',
-            'card' => 'current_bank_balance',
-            default => null,
-        };
-    }
-
-    private function deductFromCompanyBalance(int $companyId, string $paymentType, float $amount): Company
-    {
-        $balanceField = $this->resolveBalanceFieldByPaymentType($paymentType);
-        if ($balanceField === null) {
-            throw new \Illuminate\Validation\ValidationException(
-                validator([], []),
-                response()->json([
-                    'message' => 'Validation failed',
-                    'errors' => [
-                        'payment_type' => ['Unsupported payment type for company balance deduction.'],
-                    ],
-                ], 422)
-            );
-        }
-
-        /** @var Company|null $company */
-        $company = Company::query()->lockForUpdate()->find($companyId);
-        if (!$company) {
-            throw new \Illuminate\Validation\ValidationException(
-                validator([], []),
-                response()->json([
-                    'message' => 'Validation failed',
-                    'errors' => [
-                        'payment_company_id' => ['Selected company account is not valid.'],
-                    ],
-                ], 422)
-            );
-        }
-
-        $available = (float) ($company->{$balanceField} ?? 0);
-        if ($available < $amount) {
-            throw new \Illuminate\Validation\ValidationException(
-                validator([], []),
-                response()->json([
-                    'message' => 'Validation failed',
-                    'errors' => [
-                        'paid_amount' => [
-                            'Insufficient company balance for this payment type. Available: LKR ' . number_format($available, 2, '.', ''),
-                        ],
-                    ],
-                ], 422)
-            );
-        }
-
-        $company->{$balanceField} = round(max($available - $amount, 0), 2);
-        $company->save();
-
-        return $company;
     }
 
     private function syncSupplierOutstandingByPurchaseOrder(int $purchaseOrderId, float $oldPendingAmount, float $newPendingAmount): void

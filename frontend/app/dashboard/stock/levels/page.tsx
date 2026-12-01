@@ -240,130 +240,110 @@ export default function StockLevels() {
 
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_25%),linear-gradient(180deg,_#fffaf5_0%,_#fff3e4_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen space-y-6 bg-[radial-gradient(circle_at_top_left,_rgba(251,146,60,0.16),_transparent_23%),radial-gradient(circle_at_top_right,_rgba(245,158,11,0.12),_transparent_26%),linear-gradient(180deg,_#fffaf5_0%,_#fff7ed_42%,_#fff3e4_100%)] p-4 sm:p-6 lg:p-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      {isWidgetVisible('stock-levels-hero-card') && <div className="page-enter space-y-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
+            <h2 className="text-lg font-semibold text-stone-900">Stock Levels</h2>
+            <p className="mt-0.5 max-w-2xl text-sm text-stone-500">Monitor current stock levels, identify shortages early, and prepare restocking decisions with confidence.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
+            
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-hero-card', false)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700" aria-label="Hide header" title="Hide">×</button>}
           </div>
         </div>
-      </section>
-
-      {isWidgetVisible('stock-levels-hero-card') && <div className="overflow-hidden rounded-[30px] border border-white/70 bg-white/80 shadow-[0_26px_90px_-45px_rgba(194,65,12,0.5)] backdrop-blur-xl">
-        <div className="grid gap-8 px-5 py-6 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:px-8">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-sm font-semibold text-orange-700">
-              <span className="h-2 w-2 rounded-full bg-orange-500"></span>
-              Real-time stock monitoring
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Stock Levels</h3>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-                Monitor current stock levels, identify shortages early, and prepare restocking decisions with confidence.
-              </p>
-            </div>
+        <dl className="grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Total Tracked</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{totalTracked}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Connected from live inventory records</dd>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-br from-orange-500 to-amber-500 p-5 text-white shadow-lg shadow-orange-300/45">
-              <p className="text-xs uppercase tracking-[0.24em] text-white/80">Total Tracked</p>
-              <p className="mt-2 text-3xl font-bold">{totalTracked}</p>
-              <p className="mt-2 text-sm text-white/85">Connected from live inventory records</p>
-            </div>
-            <div className="rounded-3xl border border-red-200 bg-white p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-[0.24em] text-red-500">Low Stock</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{lowStockCount}</p>
-              <p className="mt-2 text-sm text-slate-500">Below reorder threshold</p>
-            </div>
-            <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-              <p className="text-xs uppercase tracking-[0.24em] text-emerald-600">Healthy</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">{healthyCount}</p>
-              <p className="mt-2 text-sm text-slate-500">Within target range</p>
-            </div>
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Low Stock</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{lowStockCount}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Below reorder threshold</dd>
           </div>
-        </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6 lg:px-8"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Healthy</dt>
+            <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{healthyCount}</dd>
+            <dd className="mt-0.5 text-xs text-stone-500">Within target range</dd>
+          </div>
+        </dl>
       </div>}
 
-      {isWidgetVisible('stock-levels-table-card') && <div className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-[0_18px_65px_-35px_rgba(194,65,12,0.42)]">
-        <div className="border-b border-orange-100 bg-gradient-to-r from-slate-900 via-orange-900 to-amber-800 px-5 py-3.5">
-          <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-100">Stock Monitoring Grid</h4>
+      {isWidgetVisible('stock-levels-table-card') && <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="border-b border-stone-100 px-5 py-3.5">
+          <h4 className="text-base font-semibold text-stone-900">Stock Monitoring Grid</h4>
         </div>
 
         <div className="p-6 sm:p-8">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">Filter</p>
-              <p className="mt-2 text-sm text-slate-600">Store Type: All</p>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <p className="text-xs font-semibold text-stone-700">Filter</p>
+              <p className="mt-2 text-sm text-stone-600">Store Type: All</p>
             </div>
-            <div className="rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">Threshold</p>
-              <p className="mt-2 text-sm text-slate-600">Reorder Alert: Enabled</p>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <p className="text-xs font-semibold text-stone-700">Threshold</p>
+              <p className="mt-2 text-sm text-stone-600">Reorder Alert: Enabled</p>
             </div>
-            <div className="rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-600">Refresh</p>
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+              <p className="text-xs font-semibold text-stone-700">Refresh</p>
               {isWidgetVisible('stock-levels-refresh-button') && <button
                 onClick={fetchStockItems}
-                className="mt-2 rounded-lg border border-orange-200 bg-white px-3 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50"
+                className="mt-2 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50"
               >
                 Refresh Data
               </button>}
-              {!widgetControlsLocked && isWidgetVisible('stock-levels-refresh-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-refresh-button', false)} className="ml-2 mt-2 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && isWidgetVisible('stock-levels-refresh-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-refresh-button', false)} className="ml-2 mt-2 rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
             </div>
           </div>
 
-          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="mt-6 overflow-hidden rounded-lg border border-stone-200 bg-white">
             {loading ? (
               <div className="flex justify-center py-12">
                 <PageSkeleton compact />
               </div>
             ) : items.length === 0 ? (
               <div className="py-16 text-center">
-                <p className="text-base font-semibold text-slate-700">No stock level records yet</p>
-                <p className="mt-2 text-sm text-slate-500">Inventory items will appear here automatically.</p>
+                <p className="text-base font-semibold text-stone-700">No stock level records yet</p>
+                <p className="mt-2 text-sm text-stone-500">Inventory items will appear here automatically.</p>
               </div>
             ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200">
-                    {isWidgetVisible('stock-levels-table-headings') && <thead className="bg-slate-100/80">
+                  <table className="min-w-full divide-y divide-stone-200">
+                    {isWidgetVisible('stock-levels-table-headings') && <thead className="bg-stone-100/80">
                       <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Item</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Store</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Current</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Minimum</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Status</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Item</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Store</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Current</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Minimum</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-stone-500">Status</th>
                       </tr>
                     </thead>}
-                    <tbody className="divide-y divide-slate-200 bg-white">
+                    <tbody className="divide-y divide-stone-200 bg-white">
                       {paginatedItems.map((item) => {
                         const stockMeta = getStockStatus(item);
                         return (
-                          <tr key={item.id} className="transition hover:bg-orange-50/40">
-                            <td className="px-4 py-3.5 text-sm text-slate-700">
-                              <p className="font-semibold text-slate-900">{item.name}</p>
-                              <p className="text-xs text-slate-500">{item.code}</p>
+                          <tr key={item.id} className="transition hover:bg-stone-50">
+                            <td className="px-4 py-3.5 text-sm text-stone-700">
+                              <p className="font-semibold text-stone-900">{item.name}</p>
+                              <p className="text-xs text-stone-500">{item.code}</p>
                             </td>
-                            <td className="px-4 py-3.5 text-sm text-slate-700">
+                            <td className="px-4 py-3.5 text-sm text-stone-700">
                               {item.type === 'raw_material' ? 'Raw Material' : 'Finished Good'}
                             </td>
-                            <td className="px-4 py-3.5 text-sm text-slate-700">
+                            <td className="px-4 py-3.5 text-sm text-stone-700">
                               {item.current_stock.toFixed(2)} {item.unit}
                             </td>
-                            <td className="px-4 py-3.5 text-sm text-slate-700">
+                            <td className="px-4 py-3.5 text-sm text-stone-700">
                               {item.minimum_stock.toFixed(2)} {item.unit}
                             </td>
                             <td className="px-4 py-3.5 text-sm">
@@ -378,20 +358,20 @@ export default function StockLevels() {
                   </table>
                 </div>
 
-                <div className="flex flex-col gap-3 border-t border-orange-100 bg-orange-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-slate-600">
+                <div className="flex flex-col gap-3 border-t border-stone-200 bg-stone-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-stone-600">
                     Showing {items.length === 0 ? 0 : startIndex + 1} to {endIndex} of {items.length} records
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <label className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Rows</label>
+                      <label className="text-xs font-semibold text-stone-500">Rows</label>
                       <select
                         value={pageSize}
                         onChange={(e) => {
                           setPageSize(Number(e.target.value));
                           setCurrentPage(1);
                         }}
-                        className="rounded-lg border border-orange-200 bg-white px-2 py-1.5 text-sm text-slate-700"
+                        className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-sm text-stone-700"
                       >
                         <option value={10}>10</option>
                         <option value={25}>25</option>
@@ -403,15 +383,15 @@ export default function StockLevels() {
                       <button
                         onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                         disabled={safeCurrentPage <= 1}
-                        className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Previous
                       </button>
-                      <span className="text-sm font-semibold text-slate-700">Page {safeCurrentPage} of {totalPages}</span>
+                      <span className="text-sm font-semibold text-stone-700">Page {safeCurrentPage} of {totalPages}</span>
                       <button
                         onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                         disabled={safeCurrentPage >= totalPages}
-                        className="rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Next
                       </button>
@@ -422,10 +402,10 @@ export default function StockLevels() {
             )}
           </div>
         </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-table-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="px-5 pb-4 sm:px-6"><button type="button" onClick={() => stageWidgetVisibilityChange('stock-levels-table-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </div>}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{stockLevelsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{stockLevelsWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

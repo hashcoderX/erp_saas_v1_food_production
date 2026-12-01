@@ -1,6 +1,7 @@
 'use client';
 
 import PageSkeleton from '@/app/components/PageSkeleton';
+import { endSession } from '@/lib/signOut';
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -1952,7 +1953,7 @@ function OutletPosContent() {
       return;
     }
 
-    localStorage.removeItem('token');
+    endSession();
     router.push('/');
   };
 

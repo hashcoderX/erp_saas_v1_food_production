@@ -9,7 +9,11 @@ class SystemSettingController extends Controller
 {
     private function isAdminUser($user): bool
     {
-        if (!$user || !$user->employee_id) {
+        if (!$user) {
+            return false;
+        }
+        // A login without an employee record is the Super Admin, except outlet POS logins.
+        if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {
             return true;
         }
 

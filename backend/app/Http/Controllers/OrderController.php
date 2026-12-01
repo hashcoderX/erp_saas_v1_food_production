@@ -107,7 +107,7 @@ class OrderController extends OutletPosController
                 return (string) $order->order_number;
             });
         } catch (\RuntimeException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         } catch (\Throwable $e) {
             report($e);
             return response()->json(['success' => false, 'message' => 'Failed to delete order'], 500);

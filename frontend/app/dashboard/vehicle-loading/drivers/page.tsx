@@ -374,7 +374,7 @@ export default function DriversPage() {
   const getStatusClass = (status: DriverStatus): string => {
     if (status === 'active') return 'border border-emerald-200 bg-emerald-100 text-emerald-700';
     if (status === 'suspended') return 'border border-rose-200 bg-rose-100 text-rose-700';
-    return 'border border-slate-200 bg-slate-100 text-slate-700';
+    return 'border border-stone-200 bg-stone-100 text-stone-700';
   };
 
   const getLicenseTypeClass = (type: LicenseType): string => {
@@ -385,7 +385,7 @@ export default function DriversPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -393,58 +393,42 @@ export default function DriversPage() {
 
   return (
     <div className="relative space-y-6">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_26%),radial-gradient(circle_at_top_right,_rgba(59,130,246,0.12),_transparent_30%),linear-gradient(180deg,_#f0fdf4_0%,_#eff6ff_55%,_#f8fafc_100%)]" />
-
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      {isWidgetVisible('vehicle-loading-drivers-hero-card') && <section className="page-enter">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Widget Controls</h3>
-            <p className="text-xs text-slate-500">Hide widgets, fix controls, restore hidden widgets, and unlock controls.</p>
+            <h2 className="text-lg font-semibold text-stone-900">Drivers</h2>
+            <p className="mt-1 text-sm text-stone-600">Live drivers synced from HR employees with transport-related roles.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')} disabled={widgetControlsLocked || pendingWidgetChanges.length === 0} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Fix Widgets</button>
-            <button type="button" onClick={showRestoreWidgetList} disabled={hiddenWidgetCount === 0} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Restore Widgets ({hiddenWidgetCount})</button>
-            <button type="button" onClick={openUnlockWidgetsAfterFix} disabled={!widgetControlsLocked} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700 disabled:opacity-60">Unlock Widgets</button>
-          </div>
-        </div>
-      </section>
-
-      {isWidgetVisible('vehicle-loading-drivers-hero-card') && <section className="rounded-[28px] border border-white/70 bg-white/85 px-6 py-6 shadow-[0_26px_90px_-45px_rgba(16,185,129,0.5)] backdrop-blur-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Drivers Management</h1>
-            <p className="mt-1 text-sm text-slate-600">Live drivers synced from HR employees with transport-related roles.</p>
-          </div>
-          <div className="rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700">
+          <div className="rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-xs font-semibold text-cyan-700">
             HR Linked
           </div>
         </div>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
       {isWidgetVisible('vehicle-loading-drivers-message-banner') && message && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{message}</div>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{message}</div>
       )}
-      {!widgetControlsLocked && isWidgetVisible('vehicle-loading-drivers-message-banner') && message && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-message-banner', false)} className="w-fit rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+      {!widgetControlsLocked && isWidgetVisible('vehicle-loading-drivers-message-banner') && message && <button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-message-banner', false)} className="w-fit rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button>}
 
-      {isWidgetVisible('vehicle-loading-drivers-filters-card') && <section className="rounded-2xl border border-white/60 bg-white/90 p-5 shadow-[0_18px_65px_-35px_rgba(30,64,175,0.45)] backdrop-blur-lg">
+      {isWidgetVisible('vehicle-loading-drivers-filters-card') && <section className="rounded-lg border border-stone-200 bg-white p-5">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_220px]">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Search Drivers</label>
+            <label className="mb-1.5 block text-xs font-semibold text-stone-500">Search Drivers</label>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by name, employee ID, license, or phone"
-              className="w-full rounded-xl border border-emerald-200 bg-gradient-to-b from-white to-emerald-50/40 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+              className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Status Filter</label>
+            <label className="mb-1.5 block text-xs font-semibold text-stone-500">Status Filter</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | DriverStatus)}
-              className="w-full rounded-xl border border-blue-200 bg-gradient-to-b from-white to-blue-50/35 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-md border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             >
               <option value="all">All Status</option>
               <option value="active">Active</option>
@@ -453,28 +437,28 @@ export default function DriversPage() {
             </select>
           </div>
         </div>
-        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-filters-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-filters-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
-      {isWidgetVisible('vehicle-loading-drivers-table-card') && <section className="overflow-hidden rounded-2xl border border-white/60 bg-white/90 shadow-[0_18px_65px_-35px_rgba(16,185,129,0.45)] backdrop-blur-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">Drivers Table</h2>
-          <div className="text-sm text-slate-600">Showing {rowStart} to {rowEnd} of {filteredDrivers.length}</div>
+      {isWidgetVisible('vehicle-loading-drivers-table-card') && <section className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 px-5 py-4">
+          <h2 className="text-lg font-semibold text-stone-900">Drivers Table</h2>
+          <div className="text-sm text-stone-600">Showing {rowStart} to {rowEnd} of {filteredDrivers.length}</div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
-            <thead className="bg-slate-100/80">
+          <table className="min-w-full divide-y divide-stone-200">
+            <thead className="bg-stone-100/80">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Driver Info</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Employee ID</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">License Details</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Department</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Contact</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">Driver Info</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">Employee ID</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">License Details</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">Department</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">Contact</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-stone-100 bg-white">
               {paginatedDrivers.map((driver) => (
                 <tr key={driver.id} className="transition hover:bg-emerald-50/35">
                   <td className="whitespace-nowrap px-6 py-4">
@@ -483,35 +467,35 @@ export default function DriversPage() {
                         DR
                       </div>
                       <div className="ml-4">
-                        <div className="text-sm font-semibold text-slate-900">{driver.name}</div>
-                        <div className="text-xs text-slate-500">{driver.designation || '-'}</div>
+                        <div className="text-sm font-semibold text-stone-900">{driver.name}</div>
+                        <div className="text-xs text-stone-500">{driver.designation || '-'}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">{driver.employee_id}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-stone-900">{driver.employee_id}</td>
                   <td className="whitespace-nowrap px-6 py-4">
-                    <div className="text-sm text-slate-900">{driver.license_number}</div>
+                    <div className="text-sm text-stone-900">{driver.license_number}</div>
                     <div className="mt-1 flex items-center gap-2">
                       <span className={`rounded-full px-2 py-1 text-xs font-semibold capitalize ${getLicenseTypeClass(driver.license_type)}`}>
                         {driver.license_type}
                       </span>
-                      <span className={`text-xs ${isLicenseExpired(driver.license_expiry) ? 'font-semibold text-rose-600' : 'text-slate-500'}`}>
+                      <span className={`text-xs ${isLicenseExpired(driver.license_expiry) ? 'font-semibold text-rose-600' : 'text-stone-500'}`}>
                         Exp: {driver.license_expiry ? new Date(driver.license_expiry).toLocaleDateString() : '-'}
                       </span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                     <div>{driver.department || '-'}</div>
-                    <div className="text-xs text-slate-400">{Number(driver.experience_years || 0)} yrs exp</div>
+                    <div className="text-xs text-stone-400">{Number(driver.experience_years || 0)} yrs exp</div>
                   </td>
                   <td className="whitespace-nowrap px-6 py-4">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold uppercase ${getStatusClass(driver.status)}`}>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClass(driver.status)}`}>
                       {driver.status}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-600">
                     <div>{driver.phone || '-'}</div>
-                    <div className="text-xs text-slate-400">{driver.email || '-'}</div>
+                    <div className="text-xs text-stone-400">{driver.email || '-'}</div>
                   </td>
                 </tr>
               ))}
@@ -519,8 +503,8 @@ export default function DriversPage() {
               {paginatedDrivers.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-10 text-center">
-                    <div className="text-base font-medium text-slate-800">No Drivers Found</div>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <div className="text-base font-medium text-stone-800">No Drivers Found</div>
+                    <p className="mt-1 text-sm text-stone-500">
                       {searchTerm || statusFilter !== 'all'
                         ? 'Try adjusting your search or filter criteria.'
                         : 'No drivers are currently assigned to transport or logistics roles.'}
@@ -532,14 +516,14 @@ export default function DriversPage() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-200/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-slate-600">Page {currentPage} of {totalPages}</div>
+        <div className="flex flex-col gap-3 border-t border-stone-200/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-stone-600">Page {currentPage} of {totalPages}</div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Previous
             </button>
@@ -552,7 +536,7 @@ export default function DriversPage() {
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                   currentPage === pageNo
                     ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    : 'border border-stone-200 text-stone-700 hover:bg-stone-50'
                 }`}
               >
                 {pageNo}
@@ -563,39 +547,39 @@ export default function DriversPage() {
               type="button"
               onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Next
             </button>
           </div>
         </div>
-        {!widgetControlsLocked && <div className="px-5 pb-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-table-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="px-5 pb-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-table-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
       {isWidgetVisible('vehicle-loading-drivers-summary-cards') && <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Active Drivers</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{activeCount}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Active Drivers</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{activeCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">License Expiring Soon</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{expiringSoonCount}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">License Expiring Soon</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{expiringSoonCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Expired Licenses</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{expiredCount}</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Expired Licenses</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{expiredCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-sm">
-          <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Avg Experience</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{averageExperience} yrs</p>
+        <div className="rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
+          <p className="text-xs text-stone-500">Avg Experience</p>
+          <p className="mt-2 text-3xl font-bold text-stone-900">{averageExperience} yrs</p>
         </div>
-        {!widgetControlsLocked && <div className="md:col-span-2 xl:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-summary-cards', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+        {!widgetControlsLocked && <div className="md:col-span-2 xl:col-span-4"><button type="button" onClick={() => stageWidgetVisibilityChange('vehicle-loading-drivers-summary-cards', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
       </section>}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{vehicleLoadingDriversWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-xl"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{vehicleLoadingDriversWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

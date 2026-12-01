@@ -44,6 +44,65 @@ class RoleController extends Controller
         return response()->json($role->load('permissions'), 201);
     }
 
+    /**
+     * Save a list of default roles (designations). Roles whose name already
+     * exists (case-insensitive) are left untouched.
+     */
+    public function storeDefaultList(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'roles' => 'required|array|min:1',
+            'roles.*.name' => 'required|string|max:255',
+            'roles.*.description' => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $roles = collect($request->input('roles'))
+            ->map(fn ($role) => [
+                'name' => trim((string) ($role['name'] ?? '')),
+                'description' => isset($role['description']) ? trim((string) $role['description']) : null,
+            ])
+            ->filter(fn ($role) => $role['name'] !== '')
+            ->unique(fn ($role) => mb_strtolower($role['name']))
+            ->values();
+
+        $createdCount = 0;
+        $existingCount = 0;
+
+        DB::transaction(function () use ($roles, &$createdCount, &$existingCount) {
+            $existingNames = Role::query()
+                ->pluck('name')
+                ->map(fn ($name) => mb_strtolower(trim((string) $name)))
+                ->flip();
+
+            foreach ($roles as $role) {
+                if ($existingNames->has(mb_strtolower($role['name']))) {
+                    $existingCount++;
+                    continue;
+                }
+
+                Role::create([
+                    'name' => $role['name'],
+                    'description' => $role['description'] ?: null,
+                    'is_active' => true,
+                ]);
+                $existingNames->put(mb_strtolower($role['name']), true);
+                $createdCount++;
+            }
+        });
+
+        return response()->json([
+            'message' => 'Default roles saved successfully.',
+            'data' => [
+                'created_count' => $createdCount,
+                'existing_count' => $existingCount,
+            ],
+        ]);
+    }
+
     public function show(Role $role): JsonResponse
     {
         return response()->json($role->load('permissions'));

@@ -301,7 +301,7 @@ export default function GrnReportPage() {
       case 'draft':
         return 'bg-amber-100 text-amber-700';
       default:
-        return 'bg-slate-100 text-slate-700';
+        return 'bg-stone-100 text-stone-700';
     }
   };
 
@@ -476,54 +476,32 @@ export default function GrnReportPage() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-lime-50 to-teal-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-lime-50 to-teal-50 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-lime-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div className="text-stone-900">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              <Link href="/dashboard/reports" className="flex items-center space-x-2 text-gray-700 hover:text-emerald-600 transition-colors duration-300">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                <span className="font-medium">Back to Reports</span>
-              </Link>
-            </div>
-            <div className="hidden md:flex items-center space-x-2 text-sm text-gray-600">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span>GRN Report Ready</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">GRN <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Report</span></h1>
-          <p className="text-gray-600">Goods received notes overview with quantity and quality status analytics.</p>
+      <main className="w-full">
+        <div className="mb-6 border-b border-stone-200 pb-5">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900">GRN <span>Report</span></h2>
+          <p className="mt-0.5 text-sm text-stone-500">Goods received notes overview with quantity and quality status analytics.</p>
         </div>
 
-        {errorMessage && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
+        {errorMessage && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</div>}
 
-        <section className="rounded-2xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-xl p-4 md:p-5 mb-6">
+        <section className="rounded-lg border border-stone-200 bg-white p-4 md:p-5 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
-              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="GRN number, PO number, supplier" className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2" />
+              <label className="block text-xs font-medium text-stone-700 mb-1">Search</label>
+              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="GRN number, PO number, supplier" className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2">
+              <label className="block text-xs font-medium text-stone-700 mb-1">Status</label>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2">
                 <option value="all">All</option>
                 <option value="draft">Draft</option>
                 <option value="received">Received</option>
@@ -533,27 +511,27 @@ export default function GrnReportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2" />
+              <label className="block text-xs font-medium text-stone-700 mb-1">From Date</label>
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2" />
+              <label className="block text-xs font-medium text-stone-700 mb-1">To Date</label>
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2" />
             </div>
             <div className="md:col-span-2 flex items-end">
-              <button type="button" onClick={() => fetchRows()} disabled={loading} className="w-full px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60">{loading ? 'Loading...' : 'Refresh Data'}</button>
+              <button type="button" onClick={() => fetchRows()} disabled={loading} className="w-full px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading...' : 'Refresh Data'}</button>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">View PDF</button>
-            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Download PDF</button>
-            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100">Download CSV (Excel)</button>
+            <button onClick={viewPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">View PDF</button>
+            <button onClick={downloadPdf} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">Download PDF</button>
+            <button onClick={exportCsv} className="px-4 py-2 rounded-md text-sm font-medium border border-stone-300 bg-white text-stone-700 hover:bg-stone-50">Download CSV (Excel)</button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-teal-50 flex flex-wrap gap-3 text-sm text-black">
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex flex-wrap gap-3 text-sm text-stone-900">
             <span>Total: <strong>{summary.total}</strong></span>
             <span>Received: <strong>{summary.received}</strong></span>
             <span>Approved: <strong>{summary.approved}</strong></span>
@@ -562,24 +540,24 @@ export default function GrnReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">GRN Number</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Received Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">PO Number</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Supplier</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Items</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Rec Qty</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Acc Qty</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Rej Qty</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase">Action</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">GRN Number</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Received Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">PO Number</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Supplier</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Items</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Rec Qty</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Acc Qty</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Rej Qty</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-stone-600">Status</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-stone-600">Action</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
+              <tbody className="bg-white divide-y divide-stone-100">
                 {filteredRows.length === 0 ? (
-                  <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-500">No GRN records found.</td></tr>
+                  <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-stone-500">No GRN records found.</td></tr>
                 ) : (
                   pagedRows.map((row, idx) => {
                     const items = Array.isArray(row.grnItems) ? row.grnItems : [];
@@ -588,15 +566,15 @@ export default function GrnReportPage() {
                     const rejQty = items.reduce((sum, i) => sum + Number(i.rejected_quantity || 0), 0);
 
                     return (
-                      <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.grn_number || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{toDateLabel(row.received_date)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{row.purchaseOrder?.order_number || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-900 font-medium">{row.purchaseOrder?.supplier?.name || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700 text-right">{items.length}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700 text-right">{recQty}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700 text-right">{accQty}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700 text-right">{rejQty}</td>
+                      <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-stone-50/40'}>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.grn_number || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{toDateLabel(row.received_date)}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700">{row.purchaseOrder?.order_number || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-900 font-medium">{row.purchaseOrder?.supplier?.name || '-'}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700 text-right">{items.length}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700 text-right">{recQty}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700 text-right">{accQty}</td>
+                        <td className="px-4 py-3 text-sm text-stone-700 text-right">{rejQty}</td>
                         <td className="px-4 py-3 text-sm"><span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusPillClass(row.status)}`}>{row.status ? row.status.toUpperCase() : '-'}</span></td>
                         <td className="px-4 py-3 text-right">
                           <button
@@ -615,17 +593,17 @@ export default function GrnReportPage() {
             </table>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-gray-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-gray-600">
+          <div className="flex flex-col gap-3 border-t border-stone-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-stone-600">
               Showing {filteredRows.length === 0 ? 0 : pageStart + 1} to {Math.min(pageEnd, filteredRows.length)} of {filteredRows.length} records
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-sm text-gray-600">Rows:</label>
+              <label className="text-sm text-stone-600">Rows:</label>
               <select
                 value={rowsPerPage}
                 onChange={(e) => setRowsPerPage(Number(e.target.value))}
-                className="rounded-md border border-gray-300 px-2 py-1 text-sm text-black"
+                className="rounded-md border border-stone-300 px-2 py-1 text-sm text-stone-900"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -637,16 +615,16 @@ export default function GrnReportPage() {
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Prev
               </button>
-              <span className="text-sm text-gray-700">Page {currentPage} of {totalPages}</span>
+              <span className="text-sm text-stone-700">Page {currentPage} of {totalPages}</span>
               <button
                 type="button"
                 onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="rounded-md border border-gray-300 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -655,14 +633,14 @@ export default function GrnReportPage() {
         </section>
 
         {selectedGrn && (
-          <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4 backdrop-blur-sm">
-            <div className="flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border border-white/20 bg-white shadow-2xl sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl sm:rounded-3xl">
-              <div className="sticky top-0 z-10 border-b border-emerald-100 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="fixed inset-0 z-[120] flex items-end justify-center bg-stone-950/60 p-0 sm:items-center sm:p-4">
+            <div className="flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border border-stone-200 bg-white sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl sm:rounded-lg">
+              <div className="sticky top-0 z-10 border-b border-emerald-100 bg-stone-50 px-4 py-3 sm:px-6 sm:py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">GRN Full Details</p>
-                    <h3 className="mt-1 text-lg sm:text-xl font-semibold text-slate-900">{selectedGrn.grn_number || '-'}</h3>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-600">Received: {toDateLabel(selectedGrn.received_date)} • PO: {selectedGrn.purchaseOrder?.order_number || '-'}</p>
+                    <p className="text-xs font-semibold tracking-[0.2em] text-emerald-700">GRN Full Details</p>
+                    <h3 className="mt-1 text-lg sm:text-xl font-semibold text-stone-900">{selectedGrn.grn_number || '-'}</h3>
+                    <p className="mt-1 text-xs sm:text-sm text-stone-600">Received: {toDateLabel(selectedGrn.received_date)} • PO: {selectedGrn.purchaseOrder?.order_number || '-'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -675,7 +653,7 @@ export default function GrnReportPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedGrn(null)}
-                      className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-lg sm:text-xl text-slate-600 transition hover:bg-slate-50"
+                      className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-lg sm:text-xl text-stone-600 transition hover:bg-stone-50"
                     >
                       &times;
                     </button>
@@ -685,21 +663,21 @@ export default function GrnReportPage() {
 
               <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Supplier</p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">{selectedGrn.purchaseOrder?.supplier?.name || '-'}</p>
+                  <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-stone-500">Supplier</p>
+                    <p className="mt-2 text-sm font-semibold text-stone-900">{selectedGrn.purchaseOrder?.supplier?.name || '-'}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Status</p>
+                  <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-stone-500">Status</p>
                     <p className="mt-2">
                       <span className={`inline-flex px-2 py-1 rounded-full text-xs font-semibold ${getStatusPillClass(selectedGrn.status)}`}>
                         {selectedGrn.status ? selectedGrn.status.toUpperCase() : '-'}
                       </span>
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Payment</p>
-                    <p className="mt-2 text-sm text-slate-800">
+                  <div className="rounded-lg border border-stone-200 bg-stone-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-stone-500">Payment</p>
+                    <p className="mt-2 text-sm text-stone-800">
                       {(selectedGrn.payment_timing || 'post_payment') === 'on_time'
                         ? `On-time (${selectedGrn.payment_type || '-'})`
                         : 'Post payment'}
@@ -708,53 +686,53 @@ export default function GrnReportPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700">Total Amount</p>
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-emerald-700">Total Amount</p>
                     <p className="mt-2 text-lg font-bold text-emerald-900">LKR {toMoney(selectedGrn.total_amount)}</p>
                   </div>
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-amber-700">Discount</p>
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-amber-700">Discount</p>
                     <p className="mt-2 text-lg font-bold text-amber-900">LKR {toMoney(selectedGrn.discount_amount)}</p>
                   </div>
-                  <div className="rounded-2xl border border-cyan-200 bg-cyan-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-cyan-700">Net Amount</p>
+                  <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-cyan-700">Net Amount</p>
                     <p className="mt-2 text-lg font-bold text-cyan-900">LKR {toMoney(selectedGrn.net_amount)}</p>
                   </div>
-                  <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-violet-700">Paid Amount</p>
+                  <div className="rounded-lg border border-violet-200 bg-violet-50 p-4">
+                    <p className="text-xs font-semibold tracking-[0.15em] text-violet-700">Paid Amount</p>
                     <p className="mt-2 text-lg font-bold text-violet-900">LKR {toMoney(selectedGrn.paid_amount)}</p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Payment Reference</p>
-                  <p className="mt-1 text-sm text-slate-800">{selectedGrn.payment_reference || '-'}</p>
+                <div className="rounded-lg border border-stone-200 bg-white p-4">
+                  <p className="text-xs font-semibold tracking-[0.15em] text-stone-500">Payment Reference</p>
+                  <p className="mt-1 text-sm text-stone-800">{selectedGrn.payment_reference || '-'}</p>
                   {selectedGrn.payment_note ? (
                     <>
-                      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Payment Note</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{selectedGrn.payment_note}</p>
+                      <p className="mt-3 text-xs font-semibold tracking-[0.15em] text-stone-500">Payment Note</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-stone-800">{selectedGrn.payment_note}</p>
                     </>
                   ) : null}
                 </div>
 
                 {Array.isArray(selectedGrn.payment_breakdown) && selectedGrn.payment_breakdown.length > 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Payment Breakdown</p>
+                  <div className="rounded-lg border border-stone-200 bg-white p-4">
+                    <p className="mb-3 text-xs font-semibold tracking-[0.15em] text-stone-500">Payment Breakdown</p>
                     <div className="hidden md:block overflow-x-auto">
-                      <table className="min-w-full divide-y divide-slate-200">
-                        <thead className="bg-slate-50">
+                      <table className="min-w-full divide-y divide-stone-200">
+                        <thead className="bg-stone-50">
                           <tr>
-                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Type</th>
-                            <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Amount</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Reference</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">Type</th>
+                            <th className="px-3 py-2 text-right text-xs font-semibold tracking-[0.12em] text-stone-500">Amount</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">Reference</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white">
+                        <tbody className="divide-y divide-stone-100 bg-white">
                           {selectedGrn.payment_breakdown.map((line, index) => (
                             <tr key={`pay-line-${index}`}>
-                              <td className="px-3 py-2 text-sm text-slate-700">{String(line.payment_type || '-').replace('_', ' ')}</td>
-                              <td className="px-3 py-2 text-sm text-right font-semibold text-slate-900">LKR {toMoney(line.amount)}</td>
-                              <td className="px-3 py-2 text-sm text-slate-700">{line.reference || '-'}</td>
+                              <td className="px-3 py-2 text-sm text-stone-700">{String(line.payment_type || '-').replace('_', ' ')}</td>
+                              <td className="px-3 py-2 text-sm text-right font-semibold text-stone-900">LKR {toMoney(line.amount)}</td>
+                              <td className="px-3 py-2 text-sm text-stone-700">{line.reference || '-'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -762,32 +740,32 @@ export default function GrnReportPage() {
                     </div>
                     <div className="space-y-2 md:hidden">
                       {selectedGrn.payment_breakdown.map((line, index) => (
-                        <div key={`pay-line-mobile-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{String(line.payment_type || '-').replace('_', ' ')}</p>
-                          <p className="mt-1 text-sm font-semibold text-slate-900">LKR {toMoney(line.amount)}</p>
-                          <p className="mt-1 text-xs text-slate-600">Ref: {line.reference || '-'}</p>
+                        <div key={`pay-line-mobile-${index}`} className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+                          <p className="text-xs font-semibold tracking-[0.12em] text-stone-500">{String(line.payment_type || '-').replace('_', ' ')}</p>
+                          <p className="mt-1 text-sm font-semibold text-stone-900">LKR {toMoney(line.amount)}</p>
+                          <p className="mt-1 text-xs text-stone-600">Ref: {line.reference || '-'}</p>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : null}
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">GRN Items</p>
+                <div className="rounded-lg border border-stone-200 bg-white p-4">
+                  <p className="mb-3 text-xs font-semibold tracking-[0.15em] text-stone-500">GRN Items</p>
                   <div className="hidden lg:block overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200">
-                      <thead className="bg-slate-50">
+                    <table className="min-w-full divide-y divide-stone-200">
+                      <thead className="bg-stone-50">
                         <tr>
-                          <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Item</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Code</th>
-                          <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Rec Qty</th>
-                          <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Acc Qty</th>
-                          <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Rej Qty</th>
-                          <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Purchase Price</th>
-                          <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Quality</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">Item</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">Code</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold tracking-[0.12em] text-stone-500">Rec Qty</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold tracking-[0.12em] text-stone-500">Acc Qty</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold tracking-[0.12em] text-stone-500">Rej Qty</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold tracking-[0.12em] text-stone-500">Purchase Price</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold tracking-[0.12em] text-stone-500">Quality</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
+                      <tbody className="divide-y divide-stone-100 bg-white">
                         {(selectedGrn.grnItems || []).map((item, index) => {
                           const poItem = item.purchaseOrderItem || item.purchase_order_item;
                           const inv = poItem?.inventory_item;
@@ -796,13 +774,13 @@ export default function GrnReportPage() {
 
                           return (
                             <tr key={item.id || index}>
-                              <td className="px-3 py-2 text-sm font-medium text-slate-900">{inv?.name || `Item #${item.purchase_order_item_id || index + 1}`}</td>
-                              <td className="px-3 py-2 text-sm text-slate-700">{inv?.code || '-'}</td>
-                              <td className="px-3 py-2 text-sm text-right text-slate-700">{Number(item.received_quantity || 0)}</td>
-                              <td className="px-3 py-2 text-sm text-right text-slate-700">{Number(item.accepted_quantity || 0)}</td>
-                              <td className="px-3 py-2 text-sm text-right text-slate-700">{Number(item.rejected_quantity || 0)}</td>
-                              <td className="px-3 py-2 text-sm text-right text-slate-700">LKR {toMoney(purchasePrice)}</td>
-                              <td className="px-3 py-2 text-sm text-slate-700">{item.quality_status || '-'}</td>
+                              <td className="px-3 py-2 text-sm font-medium text-stone-900">{inv?.name || `Item #${item.purchase_order_item_id || index + 1}`}</td>
+                              <td className="px-3 py-2 text-sm text-stone-700">{inv?.code || '-'}</td>
+                              <td className="px-3 py-2 text-sm text-right text-stone-700">{Number(item.received_quantity || 0)}</td>
+                              <td className="px-3 py-2 text-sm text-right text-stone-700">{Number(item.accepted_quantity || 0)}</td>
+                              <td className="px-3 py-2 text-sm text-right text-stone-700">{Number(item.rejected_quantity || 0)}</td>
+                              <td className="px-3 py-2 text-sm text-right text-stone-700">LKR {toMoney(purchasePrice)}</td>
+                              <td className="px-3 py-2 text-sm text-stone-700">{item.quality_status || '-'}</td>
                             </tr>
                           );
                         })}
@@ -817,25 +795,25 @@ export default function GrnReportPage() {
                       const purchasePrice = Number(item.purchase_price ?? fallbackPrice);
 
                       return (
-                        <div key={`grn-item-mobile-${item.id || index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-sm font-semibold text-slate-900">{inv?.name || `Item #${item.purchase_order_item_id || index + 1}`}</p>
-                          <p className="mt-0.5 text-xs text-slate-600">{inv?.code || '-'}</p>
-                          <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-700">
-                            <p>Rec Qty: <span className="font-semibold text-slate-900">{Number(item.received_quantity || 0)}</span></p>
-                            <p>Acc Qty: <span className="font-semibold text-slate-900">{Number(item.accepted_quantity || 0)}</span></p>
-                            <p>Rej Qty: <span className="font-semibold text-slate-900">{Number(item.rejected_quantity || 0)}</span></p>
-                            <p>Quality: <span className="font-semibold text-slate-900">{item.quality_status || '-'}</span></p>
+                        <div key={`grn-item-mobile-${item.id || index}`} className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+                          <p className="text-sm font-semibold text-stone-900">{inv?.name || `Item #${item.purchase_order_item_id || index + 1}`}</p>
+                          <p className="mt-0.5 text-xs text-stone-600">{inv?.code || '-'}</p>
+                          <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-stone-700">
+                            <p>Rec Qty: <span className="font-semibold text-stone-900">{Number(item.received_quantity || 0)}</span></p>
+                            <p>Acc Qty: <span className="font-semibold text-stone-900">{Number(item.accepted_quantity || 0)}</span></p>
+                            <p>Rej Qty: <span className="font-semibold text-stone-900">{Number(item.rejected_quantity || 0)}</span></p>
+                            <p>Quality: <span className="font-semibold text-stone-900">{item.quality_status || '-'}</span></p>
                           </div>
-                          <p className="mt-2 text-xs text-slate-700">Purchase Price: <span className="font-semibold text-slate-900">LKR {toMoney(purchasePrice)}</span></p>
+                          <p className="mt-2 text-xs text-stone-700">Purchase Price: <span className="font-semibold text-stone-900">LKR {toMoney(purchasePrice)}</span></p>
                         </div>
                       );
                     })}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500">Notes</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{selectedGrn.notes || '-'}</p>
+                <div className="rounded-lg border border-stone-200 bg-white p-4">
+                  <p className="text-xs font-semibold tracking-[0.15em] text-stone-500">Notes</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-stone-800">{selectedGrn.notes || '-'}</p>
                 </div>
               </div>
             </div>

@@ -26,9 +26,14 @@ class GoodsReceivedNote extends Model
         'paid_amount',
         'paid_at',
         'payment_note',
+        'store_status',
+        'store_action_by',
+        'store_action_at',
+        'store_note',
     ];
 
     protected $casts = [
+        'store_action_at' => 'datetime',
         'received_date' => 'date',
         'paid_at' => 'datetime',
         'total_amount' => 'decimal:2',
@@ -46,6 +51,12 @@ class GoodsReceivedNote extends Model
     public function grnItems(): HasMany
     {
         return $this->hasMany(GrnItem::class, 'grn_id');
+    }
+
+    /** Supplier payments raised against this GRN (pending, approved or rejected by accounts). */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(GrnPayment::class, 'goods_received_note_id');
     }
 
     public function paymentCompany(): BelongsTo

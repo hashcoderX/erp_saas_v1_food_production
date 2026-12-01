@@ -94,8 +94,8 @@ interface BiometricPacketRow {
 const PUNCH_RESULT_STYLES: Record<string, string> = {
   marked_in: 'bg-green-100 text-green-800',
   marked_out: 'bg-blue-100 text-blue-800',
-  ignored: 'bg-gray-100 text-gray-700',
-  duplicate: 'bg-gray-100 text-gray-700',
+  ignored: 'bg-stone-100 text-stone-700',
+  duplicate: 'bg-stone-100 text-stone-700',
   unmatched: 'bg-amber-100 text-amber-800',
   error: 'bg-red-100 text-red-700',
 };
@@ -105,7 +105,7 @@ const PACKET_STATUS_STYLES: Record<string, string> = {
   unparsed: 'bg-amber-100 text-amber-800',
   rejected: 'bg-red-100 text-red-700',
   error: 'bg-red-100 text-red-700',
-  ignored: 'bg-gray-100 text-gray-700',
+  ignored: 'bg-stone-100 text-stone-700',
 };
 
 const formatDeviceTime = (value: string | null | undefined) => {
@@ -1056,178 +1056,58 @@ export default function AttendancePage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-rose-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-rose-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-orange-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-red-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-rose-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+    <div>
 
-      {/* Navigation */}
-      <nav className="relative z-10 bg-white/80 backdrop-blur-lg shadow-lg border-b border-white/20">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center h-auto sm:h-16 py-3 sm:py-0 gap-3 sm:gap-0">
-            <div className="flex items-center justify-between sm:justify-start">
-              {isWidgetVisible('hrm-attendance-nav-back-button') && (
-                <div className="flex items-center gap-2">
-                  <button onClick={() => router.push('/dashboard/hrm')} className="flex items-center space-x-2 text-gray-700 hover:text-orange-600 transition-colors duration-300">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
-                    <span className="font-medium">Back to HRM</span>
-                  </button>
-                  {!widgetControlsLocked && (
-                    <button
-                      type="button"
-                      onClick={() => stageWidgetVisibilityChange('hrm-attendance-nav-back-button', false)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[11px] font-bold text-slate-600 shadow hover:bg-slate-100"
-                      title="Disable this widget"
-                      aria-label="Disable Attendance Back Button"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center justify-between sm:justify-end space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-orange-500 to-red-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                AT
-              </div>
-              <span className="font-medium text-gray-900 text-sm sm:text-base">Attendance</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        {/* Header */}
-        {isWidgetVisible('hrm-attendance-header') && (
-        <div className="relative text-center mb-8">
-          {!widgetControlsLocked && (
-            <button
-              type="button"
-              onClick={() => stageWidgetVisibilityChange('hrm-attendance-header', false)}
-              className="absolute right-0 top-0 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-              title="Disable this widget"
-              aria-label="Disable Attendance Header"
-            >
-              ×
-            </button>
-          )}
-          <div className="inline-block p-1 bg-gradient-to-r from-orange-500 to-red-500 rounded-full mb-6">
-            <div className="bg-white rounded-full p-4">
-              <span className="text-4xl">📅</span>
-            </div>
-          </div>
-          {isWidgetVisible('hrm-attendance-heading-title') && (
-            <div className="relative mx-auto w-fit">
-              {!widgetControlsLocked && (
-                <button
-                  type="button"
-                  onClick={() => stageWidgetVisibilityChange('hrm-attendance-heading-title', false)}
-                  className="absolute -right-8 top-2 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[11px] font-bold text-slate-600 shadow hover:bg-slate-100"
-                  title="Disable this widget"
-                  aria-label="Disable Attendance Title Heading"
-                >
-                  ×
-                </button>
-              )}
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 mb-3">
-                Attendance <span className="bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">Manager</span>
-              </h2>
-            </div>
-          )}
-          {isWidgetVisible('hrm-attendance-heading-subtitle') && (
-            <div className="relative mx-auto max-w-3xl">
-              {!widgetControlsLocked && (
-                <button
-                  type="button"
-                  onClick={() => stageWidgetVisibilityChange('hrm-attendance-heading-subtitle', false)}
-                  className="absolute -right-8 top-1 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[11px] font-bold text-slate-600 shadow hover:bg-slate-100"
-                  title="Disable this widget"
-                  aria-label="Disable Attendance Subtitle Heading"
-                >
-                  ×
-                </button>
-              )}
-              <p className="text-base sm:text-lg text-gray-600 mx-auto leading-relaxed px-1">
-                Manage employee attendance with quick marking, CSV uploads, and history tracking.
-              </p>
-            </div>
-          )}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {!widgetControlsLocked && hiddenWidgetCount > 0 && (
+      <main className="w-full">
+        {/* Widget edit controls (only while widget controls are unlocked) */}
+        {!widgetControlsLocked && (hiddenWidgetCount > 0 || pendingWidgetChanges.length > 0) && (
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
+            {hiddenWidgetCount > 0 && (
               <button
                 type="button"
                 onClick={restoreAllHiddenWidgetsStaged}
-                className="rounded-full border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+                className="rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
               >
                 Restore Hidden Widgets ({hiddenWidgetCount})
               </button>
             )}
-            {!widgetControlsLocked && pendingWidgetChanges.length > 0 && (
+            {pendingWidgetChanges.length > 0 && (
               <>
                 <button
                   type="button"
                   onClick={() => openSuperAdminConfirmation(pendingWidgetChanges, 'apply')}
-                  className="rounded-full border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+                  className="rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
                 >
                   Fix Widget ({pendingWidgetChanges.length})
                 </button>
                 <button
                   type="button"
                   onClick={rollbackPendingWidgetChanges}
-                  className="rounded-full border border-gray-300 bg-gray-50 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
+                  className="rounded-full border border-stone-300 bg-stone-50 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
                 >
                   Cancel Widget Changes
                 </button>
               </>
             )}
-            {widgetControlsLocked && (
-              <>
-                <div className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">
-                  Widget controls locked after Super Admin confirmation.
-                </div>
-                {hiddenWidgetCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={restoreHiddenWidgetsAfterFix}
-                    className="rounded-full border border-indigo-300 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
-                  >
-                    Restore Widgets ({hiddenWidgetCount})
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={openUnlockWidgetsAfterFix}
-                  className="rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-100"
-                >
-                  Unlock Widgets
-                </button>
-              </>
-            )}
           </div>
-        </div>
         )}
 
         {/* Tabs */}
         {isWidgetVisible('hrm-attendance-tabs') && (
         <div className="mb-6 flex justify-center">
-          <div className="relative bg-white/70 backdrop-blur-sm rounded-full p-1 pr-10 shadow-lg inline-flex max-w-full overflow-x-auto">
+          <div className="relative bg-white rounded-full p-1 pr-10 shadow-lg inline-flex max-w-full overflow-x-auto">
             {!widgetControlsLocked && (
               <button
                 type="button"
                 onClick={() => stageWidgetVisibilityChange('hrm-attendance-tabs', false)}
-                className="absolute right-2 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                className="absolute right-2 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                 title="Disable this widget"
                 aria-label="Disable Attendance Tabs"
               >
@@ -1240,7 +1120,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-tab-button-mark', false)}
-                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable Quick Mark Tab Button"
                   >
@@ -1251,8 +1131,8 @@ export default function AttendancePage() {
                   onClick={() => setActiveTab('mark')}
                   className={`px-6 py-2 rounded-full font-medium transition-all duration-300 ${
                     activeTab === 'mark'
-                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-stone-900 text-white shadow-lg'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   Quick Mark
@@ -1265,7 +1145,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-tab-button-upload', false)}
-                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable CSV Upload Tab Button"
                   >
@@ -1276,8 +1156,8 @@ export default function AttendancePage() {
                   onClick={() => setActiveTab('upload')}
                   className={`px-6 py-2 rounded-full font-medium transition-all duration-300 ${
                     activeTab === 'upload'
-                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-stone-900 text-white shadow-lg'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   CSV Upload
@@ -1290,7 +1170,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-tab-button-device', false)}
-                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable Device Sync Tab Button"
                   >
@@ -1301,8 +1181,8 @@ export default function AttendancePage() {
                   onClick={() => setActiveTab('device')}
                   className={`px-6 py-2 rounded-full font-medium transition-all duration-300 ${
                     activeTab === 'device'
-                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-stone-900 text-white shadow-lg'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   Device Sync
@@ -1315,7 +1195,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-tab-button-history', false)}
-                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-2 -top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable View History Tab Button"
                   >
@@ -1326,8 +1206,8 @@ export default function AttendancePage() {
                   onClick={() => setActiveTab('history')}
                   className={`px-6 py-2 rounded-full font-medium transition-all duration-300 ${
                     activeTab === 'history'
-                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-stone-900 text-white shadow-lg'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   View History
@@ -1346,7 +1226,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => stageWidgetVisibilityChange('hrm-attendance-mark-pane', false)}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                   title="Disable this widget"
                   aria-label="Disable Quick Mark Tab Pane"
                 >
@@ -1361,7 +1241,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => stageWidgetVisibilityChange('hrm-attendance-mark-controls', false)}
-                  className="absolute right-0 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                  className="absolute right-0 top-1/2 z-20 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                   title="Disable this widget"
                   aria-label="Disable Quick Mark Controls"
                 >
@@ -1374,18 +1254,18 @@ export default function AttendancePage() {
                   placeholder="Search employees..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full md:w-80 px-4 py-2 rounded-full border border-white/20 bg-white/70 backdrop-blur-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full md:w-80 px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 />
                 <input
                   type="date"
                   value={selectedAttendanceDate}
                   onChange={(e) => setSelectedAttendanceDate(e.target.value)}
                   max={todayDate}
-                  className="px-4 py-2 rounded-full border border-white/20 bg-white/70 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                   title="Attendance date"
                 />
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-stone-600">
                 {loading ? 'Updating attendance...' : `${filteredEmployees.length} employees listed for ${selectedAttendanceDate}`}
               </div>
             </div>
@@ -1393,12 +1273,12 @@ export default function AttendancePage() {
 
             {/* Employees Table */}
             {isWidgetVisible('hrm-attendance-mark-table') && (
-            <div className="relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 overflow-hidden">
+            <div className="relative bg-white rounded-lg shadow-lg border border-stone-200 overflow-hidden">
               {!widgetControlsLocked && (
                 <button
                   type="button"
                   onClick={() => stageWidgetVisibilityChange('hrm-attendance-mark-table', false)}
-                  className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                  className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                   title="Disable this widget"
                   aria-label="Disable Quick Mark Employee Table"
                 >
@@ -1407,25 +1287,25 @@ export default function AttendancePage() {
               )}
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-white/30">
-                  <thead className="bg-gradient-to-r from-orange-500 to-red-500 text-white">
+                  <thead className="bg-stone-900 text-white">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Code</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Name</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Email</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Phone</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">In Time</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Out Time</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Code</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Name</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Email</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Phone</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">In Time</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Out Time</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white/60 divide-y divide-white/30">
+                  <tbody className="bg-white divide-y divide-white/30">
                     {filteredEmployees.map((emp) => {
                       const attendance = todayAttendance[emp.id];
                       const isMarked = !!attendance;
                       
                       return (
-                        <tr key={emp.id} className={`hover:bg-white/80 ${
+                        <tr key={emp.id} className={`hover:bg-white ${
                           isMarked 
                             ? attendance.status === 'present' ? 'bg-green-50/50' :
                               attendance.status === 'absent' ? 'bg-red-50/50' :
@@ -1433,14 +1313,14 @@ export default function AttendancePage() {
                               'bg-blue-50/50'
                             : ''
                         }`}>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{emp.employee_code}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{emp.first_name} {emp.last_name}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{emp.email}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{emp.phone || emp.mobile || '-'}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">{emp.employee_code}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">{emp.first_name} {emp.last_name}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{emp.email}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{emp.phone || emp.mobile || '-'}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                             {isMarked && attendance.in_time ? attendance.in_time : '-'}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">
                             {isMarked && attendance.out_time ? attendance.out_time : '-'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
@@ -1459,7 +1339,7 @@ export default function AttendancePage() {
                                 </svg>
                               </div>
                             ) : (
-                              <span className="text-gray-400 text-xs">Not marked</span>
+                              <span className="text-stone-400 text-xs">Not marked</span>
                             )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm">
@@ -1468,7 +1348,7 @@ export default function AttendancePage() {
                                 <button
                                   type="button"
                                   onClick={() => stageWidgetVisibilityChange('hrm-attendance-mark-action-buttons', false)}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[11px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-stone-300 bg-white text-[11px] font-bold text-stone-600 shadow hover:bg-stone-100"
                                   title="Disable this widget"
                                   aria-label="Disable Quick Mark Action Buttons"
                                 >
@@ -1482,7 +1362,7 @@ export default function AttendancePage() {
                                     disabled={isMarked || loading}
                                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                       isMarked 
-                                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                                        ? 'bg-stone-300 text-stone-500 cursor-not-allowed' 
                                         : 'bg-green-500 text-white hover:bg-green-600'
                                     }`}
                                   >
@@ -1493,7 +1373,7 @@ export default function AttendancePage() {
                                     disabled={isMarked || loading}
                                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                       isMarked 
-                                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                                        ? 'bg-stone-300 text-stone-500 cursor-not-allowed' 
                                         : 'bg-red-500 text-white hover:bg-red-600'
                                     }`}
                                   >
@@ -1504,7 +1384,7 @@ export default function AttendancePage() {
                                     disabled={isMarked || loading}
                                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                       isMarked 
-                                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                                        ? 'bg-stone-300 text-stone-500 cursor-not-allowed' 
                                         : 'bg-yellow-500 text-white hover:bg-yellow-600'
                                     }`}
                                   >
@@ -1515,7 +1395,7 @@ export default function AttendancePage() {
                                     disabled={isMarked || loading}
                                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                       isMarked 
-                                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                                        ? 'bg-stone-300 text-stone-500 cursor-not-allowed' 
                                         : 'bg-blue-500 text-white hover:bg-blue-600'
                                     }`}
                                   >
@@ -1555,7 +1435,7 @@ export default function AttendancePage() {
         )}
 
         {activeTab === 'upload' && isWidgetVisible('hrm-attendance-upload-pane') && isWidgetVisible('hrm-attendance-upload-panel') && (
-          <div className="relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 p-8">
+          <div className="relative bg-white rounded-lg shadow-lg border border-stone-200 p-8">
             {!widgetControlsLocked && (
               <button
                 type="button"
@@ -1563,7 +1443,7 @@ export default function AttendancePage() {
                   stageWidgetVisibilityChange('hrm-attendance-upload-panel', false);
                   stageWidgetVisibilityChange('hrm-attendance-upload-pane', false);
                 }}
-                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                 title="Disable this widget"
                 aria-label="Disable Attendance CSV Upload Panel"
               >
@@ -1576,21 +1456,21 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-upload-heading', false)}
-                    className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable Attendance Upload Heading"
                   >
                     ×
                   </button>
                 )}
-                <h3 className="text-2xl font-bold text-gray-900">Upload Attendance CSV</h3>
+                <h3 className="text-2xl font-bold text-stone-900">Upload Attendance CSV</h3>
               </div>
             )}
-            <p className="text-gray-600 mb-6">
+            <p className="text-stone-600 mb-6">
               Upload a CSV from your fingerprint machine. Supported headers include both legacy format and fingerprint format.
             </p>
-            <div className="mb-6 p-4 rounded-xl bg-orange-50 border border-orange-200 text-sm text-gray-700">
-              <p className="font-semibold text-orange-800 mb-2">Fingerprint sample format:</p>
+            <div className="mb-6 p-4 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-700">
+              <p className="font-semibold text-stone-900 mb-2">Fingerprint sample format:</p>
               <p>Employee_ID, Employee_Name, Date, Check_In, Check_Out, Total_Hours, Status, Device_ID</p>
             </div>
             <div className="mb-6">
@@ -1598,7 +1478,7 @@ export default function AttendancePage() {
                 type="file"
                 accept=".csv"
                 onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
-                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                className="block w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-stone-50 file:text-stone-800 hover:file:bg-stone-100"
               />
             </div>
             {isWidgetVisible('hrm-attendance-upload-action-buttons') && (
@@ -1607,7 +1487,7 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-upload-action-buttons', false)}
-                    className="absolute -right-7 top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-7 top-2 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable Attendance Upload Buttons"
                   >
@@ -1617,7 +1497,7 @@ export default function AttendancePage() {
                 <button
                   onClick={handleCsvUpload}
                   disabled={!csvFile || loading}
-                  className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-full font-medium hover:from-orange-600 hover:to-red-600 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-6 py-3 bg-stone-900 text-white rounded-full font-medium hover:bg-stone-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? 'Uploading...' : 'Upload CSV'}
                 </button>
@@ -1647,7 +1527,7 @@ export default function AttendancePage() {
         )}
 
         {activeTab === 'device' && isWidgetVisible('hrm-attendance-device-pane') && isWidgetVisible('hrm-attendance-device-panel') && (
-          <div className="relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 p-6">
+          <div className="relative bg-white rounded-lg shadow-lg border border-stone-200 p-6">
             {!widgetControlsLocked && (
               <button
                 type="button"
@@ -1655,7 +1535,7 @@ export default function AttendancePage() {
                   stageWidgetVisibilityChange('hrm-attendance-device-panel', false);
                   stageWidgetVisibilityChange('hrm-attendance-device-pane', false);
                 }}
-                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                 title="Disable this widget"
                 aria-label="Disable Device Sync Panel"
               >
@@ -1663,49 +1543,49 @@ export default function AttendancePage() {
               </button>
             )}
 
-            <h3 className="text-xl font-bold text-gray-900">Biometric Device Auto Attendance</h3>
-            <p className="mt-1 text-sm text-gray-600">
+            <h3 className="text-xl font-bold text-stone-900">Biometric Device Auto Attendance</h3>
+            <p className="mt-1 text-sm text-stone-600">
               Configure your Realand device, test network connectivity, and process punch events automatically.
             </p>
 
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Device Name
                 <input
                   type="text"
                   value={deviceSettings.device_name}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, device_name: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Communication Type
                 <input
                   type="text"
                   value={deviceSettings.communication_type}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, communication_type: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Communication Password
                 <input
                   type="text"
                   value={deviceSettings.communication_password}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, communication_password: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Device IP
                 <input
                   type="text"
                   value={deviceSettings.device_ip}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, device_ip: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Local Port
                 <input
                   type="number"
@@ -1713,10 +1593,10 @@ export default function AttendancePage() {
                   max={65535}
                   value={deviceSettings.device_port}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, device_port: Number(e.target.value || 5500) }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Server Port
                 <input
                   type="number"
@@ -1724,37 +1604,37 @@ export default function AttendancePage() {
                   max={65535}
                   value={deviceSettings.server_port}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, server_port: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Subnet Mask
                 <input
                   type="text"
                   value={deviceSettings.subnet_mask}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, subnet_mask: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Gateway
                 <input
                   type="text"
                   value={deviceSettings.gateway}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, gateway: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 DNS
                 <input
                   type="text"
                   value={deviceSettings.dns}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, dns: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Listener Port (this PC)
                 <input
                   type="number"
@@ -1762,23 +1642,23 @@ export default function AttendancePage() {
                   max={65535}
                   value={deviceSettings.listener_port}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, listener_port: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                 />
               </label>
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-sm font-medium text-stone-700">
                 Device Time Zone
                 <input
                   type="text"
                   value={deviceSettings.device_timezone}
                   onChange={(e) => setDeviceSettings((prev) => ({ ...prev, device_timezone: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                  className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                   placeholder="Asia/Colombo"
                 />
               </label>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-stone-700">
                 <input
                   type="checkbox"
                   checked={deviceSettings.dhcp_enabled}
@@ -1786,7 +1666,7 @@ export default function AttendancePage() {
                 />
                 DHCP Enabled
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-stone-700">
                 <input
                   type="checkbox"
                   checked={deviceSettings.real_time_push_enabled}
@@ -1794,7 +1674,7 @@ export default function AttendancePage() {
                 />
                 Real Time Push Enabled
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-stone-700">
                 <input
                   type="checkbox"
                   checked={deviceSettings.p2p_service_enabled}
@@ -1802,7 +1682,7 @@ export default function AttendancePage() {
                 />
                 P2P Service Enabled
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-stone-700">
                 <input
                   type="checkbox"
                   checked={deviceSettings.is_active}
@@ -1811,7 +1691,7 @@ export default function AttendancePage() {
                 Integration Active
               </label>
               <label
-                className="inline-flex items-center gap-2 text-sm font-medium text-gray-700"
+                className="inline-flex items-center gap-2 text-sm font-medium text-stone-700"
                 title="Accept punches from any IP address (use if the device IP changes because of DHCP)"
               >
                 <input
@@ -1828,7 +1708,7 @@ export default function AttendancePage() {
                 type="button"
                 onClick={saveDeviceSettings}
                 disabled={deviceSaveLoading || deviceSettingsLoading}
-                className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-900 disabled:opacity-60"
               >
                 {deviceSaveLoading ? 'Saving...' : 'Save Device Settings'}
               </button>
@@ -1836,18 +1716,18 @@ export default function AttendancePage() {
                 type="button"
                 onClick={testDeviceConnection}
                 disabled={deviceTestLoading || deviceSettingsLoading}
-                className="rounded-lg border border-orange-300 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 disabled:opacity-60"
+                className="rounded-lg border border-stone-200 bg-stone-50 px-4 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 disabled:opacity-60"
               >
                 {deviceTestLoading ? 'Testing...' : 'Test Connection'}
               </button>
             </div>
 
             {/* ---------- Live punch receiver ---------- */}
-            <div className="mt-8 border-t border-gray-200 pt-6">
+            <div className="mt-8 border-t border-stone-200 pt-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-lg font-bold text-gray-900">Live Punch Receiver</h4>
-                  <p className="text-sm text-gray-600">Fingerprint punches are marked as IN / OUT the moment the machine sends them.</p>
+                  <h4 className="text-lg font-bold text-stone-900">Live Punch Receiver</h4>
+                  <p className="text-sm text-stone-600">Fingerprint punches are marked as IN / OUT the moment the machine sends them.</p>
                 </div>
                 <span
                   className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ${
@@ -1864,10 +1744,10 @@ export default function AttendancePage() {
                   { label: 'IN marked today', value: deviceStatus?.today.marked_in ?? 0, tone: 'text-green-700' },
                   { label: 'OUT marked today', value: deviceStatus?.today.marked_out ?? 0, tone: 'text-blue-700' },
                   { label: 'Unmatched users', value: deviceStatus?.unmatched_total ?? 0, tone: 'text-amber-700' },
-                  { label: 'Last packet', value: formatDeviceTime(deviceStatus?.listener.last_packet_at), tone: 'text-gray-800 text-sm' },
+                  { label: 'Last packet', value: formatDeviceTime(deviceStatus?.listener.last_packet_at), tone: 'text-stone-800 text-sm' },
                 ].map((card) => (
-                  <div key={card.label} className="rounded-xl border border-gray-200 bg-white p-3">
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{card.label}</p>
+                  <div key={card.label} className="rounded-xl border border-stone-200 bg-white p-3">
+                    <p className="text-xs font-medium text-stone-500">{card.label}</p>
                     <p className={`mt-1 text-2xl font-bold ${card.tone}`}>{card.value}</p>
                   </div>
                 ))}
@@ -1899,12 +1779,12 @@ export default function AttendancePage() {
               </div>
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                <h5 className="font-semibold text-gray-900">Recent Punches</h5>
+                <h5 className="font-semibold text-stone-900">Recent Punches</h5>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => fetchDeviceLive()}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
                   >
                     Refresh
                   </button>
@@ -1918,9 +1798,9 @@ export default function AttendancePage() {
                   </button>
                 </div>
               </div>
-              <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-gray-200 bg-white">
+              <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-stone-200 bg-white">
                 <table className="min-w-full text-sm">
-                  <thead className="sticky top-0 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                  <thead className="sticky top-0 bg-stone-50 text-left text-xs text-stone-500">
                     <tr>
                       <th className="px-3 py-2">Punch Time</th>
                       <th className="px-3 py-2">Device User</th>
@@ -1929,10 +1809,10 @@ export default function AttendancePage() {
                       <th className="px-3 py-2">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 text-gray-800">
+                  <tbody className="divide-y divide-stone-100 text-stone-800">
                     {punchLogs.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-3 py-6 text-center text-gray-500">
+                        <td colSpan={5} className="px-3 py-6 text-center text-stone-500">
                           No punches received yet.
                         </td>
                       </tr>
@@ -1945,13 +1825,13 @@ export default function AttendancePage() {
                           {log.employee_code ? `${log.employee_code} · ${log.employee_name || ''}` : <span className="text-amber-700">Not linked</span>}
                         </td>
                         <td className="px-3 py-2">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PUNCH_RESULT_STYLES[log.result] || 'bg-gray-100 text-gray-700'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PUNCH_RESULT_STYLES[log.result] || 'bg-stone-100 text-stone-700'}`}>
                             {log.result.replace('_', ' ').toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-xs text-gray-600">
+                        <td className="px-3 py-2 text-xs text-stone-600">
                           {log.message}
-                          <span className="ml-1 text-gray-400">({log.source})</span>
+                          <span className="ml-1 text-stone-400">({log.source})</span>
                         </td>
                       </tr>
                     ))}
@@ -1960,29 +1840,29 @@ export default function AttendancePage() {
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-xl border border-gray-200 bg-white p-4">
-                  <h5 className="font-semibold text-gray-900">Test Punch (without the machine)</h5>
-                  <p className="text-xs text-gray-500">Runs through the same IN/OUT rules the machine uses.</p>
+                <div className="rounded-xl border border-stone-200 bg-white p-4">
+                  <h5 className="font-semibold text-stone-900">Test Punch (without the machine)</h5>
+                  <p className="text-xs text-stone-500">Runs through the same IN/OUT rules the machine uses.</p>
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <input
                       type="text"
                       value={testPunchUserId}
                       onChange={(e) => setTestPunchUserId(e.target.value)}
                       placeholder="Device user / EMP code"
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                      className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                     />
                     <input
                       type="datetime-local"
                       step={1}
                       value={testPunchTime}
                       onChange={(e) => setTestPunchTime(e.target.value)}
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                      className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                       title="Leave empty to use the current time"
                     />
                     <select
                       value={testPunchDirection}
                       onChange={(e) => setTestPunchDirection(e.target.value as 'auto' | 'in' | 'out')}
-                      className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+                      className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-black"
                     >
                       <option value="auto">Auto (first IN, last OUT)</option>
                       <option value="in">Force IN</option>
@@ -1993,24 +1873,24 @@ export default function AttendancePage() {
                     type="button"
                     onClick={sendTestPunch}
                     disabled={testPunchLoading}
-                    className="mt-3 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                    className="mt-3 rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-900 disabled:opacity-60"
                   >
                     {testPunchLoading ? 'Sending...' : 'Send Test Punch'}
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-gray-200 bg-white p-4">
-                  <h5 className="font-semibold text-gray-900">Test Raw Device Data</h5>
-                  <p className="text-xs text-gray-500">Paste what the machine sends (text or hex) to check it is understood.</p>
+                <div className="rounded-xl border border-stone-200 bg-white p-4">
+                  <h5 className="font-semibold text-stone-900">Test Raw Device Data</h5>
+                  <p className="text-xs text-stone-500">Paste what the machine sends (text or hex) to check it is understood.</p>
                   <textarea
                     rows={3}
                     value={testPacketPayload}
                     onChange={(e) => setTestPacketPayload(e.target.value)}
                     placeholder={'1\t2026-11-22 08:01:05\t0\t1'}
-                    className="mt-3 w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs text-black"
+                    className="mt-3 w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-xs text-black"
                   />
                   <div className="mt-2 flex items-center justify-between gap-3">
-                    <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                    <label className="inline-flex items-center gap-2 text-sm text-stone-700">
                       <input type="checkbox" checked={testPacketIsHex} onChange={(e) => setTestPacketIsHex(e.target.checked)} />
                       Payload is hex
                     </label>
@@ -2018,7 +1898,7 @@ export default function AttendancePage() {
                       type="button"
                       onClick={sendTestPacket}
                       disabled={testPacketLoading}
-                      className="rounded-lg bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-900 disabled:opacity-60"
+                      className="rounded-lg bg-stone-800 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-900 disabled:opacity-60"
                     >
                       {testPacketLoading ? 'Processing...' : 'Process Payload'}
                     </button>
@@ -2030,7 +1910,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => setShowPackets((prev) => !prev)}
-                  className="text-sm font-semibold text-gray-700 hover:text-gray-900"
+                  className="text-sm font-semibold text-stone-700 hover:text-stone-900"
                 >
                   {showPackets ? '▾' : '▸'} Raw packets from device ({devicePackets.length})
                   {(deviceStatus?.unparsed_packets ?? 0) > 0 && (
@@ -2040,9 +1920,9 @@ export default function AttendancePage() {
                   )}
                 </button>
                 {showPackets && (
-                  <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-gray-200 bg-white">
+                  <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-stone-200 bg-white">
                     <table className="min-w-full text-sm">
-                      <thead className="sticky top-0 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                      <thead className="sticky top-0 bg-stone-50 text-left text-xs text-stone-500">
                         <tr>
                           <th className="px-3 py-2">Received</th>
                           <th className="px-3 py-2">From</th>
@@ -2051,10 +1931,10 @@ export default function AttendancePage() {
                           <th className="px-3 py-2">Message</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 text-gray-800">
+                      <tbody className="divide-y divide-stone-100 text-stone-800">
                         {devicePackets.length === 0 && (
                           <tr>
-                            <td colSpan={5} className="px-3 py-6 text-center text-gray-500">
+                            <td colSpan={5} className="px-3 py-6 text-center text-stone-500">
                               No packets captured yet.
                             </td>
                           </tr>
@@ -2062,7 +1942,7 @@ export default function AttendancePage() {
                         {devicePackets.map((packet) => (
                           <Fragment key={packet.id}>
                             <tr
-                              className="cursor-pointer hover:bg-gray-50"
+                              className="cursor-pointer hover:bg-stone-50"
                               onClick={() => setExpandedPacketId((prev) => (prev === packet.id ? null : packet.id))}
                             >
                               <td className="whitespace-nowrap px-3 py-2 text-xs">{formatDeviceTime(packet.created_at)}</td>
@@ -2071,19 +1951,19 @@ export default function AttendancePage() {
                               </td>
                               <td className="px-3 py-2 text-xs">{packet.bytes}</td>
                               <td className="px-3 py-2">
-                                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PACKET_STATUS_STYLES[packet.status] || 'bg-gray-100 text-gray-700'}`}>
+                                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PACKET_STATUS_STYLES[packet.status] || 'bg-stone-100 text-stone-700'}`}>
                                   {packet.status}
                                 </span>
                               </td>
-                              <td className="px-3 py-2 text-xs text-gray-600">{packet.message}</td>
+                              <td className="px-3 py-2 text-xs text-stone-600">{packet.message}</td>
                             </tr>
                             {expandedPacketId === packet.id && (
                               <tr>
-                                <td colSpan={5} className="bg-gray-50 px-3 py-2">
-                                  <p className="text-xs font-semibold text-gray-600">Text</p>
-                                  <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-xs text-gray-800">{packet.payload_text}</pre>
-                                  <p className="mt-2 text-xs font-semibold text-gray-600">Hex</p>
-                                  <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-xs text-gray-800">{packet.payload_hex}</pre>
+                                <td colSpan={5} className="bg-stone-50 px-3 py-2">
+                                  <p className="text-xs font-semibold text-stone-600">Text</p>
+                                  <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-xs text-stone-800">{packet.payload_text}</pre>
+                                  <p className="mt-2 text-xs font-semibold text-stone-600">Hex</p>
+                                  <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-xs text-stone-800">{packet.payload_hex}</pre>
                                 </td>
                               </tr>
                             )}
@@ -2096,13 +1976,13 @@ export default function AttendancePage() {
               </div>
             </div>
 
-            <div className="mt-8 border-t border-gray-200 pt-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Bulk Import Events (JSON from a bridge / export)</label>
+            <div className="mt-8 border-t border-stone-200 pt-6">
+              <label className="block text-sm font-medium text-stone-700 mb-2">Bulk Import Events (JSON from a bridge / export)</label>
               <textarea
                 rows={8}
                 value={deviceSettings.sample_events_json}
                 onChange={(e) => setDeviceSettings((prev) => ({ ...prev, sample_events_json: e.target.value }))}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs text-black"
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-xs text-black"
               />
             </div>
 
@@ -2135,7 +2015,7 @@ export default function AttendancePage() {
         )}
 
         {activeTab === 'history' && isWidgetVisible('hrm-attendance-history-pane') && isWidgetVisible('hrm-attendance-history-panel') && (
-          <div className="relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 p-8">
+          <div className="relative bg-white rounded-lg shadow-lg border border-stone-200 p-8">
             {!widgetControlsLocked && (
               <button
                 type="button"
@@ -2143,7 +2023,7 @@ export default function AttendancePage() {
                   stageWidgetVisibilityChange('hrm-attendance-history-panel', false);
                   stageWidgetVisibilityChange('hrm-attendance-history-pane', false);
                 }}
-                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
+                className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white text-xs font-bold text-stone-600 shadow hover:bg-stone-100"
                 title="Disable this widget"
                 aria-label="Disable Attendance History Panel"
               >
@@ -2156,14 +2036,14 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => stageWidgetVisibilityChange('hrm-attendance-history-heading', false)}
-                    className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                    className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                     title="Disable this widget"
                     aria-label="Disable Attendance History Heading"
                   >
                     ×
                   </button>
                 )}
-                <h3 className="text-2xl font-bold text-gray-900">Attendance History</h3>
+                <h3 className="text-2xl font-bold text-stone-900">Attendance History</h3>
               </div>
             )}
             <div className="mb-6 flex flex-col md:flex-row gap-4">
@@ -2173,7 +2053,7 @@ export default function AttendancePage() {
                   const emp = employees.find(emp => emp.id === parseInt(e.target.value));
                   setSelectedEmployee(emp || null);
                 }}
-                className="px-4 py-2 rounded-full border border-white/20 bg-white/70 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
                 <option value="">Select Employee</option>
                 {employees.map((emp) => (
@@ -2186,14 +2066,14 @@ export default function AttendancePage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="px-4 py-2 rounded-full border border-white/20 bg-white/70 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 placeholder="Start Date"
               />
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="px-4 py-2 rounded-full border border-white/20 bg-white/70 backdrop-blur-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                 placeholder="End Date"
               />
               {isWidgetVisible('hrm-attendance-history-action-buttons') && (
@@ -2202,7 +2082,7 @@ export default function AttendancePage() {
                     <button
                       type="button"
                       onClick={() => stageWidgetVisibilityChange('hrm-attendance-history-action-buttons', false)}
-                      className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-[10px] font-bold text-slate-600 shadow hover:bg-slate-100"
+                      className="absolute -right-7 top-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-stone-300 bg-white text-[10px] font-bold text-stone-600 shadow hover:bg-stone-100"
                       title="Disable this widget"
                       aria-label="Disable Attendance History Buttons"
                     >
@@ -2212,7 +2092,7 @@ export default function AttendancePage() {
                   <button
                     onClick={fetchAttendanceHistory}
                     disabled={!selectedEmployee || loading}
-                    className="px-6 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-full font-medium hover:from-orange-600 hover:to-red-600 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-2 bg-stone-900 text-white rounded-full font-medium hover:bg-stone-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? 'Loading...' : 'View History'}
                   </button>
@@ -2222,22 +2102,22 @@ export default function AttendancePage() {
             {attendanceHistory.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-white/30">
-                  <thead className="bg-gradient-to-r from-orange-500 to-red-500 text-white">
+                  <thead className="bg-stone-900 text-white">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">In Time</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Out Time</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Work Hours</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Notes</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Date</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">In Time</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Out Time</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Work Hours</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium">Notes</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white/60 divide-y divide-white/30">
+                  <tbody className="bg-white divide-y divide-white/30">
                     {attendanceHistory.map((record) => (
-                      <tr key={record.id} className="hover:bg-white/80">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{record.date}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{record.in_time || '-'}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{record.out_time || '-'}</td>
+                      <tr key={record.id} className="hover:bg-white">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-900">{record.date}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{record.in_time || '-'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{record.out_time || '-'}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                             record.status === 'present' ? 'bg-green-100 text-green-800' :
@@ -2248,8 +2128,8 @@ export default function AttendancePage() {
                             {record.status.replace('_', ' ').toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{record.work_hours || '-'}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{record.notes || '-'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{record.work_hours || '-'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{record.notes || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2262,45 +2142,45 @@ export default function AttendancePage() {
 
       {showSuperAdminConfirmModal && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/40 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-              <h3 className="text-lg font-semibold text-gray-900">Super Admin Confirmation</h3>
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="text-lg font-semibold text-stone-900">Super Admin Confirmation</h3>
               <button
                 type="button"
                 onClick={() => {
                   if (superAdminConfirmLoading) return;
                   rollbackPendingWidgetChanges();
                 }}
-                className="rounded-full border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
+                className="rounded-full border border-stone-300 px-2 py-1 text-xs text-stone-700 hover:bg-stone-100"
               >
                 Close
               </button>
             </div>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Super Admin Email</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-500">Super Admin Email</label>
                 <input
                   type="email"
                   value={superAdminEmail}
                   onChange={(e) => setSuperAdminEmail(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="superadmin@company.com"
                   autoComplete="username"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Super Admin Password</label>
+                <label className="mb-1 block text-xs font-semibold text-stone-500">Super Admin Password</label>
                 <input
                   type="password"
                   value={superAdminPassword}
                   onChange={(e) => setSuperAdminPassword(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900"
                   placeholder="Enter password"
                   autoComplete="current-password"
                 />
               </div>
               {superAdminModalMode !== 'unlock' && !restoreWidgetListVisible && (
-                <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-600">
                   Pending widget updates: <strong>{pendingWidgetChanges.length}</strong>
                 </div>
               )}
@@ -2311,7 +2191,7 @@ export default function AttendancePage() {
               )}
               {superAdminModalMode === 'restore' && restoreWidgetListVisible && (
                 <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-3">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-indigo-700">Hidden widgets</p>
+                  <p className="mb-2 text-xs font-semibold text-indigo-700">Hidden widgets</p>
                   {pendingWidgetChanges.length === 0 ? (
                     <p className="text-sm text-indigo-800">All hidden widgets are restored.</p>
                   ) : (
@@ -2325,7 +2205,7 @@ export default function AttendancePage() {
                             key={change.widget_key}
                             className="flex items-center justify-between rounded-lg border border-indigo-100 bg-white px-3 py-2"
                           >
-                            <span className="text-sm font-medium text-gray-800">{widgetName}</span>
+                            <span className="text-sm font-medium text-stone-800">{widgetName}</span>
                             <button
                               type="button"
                               disabled={Boolean(restoreWidgetLoadingKey)}
@@ -2342,14 +2222,14 @@ export default function AttendancePage() {
                 </div>
               )}
             </div>
-            <div className="mt-5 flex justify-end gap-2 border-t border-gray-200 pt-3">
+            <div className="mt-5 flex justify-end gap-2 border-t border-stone-200 pt-3">
               <button
                 type="button"
                 onClick={() => {
                   if (superAdminConfirmLoading) return;
                   rollbackPendingWidgetChanges();
                 }}
-                className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
               >
                 Cancel
               </button>
@@ -2358,7 +2238,7 @@ export default function AttendancePage() {
                   type="button"
                   disabled={superAdminConfirmLoading}
                   onClick={applyWidgetVisibilityChanges}
-                  className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-4 py-2 text-sm font-semibold text-white hover:from-orange-600 hover:to-red-600 disabled:opacity-60"
+                  className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                 >
                   {superAdminConfirmLoading ? 'Confirming...' : 'Confirm & Apply'}
                 </button>
@@ -2367,7 +2247,7 @@ export default function AttendancePage() {
                   type="button"
                   disabled={superAdminConfirmLoading || restoreWidgetListVisible}
                   onClick={showRestoreWidgetList}
-                  className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-700 hover:to-blue-700 disabled:opacity-60"
+                  className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                 >
                   Show Hidden Widgets
                 </button>
@@ -2376,7 +2256,7 @@ export default function AttendancePage() {
                   type="button"
                   disabled={superAdminConfirmLoading}
                   onClick={unlockWidgetControls}
-                  className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-sm font-semibold text-white hover:from-amber-600 hover:to-orange-600 disabled:opacity-60"
+                  className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                 >
                   {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                 </button>
@@ -2389,7 +2269,7 @@ export default function AttendancePage() {
       {/* Feedback Modal */}
       {noticeModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-bold ${
@@ -2397,18 +2277,18 @@ export default function AttendancePage() {
                     ? 'bg-green-500'
                     : noticeModal.tone === 'error'
                       ? 'bg-red-500'
-                      : 'bg-orange-500'
+                      : 'bg-stone-900'
                 }`}>
                   {noticeModal.tone === 'success' ? '✓' : noticeModal.tone === 'error' ? '!' : 'i'}
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{noticeModal.title}</h3>
+                <h3 className="text-xl font-bold text-stone-900">{noticeModal.title}</h3>
               </div>
-              <p className="text-gray-700 leading-relaxed">{noticeModal.message}</p>
+              <p className="text-stone-700 leading-relaxed">{noticeModal.message}</p>
               <div className="flex justify-end mt-6">
                 <button
                   type="button"
                   onClick={() => setNoticeModal(null)}
-                  className="px-5 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-colors"
+                  className="px-5 py-2 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors"
                 >
                   OK
                 </button>
@@ -2421,15 +2301,15 @@ export default function AttendancePage() {
       {/* Attendance Marking Modal */}
       {showMarkModal && markingEmployee && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-xl font-bold text-stone-900 mb-4">
                 Mark Attendance for {markingEmployee.first_name} {markingEmployee.last_name}
               </h3>
               <form onSubmit={handleMarkSubmit}>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       Attendance Date
                     </label>
                     <input
@@ -2437,18 +2317,18 @@ export default function AttendancePage() {
                       value={selectedAttendanceDate}
                       onChange={(e) => setSelectedAttendanceDate(e.target.value)}
                       max={todayDate}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       Status
                     </label>
                     <select
                       value={markStatus}
                       onChange={(e) => setMarkStatus(e.target.value as 'present' | 'absent' | 'late' | 'half_day')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       required
                     >
                       <option value="present">Present</option>
@@ -2458,25 +2338,25 @@ export default function AttendancePage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       In Time
                     </label>
                     <input
                       type="time"
                       value={markInTime}
                       onChange={(e) => setMarkInTime(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       Notes (Optional)
                     </label>
                     <textarea
                       value={markNotes}
                       onChange={(e) => setMarkNotes(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-500 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       placeholder="Add any additional notes..."
                     />
                   </div>
@@ -2485,14 +2365,14 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => setShowMarkModal(false)}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                    className="px-4 py-2 text-stone-600 hover:text-stone-800 transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-6 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-colors disabled:opacity-50"
+                    className="px-6 py-2 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
                   >
                     {loading ? 'Marking...' : 'Mark Attendance'}
                   </button>
@@ -2506,42 +2386,42 @@ export default function AttendancePage() {
       {/* Mark Out Modal */}
       {showMarkOutModal && markingOutAttendance && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-xl font-bold text-stone-900 mb-4">
                 Mark Out for {markingOutAttendance.employee.first_name} {markingOutAttendance.employee.last_name}
               </h3>
               <form onSubmit={handleMarkOutSubmit}>
                 <div className="space-y-4">
-                  <div className="bg-gray-50 p-3 rounded-lg">
-                    <p className="text-sm text-gray-600">
+                  <div className="bg-stone-50 p-3 rounded-lg">
+                    <p className="text-sm text-stone-600">
                       <strong>In Time:</strong> {markingOutAttendance.in_time || 'Not set'}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-stone-600">
                       <strong>Status:</strong> {markingOutAttendance.status.replace('_', ' ').toUpperCase()}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       Out Time *
                     </label>
                     <input
                       type="time"
                       value={markOutTimeInput}
                       onChange={(e) => setMarkOutTimeInput(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-stone-700 mb-1">
                       Notes (Optional)
                     </label>
                     <textarea
                       value={markOutNotes}
                       onChange={(e) => setMarkOutNotes(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-500 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       placeholder="Add any additional notes..."
                     />
                   </div>
@@ -2550,14 +2430,14 @@ export default function AttendancePage() {
                   <button
                     type="button"
                     onClick={() => setShowMarkOutModal(false)}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                    className="px-4 py-2 text-stone-600 hover:text-stone-800 transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !markOutTimeInput}
-                    className="px-6 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg hover:from-purple-600 hover:to-purple-700 transition-colors disabled:opacity-50"
+                    className="px-6 py-2 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
                   >
                     {loading ? 'Marking Out...' : 'Mark Out'}
                   </button>
@@ -2571,20 +2451,20 @@ export default function AttendancePage() {
       {/* Edit Attendance Modal */}
       {showEditModal && editingAttendance && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
+              <h3 className="text-xl font-bold text-stone-900 mb-4">
                 Edit Attendance - {editingAttendance.employee.first_name} {editingAttendance.employee.last_name}
               </h3>
-              <p className="text-sm text-gray-600 mb-4">Date: {String(editingAttendance.date).split('T')[0]}</p>
+              <p className="text-sm text-stone-600 mb-4">Date: {String(editingAttendance.date).split('T')[0]}</p>
               <form onSubmit={handleEditSubmit}>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Status</label>
                     <select
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value as 'present' | 'absent' | 'late' | 'half_day')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       required
                     >
                       <option value="present">Present</option>
@@ -2595,32 +2475,32 @@ export default function AttendancePage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">In Time</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">In Time</label>
                     <input
                       type="time"
                       value={editInTime}
                       onChange={(e) => setEditInTime(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Out Time</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Out Time</label>
                     <input
                       type="time"
                       value={editOutTime}
                       onChange={(e) => setEditOutTime(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Notes</label>
                     <textarea
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-500 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
                       placeholder="Update notes..."
                     />
                   </div>
@@ -2633,14 +2513,14 @@ export default function AttendancePage() {
                       setShowEditModal(false);
                       setEditingAttendance(null);
                     }}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                    className="px-4 py-2 text-stone-600 hover:text-stone-800 transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-colors disabled:opacity-50"
+                    className="px-6 py-2 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
                   >
                     {loading ? 'Updating...' : 'Update Attendance'}
                   </button>

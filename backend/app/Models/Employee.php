@@ -50,6 +50,8 @@ class Employee extends Model
         'status',
         'resigned_at',
         'resignation_reason',
+        'work_arrangement',
+        'work_schedule',
     ];
 
     protected $casts = [
@@ -68,6 +70,7 @@ class Employee extends Model
         'apit_tax_amount' => 'decimal:2',
         'apit_tax_rate' => 'decimal:2',
         'resigned_at' => 'date',
+        'work_schedule' => 'array',
     ];
 
     public function tenant(): BelongsTo

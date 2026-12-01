@@ -260,12 +260,12 @@ class AttendanceController extends Controller
             }
             return response()->json([
                 'error' => 'Database error',
-                'message' => $e->getMessage()
+                'message' => \App\Support\SafeError::message($e)
             ], 500);
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Internal server error',
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::message($e),
                 'line' => $e->getLine(),
                 'file' => $e->getFile()
             ], 500);
@@ -1042,7 +1042,7 @@ class AttendanceController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Internal server error',
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::message($e),
                 'line' => $e->getLine(),
                 'file' => $e->getFile()
             ], 500);

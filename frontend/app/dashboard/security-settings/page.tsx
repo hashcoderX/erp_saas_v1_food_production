@@ -133,16 +133,15 @@ export default function SecuritySettingsPage() {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Only settings the system enforces count towards the score.
   const shieldScore = [
     settings.enforce_strong_passwords,
-    settings.require_two_factor,
     settings.lockout_enabled,
     settings.max_failed_attempts <= 5,
     settings.session_timeout_minutes <= 240,
-    settings.password_expiry_days <= 120,
   ].filter(Boolean).length;
 
-  const shieldPercent = Math.round((shieldScore / 6) * 100);
+  const shieldPercent = Math.round((shieldScore / 4) * 100);
 
   const securityLevel = shieldPercent >= 84 ? 'High' : shieldPercent >= 50 ? 'Medium' : 'Low';
 
@@ -208,13 +207,13 @@ export default function SecuritySettingsPage() {
             </div>
             <div className="rounded-xl border border-orange-100 bg-gradient-to-br from-orange-50 to-white p-4">
               <p className="text-xs uppercase tracking-wide text-orange-700 font-semibold">Two-Factor</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{settings.require_two_factor ? 'Required' : 'Optional'}</p>
-              <p className="text-xs text-gray-600 mt-1">{settings.require_two_factor ? 'Extra verification is enforced.' : 'Single-factor login allowed.'}</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">Not available yet</p>
+              <p className="text-xs text-gray-600 mt-1">Sign-in uses email and password, with lockout after failed attempts.</p>
             </div>
             <div className="rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4">
               <p className="text-xs uppercase tracking-wide text-amber-700 font-semibold">Session Policy</p>
               <p className="text-2xl font-bold text-gray-900 mt-1">{settings.session_timeout_minutes}m</p>
-              <p className="text-xs text-gray-600 mt-1">Password expiry every {settings.password_expiry_days} days.</p>
+              <p className="text-xs text-gray-600 mt-1">Idle sign-ins end after {settings.session_timeout_minutes} minutes.</p>
             </div>
           </div>
         </section>
@@ -230,7 +229,7 @@ export default function SecuritySettingsPage() {
               <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
                 <div>
                   <p className="text-sm font-medium text-gray-900">Enforce Strong Passwords</p>
-                  <p className="text-xs text-gray-500">Require complex password rules for all users.</p>
+                  <p className="text-xs text-gray-500">New and reset passwords need 8+ characters with upper and lower case letters, a number and a symbol.</p>
                 </div>
                 <button
                   type="button"
@@ -244,21 +243,15 @@ export default function SecuritySettingsPage() {
               <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
                 <div>
                   <p className="text-sm font-medium text-gray-900">Require Two-Factor Authentication</p>
-                  <p className="text-xs text-gray-500">Prompt users for an additional verification step.</p>
+                  <p className="text-xs text-gray-500">Not available yet. It will be added in a later release.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => toggle('require_two_factor')}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${settings.require_two_factor ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}`}
-                >
-                  {settings.require_two_factor ? 'Enabled' : 'Disabled'}
-                </button>
+                <span className="px-3 py-1.5 rounded-md text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200">Coming later</span>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4">
                 <div>
                   <p className="text-sm font-medium text-gray-900">Account Lockout</p>
-                  <p className="text-xs text-gray-500">Temporarily lock users after repeated failed login attempts.</p>
+                  <p className="text-xs text-gray-500">Locks sign-in for an account for 15 minutes after too many wrong passwords.</p>
                 </div>
                 <button
                   type="button"
@@ -282,7 +275,7 @@ export default function SecuritySettingsPage() {
                   />
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-white p-4">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Session Timeout (Minutes)</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Session Timeout (Minutes idle)</label>
                   <input
                     type="number"
                     min={15}
@@ -293,11 +286,13 @@ export default function SecuritySettingsPage() {
                   />
                 </div>
                 <div className="rounded-xl border border-gray-200 bg-white p-4">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Password Expiry (Days)</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Password Expiry (Days) · not enforced yet</label>
                   <input
                     type="number"
                     min={30}
                     max={365}
+                    disabled
+                    title="Password expiry will be added in a later release"
                     value={settings.password_expiry_days}
                     onChange={(e) => setSettings((prev) => ({ ...prev, password_expiry_days: Number(e.target.value) }))}
                     className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"

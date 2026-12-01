@@ -247,7 +247,7 @@ export default function HRM() {
     {
       id: 'hrm-candidates',
       name: 'Candidates',
-      icon: '🎯',
+      icon: '/icons/hrm/candidate-search.png',
       path: '/dashboard/hrm/candidates',
       description: 'Manage candidate profiles and hiring pipeline',
       color: 'from-rose-500 to-pink-500',
@@ -258,7 +258,7 @@ export default function HRM() {
     {
       id: 'hrm-employees',
       name: 'Employees',
-      icon: '👥',
+      icon: '/icons/hrm/team.png',
       path: '/dashboard/hrm/employees',
       description: 'Manage employee records',
       color: 'from-blue-500 to-cyan-500',
@@ -269,7 +269,7 @@ export default function HRM() {
     {
       id: 'hrm-departments',
       name: 'Departments',
-      icon: '🏢',
+      icon: '/icons/hrm/org-chart.png',
       path: '/dashboard/hrm/departments',
       description: 'Manage company departments',
       color: 'from-green-500 to-emerald-500',
@@ -280,7 +280,7 @@ export default function HRM() {
     {
       id: 'hrm-designations',
       name: 'Designations',
-      icon: '👔',
+      icon: '/icons/hrm/employee-id-card.png',
       path: '/dashboard/hrm/designations',
       description: 'Manage job positions',
       color: 'from-purple-500 to-indigo-500',
@@ -291,7 +291,7 @@ export default function HRM() {
     {
       id: 'hrm-attendance',
       name: 'Attendance',
-      icon: '📅',
+      icon: '/icons/hrm/attendance-calendar.png',
       path: '/dashboard/hrm/attendance',
       description: 'Track employee attendance',
       color: 'from-orange-500 to-red-500',
@@ -302,7 +302,7 @@ export default function HRM() {
     {
       id: 'hrm-leaves',
       name: 'Leaves',
-      icon: '🏖️',
+      icon: '/icons/hrm/leave-holiday.png',
       path: '/dashboard/hrm/leaves',
       description: 'Manage leave requests',
       color: 'from-teal-500 to-green-500',
@@ -313,7 +313,7 @@ export default function HRM() {
     {
       id: 'hrm-roles',
       name: 'Roles & Privileges',
-      icon: '🔐',
+      icon: '/icons/hrm/kitchen-team.png',
       path: '/dashboard/hrm/roles',
       description: 'Manage user roles and permissions',
       color: 'from-indigo-500 to-purple-500',
@@ -324,7 +324,7 @@ export default function HRM() {
     {
       id: 'hrm-payroll',
       name: 'Payroll',
-      icon: '💰',
+      icon: '/icons/hrm/salary-envelope.png',
       path: '/dashboard/hrm/payroll',
       description: 'Process payroll and salaries',
       color: 'from-yellow-500 to-orange-500',
@@ -631,99 +631,134 @@ export default function HRM() {
 
   if (!token || !accessReady) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 flex items-center justify-center">
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <PageSkeleton />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-teal-50 relative overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute top-40 right-20 w-72 h-72 bg-cyan-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-        <div className="absolute -bottom-8 left-40 w-72 h-72 bg-teal-200 rounded-full mix-blend-multiply filter blur-xl"></div>
-      </div>
+  const hideBtn =
+    'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  const HideIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true">
+      <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
 
-      <main className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
-        {/* HRM Module Cards */}
+  const heroStats = [
+    isHeroActiveEmployeesVisible && {
+      key: 'hrm-hero-active-employees',
+      label: 'Active employees',
+      value: loading ? '–' : String(activeEmployees),
+      note: loading ? '' : `of ${totalEmployees} on record`,
+    },
+    isHeroAttendanceRateVisible && {
+      key: 'hrm-hero-attendance-rate',
+      label: 'Present today',
+      value: loading ? '–' : `${attendanceRate}%`,
+      note: loading ? '' : `${todayAttendance} marked`,
+    },
+    isHeroDepartmentsVisible && {
+      key: 'hrm-hero-departments',
+      label: 'Departments',
+      value: loading ? '–' : String(departmentsCount),
+      note: loading ? '' : `${designationsCount} positions`,
+    },
+  ].filter(Boolean) as { key: string; label: string; value: string; note: string }[];
+
+  return (
+    <div>
+      <main className="w-full">
+
+        {heroStats.length > 0 && (
+          <dl
+            className="page-enter grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+            style={{ '--enter-delay': '60ms' } as React.CSSProperties}
+          >
+            {heroStats.map((stat) => (
+              <div key={stat.key} className="flex items-start justify-between gap-2 px-5 py-4">
+                <div>
+                  <dt className="text-sm text-stone-500">{stat.label}</dt>
+                  <dd className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-stone-900">{stat.value}</dd>
+                  {stat.note && <dd className="mt-0.5 text-xs tabular-nums text-stone-500">{stat.note}</dd>}
+                </div>
+                {!widgetControlsLocked && (
+                  <button
+                    type="button"
+                    onClick={() => stageWidgetVisibilityChange(stat.key, false)}
+                    className={`${hideBtn} -mr-1.5 -mt-1`}
+                    aria-label={`Hide ${stat.label}`}
+                    title="Hide"
+                  >
+                    <HideIcon />
+                  </button>
+                )}
+              </div>
+            ))}
+          </dl>
+        )}
+
         {isModulesSectionVisible && (
-        <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {!widgetControlsLocked && (
-            <button
-              type="button"
-              onClick={() => stageWidgetVisibilityChange('hrm-modules-section', false)}
-              className="absolute -top-3 right-0 z-30 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-              title="Disable this widget"
-              aria-label="Disable HRM Modules Section"
-            >
-              ×
-            </button>
-          )}
-          {visibleHrmModules.map((module, index) => (
-            <Link
-              key={index}
-              href={module.path}
-              className="group relative bg-white/70 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 cursor-pointer border border-white/20 overflow-hidden transform hover:-translate-y-2 hover:scale-105"
-            >
+          <section aria-labelledby="hrm-modules-heading" className="mt-8">
+            <div className="flex items-center justify-between">
+              <h2 id="hrm-modules-heading" className="text-sm font-medium text-stone-500">Sections</h2>
               {!widgetControlsLocked && (
                 <button
                   type="button"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    stageWidgetVisibilityChange(module.id, false);
-                  }}
-                  className="absolute right-3 top-3 z-20 inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-xs font-bold text-slate-600 shadow hover:bg-slate-100"
-                  title="Disable this widget"
-                  aria-label={`Disable ${module.name}`}
+                  onClick={() => stageWidgetVisibilityChange('hrm-modules-section', false)}
+                  className={hideBtn}
+                  aria-label="Hide HRM sections"
+                  title="Hide section"
                 >
-                  ×
+                  <HideIcon />
                 </button>
               )}
+            </div>
 
-              {/* Gradient Background */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${module.bgColor} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-
-              {/* Content */}
-              <div className="relative p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`w-14 h-14 bg-gradient-to-r ${module.color} rounded-xl flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                    {module.icon}
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {visibleHrmModules.map((module, index) => (
+                <div
+                  key={module.id}
+                  style={{ '--enter-delay': `${100 + index * 40}ms` } as React.CSSProperties}
+                  className="page-enter group relative flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4 transition-colors hover:border-stone-300"
+                >
+                  {/* Stretched link: whole card is clickable; hide button sits above it. */}
+                  <Link
+                    href={module.path}
+                    className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    aria-label={`Open ${module.name}`}
+                  />
+                  <img src={module.icon} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 object-contain" draggable={false} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-semibold leading-snug text-stone-900">{module.name}</h3>
+                    <p className="mt-0.5 text-sm leading-snug text-stone-500">{module.description}</p>
+                    <p className="mt-2 text-xs tabular-nums text-stone-400">{module.getStats()}</p>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                      {module.getStats()}
-                    </div>
-                  </div>
+                  {!widgetControlsLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => stageWidgetVisibilityChange(module.id, false)}
+                      className={`${hideBtn} -mr-1.5 -mt-1`}
+                      aria-label={`Hide ${module.name}`}
+                      title="Hide"
+                    >
+                      <HideIcon />
+                    </button>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-500">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  )}
                 </div>
+              ))}
+            </div>
 
-                <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-gray-800 transition-colors duration-300">
-                    {module.name}
-                  </h3>
-                  <p className="text-sm text-gray-600 group-hover:text-gray-700 transition-colors duration-300">
-                    {module.description}
-                  </p>
-                </div>
-
-                {/* Hover Effect Line */}
-                <div className="absolute bottom-0 left-0 w-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 group-hover:w-full transition-all duration-500"></div>
-              </div>
-
-              {/* Floating Particles Effect */}
-              <div className="absolute top-4 right-4 w-2 h-2 bg-white/30 rounded-full opacity-0 group-hover:opacity-100 animate-ping"></div>
-              <div className="absolute top-8 right-6 w-1 h-1 bg-white/20 rounded-full opacity-0 group-hover:opacity-100 animate-ping animation-delay-300"></div>
-            </Link>
-          ))}
-        </div>
-        )}
-
-        {isModulesSectionVisible && visibleHrmModules.length === 0 && (
-          <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            No HRM features are assigned to your role yet. Please contact an administrator.
-          </div>
+            {visibleHrmModules.length === 0 && (
+              <p className="mt-3 rounded-md border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+                No HRM sections are assigned to your role yet. Ask an administrator for access.
+              </p>
+            )}
+          </section>
         )}
 
         {showSuperAdminConfirmModal && (
@@ -824,7 +859,7 @@ export default function HRM() {
                     type="button"
                     disabled={superAdminConfirmLoading}
                     onClick={applyWidgetVisibilityChanges}
-                    className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:from-blue-700 hover:to-cyan-700 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     {superAdminConfirmLoading ? 'Confirming...' : 'Confirm & Apply'}
                   </button>
@@ -833,7 +868,7 @@ export default function HRM() {
                     type="button"
                     disabled={superAdminConfirmLoading || restoreWidgetListVisible}
                     onClick={showRestoreWidgetList}
-                    className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-700 hover:to-blue-700 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     Show Hidden Widgets
                   </button>
@@ -842,7 +877,7 @@ export default function HRM() {
                     type="button"
                     disabled={superAdminConfirmLoading}
                     onClick={unlockWidgetControls}
-                    className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-sm font-semibold text-white hover:from-amber-600 hover:to-orange-600 disabled:opacity-60"
+                    className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
                   >
                     {superAdminConfirmLoading ? 'Unlocking...' : 'Unlock Widgets'}
                   </button>

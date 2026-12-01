@@ -19,9 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    // Development: allow all origins so the Next.js app on http://localhost:3000
-    // (or any local port) can access the API without CORS issues.
-    'allowed_origins' => ['*'],
+    // Comma-separated list in CORS_ALLOWED_ORIGINS, e.g. "https://erp.example.lk".
+    // Left empty (local development) it allows any origin; always set it in production.
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))))) ?: ['*'],
 
     'allowed_origins_patterns' => [],
 

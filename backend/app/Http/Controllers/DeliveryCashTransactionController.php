@@ -73,8 +73,11 @@ class DeliveryCashTransactionController extends Controller
         ], 201);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, string $id): JsonResponse
     {
+        if ($denied = \App\Support\MoneyRecordGuard::check($request, 'a delivery cash entry')) {
+            return $denied;
+        }
         $transaction = DeliveryCashTransaction::find($id);
 
         if (!$transaction) {
@@ -84,6 +87,7 @@ class DeliveryCashTransactionController extends Controller
             ], 404);
         }
 
+        \App\Support\MoneyRecordGuard::recordDeletion($request, $transaction, 'delivery cash entry');
         $transaction->delete();
 
         return response()->json([
