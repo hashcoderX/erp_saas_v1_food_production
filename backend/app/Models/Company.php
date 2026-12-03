@@ -14,6 +14,14 @@ class Company extends Model
         'phone',
         'telephone',
         'whatsapp_number',
+        'epf_registration_number',
+        'etf_registration_number',
+        'tax_identification_number',
+        'vat_registered',
+        'vat_number',
+        'vat_registered_from',
+        'vat_rate',
+        'vat_filing_period',
         'website',
         'country',
         'currency',
@@ -27,6 +35,9 @@ class Company extends Model
 
     protected $casts = [
         'current_cash_balance' => 'decimal:2',
+        'vat_registered' => 'boolean',
+        'vat_rate' => 'decimal:2',
+        'vat_registered_from' => 'date:Y-m-d',
         'current_bank_balance' => 'decimal:2',
         'current_cheque_balance' => 'decimal:2',
     ];

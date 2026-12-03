@@ -33,6 +33,7 @@ class EnforceAccessPolicy
         ['/^(POST|PUT|PATCH|DELETE)$/', '#^system/#'],
         ['/^GET$/', '#^database-backup/#'],
         ['/^POST$/', '#^security/unlock-account$#'],
+        ['/^POST$/', '#^ledger/periods$#'],
     ];
 
     /** Money-moving actions: need an accounts or management role. */
@@ -45,6 +46,7 @@ class EnforceAccessPolicy
         ['/^POST$/', '#^companies/\d+/bank-accounts#'],
         ['/^POST$/', '#^cheque-registry/issue$#'],
         ['/^(POST|PUT|PATCH|DELETE)$/', '#^cheque-print-formats#'],
+        ['/^(POST|PUT|PATCH|DELETE)$/', '#^ledger/(journals|accounts)#'],
     ];
 
     /** Path prefix → module (dashboard widget key), checked in order. */
@@ -65,7 +67,7 @@ class EnforceAccessPolicy
     private const LOCKED_READS = [
         // HRM: pay, personal documents, candidates, leave and attendance (W-10). The plain employee,
         // department and designation lists stay readable because other screens pick from them.
-        '#^hr/(payrolls|payroll-settings|candidates|interviews|leaves|attendance)#',
+        '#^hr/(payrolls|payroll-settings|statutory|candidates|interviews|leaves|attendance)#',
         '#^hr/employees/\d+/(documents|allowances-deductions|wallet|photo|attendance-calendar)#',
         // Accounts: cash books, cheques, advances, liabilities and valuations.
         '#^(accounts/|main-cash-transactions|petty-cash-transactions|delivery-cash-transactions|advance-payments|cheque-registry|cheque-print-formats|liabilities|valuation/)#',

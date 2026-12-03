@@ -16,6 +16,14 @@ interface CompanyProfile {
   phone?: string;
   telephone?: string;
   whatsapp_number?: string;
+  epf_registration_number?: string | null;
+  etf_registration_number?: string | null;
+  tax_identification_number?: string | null;
+  vat_registered?: boolean;
+  vat_number?: string | null;
+  vat_registered_from?: string | null;
+  vat_rate?: number | string | null;
+  vat_filing_period?: 'monthly' | 'quarterly' | null;
   website?: string;
   country?: string;
   currency?: string;
@@ -96,6 +104,14 @@ export default function CompanySettingsPage() {
   const [phone, setPhone] = useState('');
   const [telephone, setTelephone] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [epfRegNo, setEpfRegNo] = useState('');
+  const [etfRegNo, setEtfRegNo] = useState('');
+  const [taxIdNo, setTaxIdNo] = useState('');
+  const [vatRegistered, setVatRegistered] = useState(false);
+  const [vatNumber, setVatNumber] = useState('');
+  const [vatFrom, setVatFrom] = useState('');
+  const [vatRate, setVatRate] = useState('18');
+  const [vatPeriod, setVatPeriod] = useState<'monthly' | 'quarterly'>('monthly');
   const [address, setAddress] = useState('');
   const [website, setWebsite] = useState('');
   const [country, setCountry] = useState('');
@@ -264,6 +280,14 @@ export default function CompanySettingsPage() {
     setPhone('');
     setTelephone('');
     setWhatsappNumber('');
+    setEpfRegNo('');
+    setEtfRegNo('');
+    setTaxIdNo('');
+    setVatRegistered(false);
+    setVatNumber('');
+    setVatFrom('');
+    setVatRate('18');
+    setVatPeriod('monthly');
     setAddress('');
     setWebsite('');
     setCountry('Sri Lanka');
@@ -284,6 +308,14 @@ export default function CompanySettingsPage() {
     setPhone(company.phone || '');
     setTelephone(company.telephone || '');
     setWhatsappNumber(company.whatsapp_number || '');
+    setEpfRegNo(company.epf_registration_number || '');
+    setEtfRegNo(company.etf_registration_number || '');
+    setTaxIdNo(company.tax_identification_number || '');
+    setVatRegistered(Boolean(company.vat_registered));
+    setVatNumber(company.vat_number || '');
+    setVatFrom(company.vat_registered_from ? String(company.vat_registered_from).slice(0, 10) : '');
+    setVatRate(company.vat_rate !== undefined && company.vat_rate !== null ? String(Number(company.vat_rate)) : '18');
+    setVatPeriod(company.vat_filing_period === 'quarterly' ? 'quarterly' : 'monthly');
     setAddress(company.address || '');
     setWebsite(company.website || '');
     // Older profiles may have free-typed values ("srilanka", "lkr"); match them to the list where possible.
@@ -311,6 +343,15 @@ export default function CompanySettingsPage() {
     if (phone.trim()) payload.append('phone', phone.trim());
     if (telephone.trim()) payload.append('telephone', telephone.trim());
     if (whatsappNumber.trim()) payload.append('whatsapp_number', whatsappNumber.trim());
+    // Always sent, so a number can also be cleared.
+    payload.append('epf_registration_number', epfRegNo.trim());
+    payload.append('etf_registration_number', etfRegNo.trim());
+    payload.append('tax_identification_number', taxIdNo.trim());
+    payload.append('vat_registered', vatRegistered ? '1' : '0');
+    payload.append('vat_number', vatRegistered ? vatNumber.trim() : '');
+    payload.append('vat_registered_from', vatRegistered ? vatFrom : '');
+    payload.append('vat_rate', vatRate || '18');
+    payload.append('vat_filing_period', vatPeriod);
     if (address.trim()) payload.append('address', address.trim());
     if (website.trim()) payload.append('website', website.trim());
     if (country.trim()) payload.append('country', country.trim());
@@ -507,6 +548,15 @@ export default function CompanySettingsPage() {
                 {detail('Phone', activeCompany.phone)}
                 {detail('Telephone', activeCompany.telephone)}
                 {detail('WhatsApp', activeCompany.whatsapp_number)}
+                {detail('EPF registration no.', activeCompany.epf_registration_number || undefined)}
+                {detail('ETF registration no.', activeCompany.etf_registration_number || undefined)}
+                {detail('Tax identification no. (TIN)', activeCompany.tax_identification_number || undefined)}
+                {detail(
+                  'VAT',
+                  activeCompany.vat_registered
+                    ? `Registered${activeCompany.vat_number ? ` · ${activeCompany.vat_number}` : ''} · ${Number(activeCompany.vat_rate ?? 18)}%${activeCompany.vat_registered_from ? ` from ${String(activeCompany.vat_registered_from).slice(0, 10)}` : ''} · ${activeCompany.vat_filing_period === 'quarterly' ? 'quarterly' : 'monthly'} returns`
+                    : 'Not VAT registered'
+                )}
                 {detail('Website', activeCompany.website)}
                 {detail('Country', activeCompany.country)}
                 {detail('Currency', activeCompany.currency)}
@@ -705,6 +755,59 @@ export default function CompanySettingsPage() {
                     <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className={inputClass} />
                   </label>
                 </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label>
+                    <span className={labelClass}>EPF registration no.</span>
+                    <input value={epfRegNo} onChange={(e) => setEpfRegNo(e.target.value)} placeholder="e.g. A/12345" className={inputClass} />
+                  </label>
+                  <label>
+                    <span className={labelClass}>ETF registration no.</span>
+                    <input value={etfRegNo} onChange={(e) => setEtfRegNo(e.target.value)} className={inputClass} />
+                  </label>
+                  <label>
+                    <span className={labelClass}>Employer TIN</span>
+                    <input value={taxIdNo} onChange={(e) => setTaxIdNo(e.target.value)} className={inputClass} />
+                  </label>
+                </div>
+                <p className="-mt-2 text-xs text-stone-500">Shown on the EPF, ETF and APIT returns.</p>
+                <fieldset className="rounded-lg border border-stone-200 p-4">
+                  <legend className="px-1 text-sm font-medium text-stone-800">VAT</legend>
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" checked={vatRegistered} onChange={(e) => setVatRegistered(e.target.checked)} className="mt-1 h-4 w-4 rounded border-stone-300" />
+                    <span>
+                      <span className="block text-sm font-medium text-stone-800">This company is VAT registered</span>
+                      <span className="block text-xs text-stone-500">
+                        Leave this off if the business is not registered. When on, invoices become tax invoices with your VAT number, the general ledger separates VAT from sales and from purchases made from VAT-registered suppliers, and the VAT return report works out what to pay. Selling prices in the system are treated as including VAT.
+                      </span>
+                    </span>
+                  </label>
+                  {vatRegistered && (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-4">
+                      <label className="sm:col-span-2">
+                        <span className={labelClass}>VAT registration no.</span>
+                        <input value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="e.g. 123456789-7000" className={inputClass} />
+                      </label>
+                      <label>
+                        <span className={labelClass}>Registered from</span>
+                        <input type="date" value={vatFrom} onChange={(e) => setVatFrom(e.target.value)} className={inputClass} />
+                      </label>
+                      <label>
+                        <span className={labelClass}>VAT rate %</span>
+                        <input type="number" min="0" max="100" step="0.01" value={vatRate} onChange={(e) => setVatRate(e.target.value)} className={inputClass} />
+                      </label>
+                      <label className="sm:col-span-2">
+                        <span className={labelClass}>VAT returns</span>
+                        <select value={vatPeriod} onChange={(e) => setVatPeriod(e.target.value as 'monthly' | 'quarterly')} className={inputClass}>
+                          <option value="monthly">Monthly</option>
+                          <option value="quarterly">Quarterly</option>
+                        </select>
+                      </label>
+                      <p className="text-xs text-stone-500 sm:col-span-2 sm:self-end">
+                        Sales and purchases dated before the registration date carry no VAT. Changing these settings re-posts sales and purchases in the general ledger.
+                      </p>
+                    </div>
+                  )}
+                </fieldset>
                 <label className="block">
                   <span className={labelClass}>Website</span>
                   <input type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://" className={inputClass} />

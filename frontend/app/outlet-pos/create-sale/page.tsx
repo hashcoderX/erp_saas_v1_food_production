@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import axios from '@/lib/http';
 import { useOutletEmbeddedBridge } from '../useOutletEmbeddedBridge';
+import { usePosTouchMode } from '../usePosTouchMode';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -313,6 +314,10 @@ function OutletPosContent() {
   const isEmbedded = params.get('embedded') === '1';
   const initialLoadTokenRef = useRef('');
   useOutletEmbeddedBridge(isEmbedded, loading);
+  const touchMode = usePosTouchMode();
+  const [touchSearch, setTouchSearch] = useState('');
+  const [showDetailedAdd, setShowDetailedAdd] = useState(false);
+  const keypadFresh = useRef(false); // the next keypad tap starts a new amount (after a quick-cash button)
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
   const formInputClass =
     'w-full rounded-xl border border-rose-100 bg-white/95 px-3.5 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 transition-all duration-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 focus:outline-none';
@@ -1361,6 +1366,65 @@ function OutletPosContent() {
     }
   };
 
+  /** Touch mode: one tap adds one unit at the normal price, with the same stock checks as "Add to Cart". */
+  const quickAdd = (stockLine: StockLine) => {
+    const price = Number(Number(stockLine.sell_price || 0).toFixed(2));
+    const inCart = cart.filter((l) => l.inventory_item_id === stockLine.inventory_item_id).reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+    if (saleMode !== 'get_order' && inCart + 1 > Number(stockLine.available_qty || 0)) {
+      showNotice(`Only ${Number(stockLine.available_qty || 0)} ${stockLine.unit} of ${stockLine.name} in stock.`);
+      return;
+    }
+    setCart((prev) => {
+      const i = prev.findIndex((l) => l.inventory_item_id === stockLine.inventory_item_id && l.issue_type === 'retail' && Number(l.base_unit_price) === price && Number(l.discount_amount) === 0);
+      if (i >= 0) return prev.map((l, idx) => (idx === i ? { ...l, quantity: Number((Number(l.quantity || 0) + 1).toFixed(2)) } : l));
+      return [
+        ...prev,
+        {
+          row_id: `${stockLine.inventory_item_id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          inventory_item_id: stockLine.inventory_item_id,
+          item_code: stockLine.code,
+          item_name: stockLine.name,
+          unit: stockLine.unit,
+          issue_type: 'retail',
+          discount_amount: 0,
+          base_unit_price: price,
+          quantity: 1,
+          unit_price: price,
+        },
+      ];
+    });
+  };
+
+  /** Touch mode: + / − on a cart line (removing the line when it reaches zero). */
+  const stepQty = (rowId: string, delta: number) => {
+    const line = cart.find((l) => l.row_id === rowId);
+    if (!line) return;
+    const next = Number((Number(line.quantity || 0) + delta).toFixed(2));
+    if (delta > 0 && saleMode !== 'get_order') {
+      const stockLine = selectableItems.find((sItem) => sItem.inventory_item_id === line.inventory_item_id);
+      const inCart = cart.filter((l) => l.inventory_item_id === line.inventory_item_id).reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+      if (stockLine && inCart + delta > Number(stockLine.available_qty || 0)) {
+        showNotice(`Only ${Number(stockLine.available_qty || 0)} ${stockLine.unit} of ${stockLine.name} in stock.`);
+        return;
+      }
+    }
+    setCart((prev) => (next <= 0 ? prev.filter((l) => l.row_id !== rowId) : prev.map((l) => (l.row_id === rowId ? { ...l, quantity: next } : l))));
+  };
+
+  /** Touch mode: on-screen keypad for the amount paid. */
+  const pressKey = (key: string) => {
+    const fresh = keypadFresh.current;
+    keypadFresh.current = false;
+    setPaidAmount((cur) => {
+      const value = fresh || cur === '0.00' || cur === '0' ? '' : cur;
+      if (key === 'C') return '0.00';
+      if (key === 'back') return value.slice(0, -1) || '0.00';
+      if (key === '.' && value.includes('.')) return value || '0.';
+      if (/\.\d{2}$/.test(value)) return value; // two decimals at most
+      return (value === '' && key === '.' ? '0' : value) + key;
+    });
+  };
+
   const removeFromCart = (rowId: string) => {
     setCart((prev) => prev.filter((line) => line.row_id !== rowId));
   };
@@ -2265,6 +2329,54 @@ function OutletPosContent() {
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">2</span>
               <h3 className="text-sm font-semibold text-slate-900">Add items</h3>
             </div>
+            {touchMode && (
+              <div className="mb-4">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={touchSearch}
+                    onChange={(e) => setTouchSearch(e.target.value)}
+                    placeholder="Search products"
+                    className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 text-stone-900"
+                  />
+                  {touchSearch && (
+                    <button type="button" onClick={() => setTouchSearch('')} className="rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700">
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="grid max-h-[26rem] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4">
+                  {selectableItems
+                    .filter((it) => !touchSearch.trim() || `${it.code} ${it.name}`.toLowerCase().includes(touchSearch.trim().toLowerCase()))
+                    .slice(0, 80)
+                    .map((it) => {
+                      const left = Number(it.available_qty || 0) - cart.filter((l) => l.inventory_item_id === it.inventory_item_id).reduce((sum, l) => sum + Number(l.quantity || 0), 0);
+                      const out = saleMode !== 'get_order' && left <= 0;
+                      return (
+                        <button
+                          key={it.inventory_item_id}
+                          type="button"
+                          onClick={() => quickAdd(it)}
+                          disabled={out}
+                          className="flex min-h-[92px] flex-col justify-between rounded-lg border border-stone-200 bg-white p-3 text-left active:bg-stone-100 disabled:opacity-40"
+                        >
+                          <span className="line-clamp-2 text-sm font-semibold leading-snug text-stone-900">{it.name}</span>
+                          <span className="mt-2 flex items-end justify-between gap-2">
+                            <span className="text-base font-bold tabular-nums text-stone-900">{Number(it.sell_price || 0).toFixed(2)}</span>
+                            {saleMode !== 'get_order' && <span className={`text-xs tabular-nums ${out ? 'text-rose-700' : 'text-stone-500'}`}>{out ? 'Out' : `${left} left`}</span>}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  {selectableItems.length === 0 && <p className="col-span-full py-6 text-center text-sm text-stone-500">No products available.</p>}
+                </div>
+                <button type="button" onClick={() => setShowDetailedAdd((v) => !v)} className="mt-3 text-sm font-medium text-stone-600 underline">
+                  {showDetailedAdd ? 'Hide detailed entry' : 'Add with a quantity, price, discount or free issue'}
+                </button>
+              </div>
+            )}
+
+            <div className={touchMode && !showDetailedAdd ? 'hidden' : ''}>
             <div className="grid grid-cols-1 md:grid-cols-6 gap-3 mb-3">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-1">Item</label>
@@ -2385,6 +2497,7 @@ function OutletPosContent() {
                 Add to Cart
               </button>
             </div>
+            </div>
 
           </section>
 
@@ -2424,6 +2537,13 @@ function OutletPosContent() {
                           {line.discount_amount > 0 ? <span className="text-emerald-700"> · discount {line.discount_amount.toFixed(2)}</span> : null}
                         </p>
                       </div>
+                      {touchMode && (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button type="button" onClick={() => stepQty(line.row_id, -1)} aria-label={`One less ${line.item_name}`} className="rounded-lg border border-stone-300 bg-white text-xl font-semibold text-stone-800 active:bg-stone-100">−</button>
+                          <span className="w-10 text-center text-base font-semibold tabular-nums">{Number(line.quantity)}</span>
+                          <button type="button" onClick={() => stepQty(line.row_id, 1)} aria-label={`One more ${line.item_name}`} className="rounded-lg border border-stone-300 bg-white text-xl font-semibold text-stone-800 active:bg-stone-100">+</button>
+                        </div>
+                      )}
                       <div className="text-right">
                         <p className="text-sm font-bold text-slate-900">{(line.quantity * line.unit_price).toFixed(2)}</p>
                         <button
@@ -2518,11 +2638,36 @@ function OutletPosContent() {
                     step="0.01"
                     value={paidAmount}
                     onChange={(e) => setPaidAmount(e.target.value)}
+                    inputMode={touchMode ? 'none' : undefined}
                     className={formInputClassCompact}
                     placeholder="0.00"
                   />
                 </div>
               </div>
+              {touchMode && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {Array.from(new Set([payableTotal, ...[100, 500, 1000, 5000].map((note) => Math.ceil(payableTotal / note) * note)]))
+                      .filter((v) => v > 0)
+                      .slice(0, 5)
+                      .map((v, i) => (
+                        <button key={v} type="button" onClick={() => { setPaidAmount(v.toFixed(2)); keypadFresh.current = true; }} className="flex-1 rounded-lg border border-stone-300 bg-white px-2 text-sm font-semibold tabular-nums text-stone-800 active:bg-stone-100">
+                          {i === 0 ? 'Exact' : v.toLocaleString()}
+                        </button>
+                      ))}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'].map((k) => (
+                      <button key={k} type="button" onClick={() => pressKey(k)} className="rounded-lg border border-stone-200 bg-white py-3 text-xl font-semibold text-stone-900 active:bg-stone-100" aria-label={k === 'back' ? 'Delete last digit' : k}>
+                        {k === 'back' ? '⌫' : k}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => pressKey('C')} className="w-full rounded-lg border border-stone-300 bg-white text-sm font-medium text-stone-700 active:bg-stone-100">
+                    Clear amount
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="rounded-b-2xl border-t border-slate-100 bg-slate-50 px-5 py-4">

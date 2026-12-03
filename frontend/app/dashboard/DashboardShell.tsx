@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import axios from '@/lib/http';
+import { NOTIFICATIONS_CHANGED_EVENT } from '@/lib/notifications';
+import { MESSAGES_CHANGED_EVENT } from '@/lib/messages';
 
 type SidebarItem = {
   label: string;
@@ -57,6 +59,8 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Vehicle Loading', description: 'Load planning and completion', href: '/dashboard/vehicle-loading', icon: 'vehicle', widgetKey: 'vehicle-loading' },
   { label: 'Outlets', description: 'Outlet operations and POS', href: '/dashboard/outlets', icon: 'outlets', widgetKey: 'outlets' },
   { label: 'Branches', description: 'Branch setup and control', href: '/dashboard/branches', icon: 'branches', widgetKey: 'branches' },
+  { label: 'Notifications', description: 'What is waiting for you', href: '/dashboard/notifications', icon: 'notifications' },
+  { label: 'Messages', description: 'Talk to colleagues', href: '/dashboard/messages', icon: 'messages' },
   { label: 'Settings', description: 'System configuration', href: '/dashboard/system-settings', icon: 'settings', widgetKey: 'system-settings' },
 ];
 
@@ -74,6 +78,8 @@ const SIDEBAR_ICON_TONES: Record<string, string> = {
   vehicle: 'from-lime-400 to-emerald-500',
   outlets: 'from-pink-400 to-rose-500',
   branches: 'from-teal-400 to-cyan-500',
+  notifications: 'from-amber-400 to-orange-500',
+  messages: 'from-sky-400 to-blue-500',
   settings: 'from-slate-400 to-slate-600',
 };
 
@@ -186,6 +192,19 @@ function SidebarIcon({ icon }: { icon: string }) {
           <path d="M9 21v-6h6v6" />
         </svg>
       );
+    case 'messages':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={baseClass}>
+          <path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z" />
+        </svg>
+      );
+    case 'notifications':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={baseClass}>
+          <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </svg>
+      );
     case 'branches':
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={baseClass}>
@@ -226,6 +245,52 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [companyLogoUrl, setCompanyLogoUrl] = useState('');
   const [companyLogoFailed, setCompanyLogoFailed] = useState(false);
   const [companyName, setCompanyName] = useState('');
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      try {
+        const res = await axios.get('/api/messages/unread', { headers: { Authorization: `Bearer ${token}` } });
+        if (active) setUnreadMessages(Number(res.data?.data?.unread || 0));
+      } catch {
+        /* the badge is a convenience; never block the page */
+      }
+    };
+    refresh();
+    const id = setInterval(refresh, 30 * 1000);
+    window.addEventListener(MESSAGES_CHANGED_EVENT, refresh);
+    return () => {
+      active = false;
+      clearInterval(id);
+      window.removeEventListener(MESSAGES_CHANGED_EVENT, refresh);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      try {
+        const res = await axios.get('/api/notifications/count', { headers: { Authorization: `Bearer ${token}` } });
+        if (active) setUnreadNotifications(Number(res.data?.data?.unread || 0));
+      } catch {
+        /* the badge is a convenience; never block the page */
+      }
+    };
+    refresh();
+    const id = setInterval(refresh, 2 * 60 * 1000);
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+    return () => {
+      active = false;
+      clearInterval(id);
+      window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -626,7 +691,15 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                     )}
                     {!sidebarCollapsed && (
                       <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold">{item.label}</span>
+                        <span className="flex items-center gap-2 truncate text-[13px] font-semibold">
+                          {item.label}
+                          {item.icon === 'notifications' && unreadNotifications > 0 && (
+                            <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-stone-900">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>
+                          )}
+                          {item.icon === 'messages' && unreadMessages > 0 && (
+                            <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-stone-900">{unreadMessages > 99 ? '99+' : unreadMessages}</span>
+                          )}
+                        </span>
                         {item.description ? (
                           <span className={`block truncate text-[11px] leading-4 ${isActive ? 'text-emerald-200/70' : 'text-slate-500 group-hover:text-slate-400'}`}>{item.description}</span>
                         ) : null}
@@ -686,6 +759,33 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               </button>
               <span className="text-sm font-semibold text-slate-800">{currentSectionLabel}</span>
             </div>
+            <div className="flex items-center gap-2">
+            <Link
+              href="/dashboard/messages"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : 'Messages'}
+              title="Messages"
+            >
+              <SidebarIcon icon="messages" />
+              {unreadMessages > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-stone-900">
+                  {unreadMessages > 99 ? '99+' : unreadMessages}
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/dashboard/notifications"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              aria-label={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'}
+              title="Notifications"
+            >
+              <SidebarIcon icon="notifications" />
+              {unreadNotifications > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[10px] font-semibold leading-[18px] text-stone-900">
+                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                </span>
+              )}
+            </Link>
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
@@ -693,6 +793,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             >
               {sidebarCollapsed ? 'Preview Menu' : 'Hide Menu'}
             </button>
+            </div>
           </div>
         </header>
 

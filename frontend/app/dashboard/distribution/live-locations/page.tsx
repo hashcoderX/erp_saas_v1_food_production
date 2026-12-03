@@ -425,24 +425,13 @@ export default function DistributionLiveLocationsPage() {
   if (!token) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-cyan-50 via-white to-emerald-50">
-      <nav className="bg-white/85 backdrop-blur-lg shadow-sm border-b border-white/40">
-        <div className="w-full px-3 sm:px-4 lg:px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {isWidgetVisible('distribution-live-locations-nav-back-button') && <Link href="/dashboard/distribution" className="text-sm font-medium text-gray-700 hover:text-cyan-700">
-              ← Back to Distribution
-            </Link>}
-            {!widgetControlsLocked && isWidgetVisible('distribution-live-locations-nav-back-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-nav-back-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-          </div>
-          <div className="text-xs font-semibold text-cyan-700 uppercase tracking-[0.18em]">Live Location</div>
-        </div>
-      </nav>
+    <div className="text-stone-900">
 
-      <main className="w-full px-3 sm:px-4 lg:px-6 py-8 space-y-6">
+      <div className="w-full space-y-6">
 
-        {isWidgetVisible('distribution-live-locations-hero-card') && <section className="rounded-2xl border border-cyan-100 bg-white/90 shadow-xl p-5">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Live Ref Location Tracker</h1>
-          <p className="mt-1 text-sm text-slate-600">
+        {isWidgetVisible('distribution-live-locations-hero-card') && <section className="rounded-lg border border-stone-100 bg-white p-5">
+          <h2 className="text-lg font-semibold text-stone-900">Live locations</h2>
+          <p className="mt-0.5 text-sm text-stone-500">
             {isAdmin
               ? 'Admin view: monitor all active ref locations on Google Maps in near real-time.'
               : 'Ref view: share your live location continuously so admin can monitor your route.'}
@@ -450,50 +439,50 @@ export default function DistributionLiveLocationsPage() {
           {errorMessage ? (
             <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorMessage}</p>
           ) : null}
-          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-hero-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+          {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-hero-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button></div>}
         </section>}
 
         {!isAdmin ? (
-          isWidgetVisible('distribution-live-locations-tracking-card') && <section className="rounded-2xl border border-emerald-100 bg-white/90 shadow-xl p-5">
-            <h2 className="text-lg font-semibold text-slate-900">Share My Live Location</h2>
-            <p className="text-sm text-slate-600 mt-1">Keep this page open while delivering to send periodic GPS updates.</p>
+          isWidgetVisible('distribution-live-locations-tracking-card') && <section className="rounded-lg border border-emerald-100 bg-white p-5">
+            <h2 className="text-lg font-semibold text-stone-900">Share My Live Location</h2>
+            <p className="text-sm text-stone-600 mt-1">Keep this page open while delivering to send periodic GPS updates.</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={startTracking}
                 disabled={trackingStatus === 'active'}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60"
               >
                 {trackingStatus === 'starting' ? 'Starting...' : 'Start Live Tracking'}
               </button>
               <button
                 type="button"
                 onClick={stopTracking}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
               >
                 Stop Tracking
               </button>
-              <span className={`text-xs font-semibold ${trackingStatus === 'active' ? 'text-emerald-700' : 'text-slate-500'}`}>
+              <span className={`text-xs font-semibold ${trackingStatus === 'active' ? 'text-emerald-700' : 'text-stone-500'}`}>
                 Status: {trackingStatus === 'active' ? 'ACTIVE' : trackingStatus.toUpperCase()}
               </span>
             </div>
             {lastPingAt ? (
-              <p className="mt-2 text-xs text-slate-500">Last update sent at {lastPingAt}</p>
+              <p className="mt-2 text-xs text-stone-500">Last update sent at {lastPingAt}</p>
             ) : null}
-            {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-tracking-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button></div>}
+            {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-tracking-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button></div>}
           </section>
         ) : (
           <>
-            {isWidgetVisible('distribution-live-locations-map-card') && <section className="rounded-2xl border border-cyan-100 bg-white/90 shadow-xl p-5">
+            {isWidgetVisible('distribution-live-locations-map-card') && <section className="rounded-lg border border-stone-100 bg-white p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-semibold text-slate-900">Google Map - All Ref Locations</h2>
+                <h2 className="text-lg font-semibold text-stone-900">Google Map - All Ref Locations</h2>
                 <div className="flex items-center gap-2"><button
                     type="button"
                     onClick={() => fetchAllLocations(token)}
-                    className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-700 hover:bg-cyan-100"
+                    className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
                   >
                     Refresh
-                  </button>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-map-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}</div>
+                  </button>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-map-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}</div>
               </div>
 
               {!googleMapsKey ? (
@@ -501,18 +490,18 @@ export default function DistributionLiveLocationsPage() {
                   Google Maps key missing. Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to frontend env to render map.
                 </p>
               ) : (
-                <div ref={mapNodeRef} className="h-[420px] w-full rounded-xl border border-cyan-100" />
+                <div ref={mapNodeRef} className="h-[420px] w-full rounded-lg border border-stone-100" />
               )}
             </section>}
 
-            {isWidgetVisible('distribution-live-locations-table-card') && <section className="rounded-2xl border border-slate-200 bg-white/95 shadow-xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-800">Latest Ref Positions</h3>
-                <div className="flex items-center gap-2"><span className="text-xs text-slate-500">{sortedLocations.length} refs</span>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-table-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}</div>
+            {isWidgetVisible('distribution-live-locations-table-card') && <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+              <div className="px-5 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-stone-800">Latest Ref Positions</h3>
+                <div className="flex items-center gap-2"><span className="text-xs text-stone-500">{sortedLocations.length} refs</span>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-live-locations-table-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}</div>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  {isWidgetVisible('distribution-live-locations-table-headings') && <thead className="bg-slate-100 text-slate-600">
+                  {isWidgetVisible('distribution-live-locations-table-headings') && <thead className="bg-stone-100 text-stone-600">
                     <tr>
                       <th className="px-4 py-2 text-left">Ref</th>
                       <th className="px-4 py-2 text-left">Code</th>
@@ -522,20 +511,20 @@ export default function DistributionLiveLocationsPage() {
                       <th className="px-4 py-2 text-left">Updated</th>
                     </tr>
                   </thead>}
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-stone-100">
                     {sortedLocations.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-slate-500">No live locations received yet.</td>
+                        <td colSpan={6} className="px-4 py-8 text-center text-stone-500">No live locations received yet.</td>
                       </tr>
                     ) : (
                       sortedLocations.map((row) => (
-                        <tr key={row.id} className="hover:bg-cyan-50/50">
-                          <td className="px-4 py-2 font-medium text-slate-800">{row.ref_name}</td>
-                          <td className="px-4 py-2 text-slate-600">{row.ref_code || '-'}</td>
-                          <td className="px-4 py-2 text-right text-slate-700">{Number(row.latitude).toFixed(6)}</td>
-                          <td className="px-4 py-2 text-right text-slate-700">{Number(row.longitude).toFixed(6)}</td>
-                          <td className="px-4 py-2 text-right text-slate-700">{row.accuracy != null ? `${Number(row.accuracy).toFixed(1)} m` : '-'}</td>
-                          <td className="px-4 py-2 text-slate-600">{new Date(row.captured_at || row.updated_at || '').toLocaleString()}</td>
+                        <tr key={row.id} className="hover:bg-stone-50">
+                          <td className="px-4 py-2 font-medium text-stone-800">{row.ref_name}</td>
+                          <td className="px-4 py-2 text-stone-600">{row.ref_code || '-'}</td>
+                          <td className="px-4 py-2 text-right text-stone-700">{Number(row.latitude).toFixed(6)}</td>
+                          <td className="px-4 py-2 text-right text-stone-700">{Number(row.longitude).toFixed(6)}</td>
+                          <td className="px-4 py-2 text-right text-stone-700">{row.accuracy != null ? `${Number(row.accuracy).toFixed(1)} m` : '-'}</td>
+                          <td className="px-4 py-2 text-stone-600">{new Date(row.captured_at || row.updated_at || '').toLocaleString()}</td>
                         </tr>
                       ))
                     )}
@@ -547,11 +536,11 @@ export default function DistributionLiveLocationsPage() {
         )}
 
         {loading && (
-          <div className="text-sm text-slate-500">Loading live location module...</div>
+          <div className="text-sm text-stone-500">Loading live location module...</div>
         )}
 
-        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{liveLocationWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
-      </main>
+        {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-lg bg-white"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{liveLocationWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      </div>
     </div>
   );
 }

@@ -45,6 +45,7 @@ class StoreEmployeeRequest extends FormRequest
             'etf_employee_contribution' => 'nullable|numeric|min:0|max:100',
             'etf_employer_contribution' => 'nullable|numeric|min:0|max:100',
             'tin' => 'nullable|string|max:100',
+            'epf_member_number' => 'nullable|string|max:30',
             'tax_applicable' => 'nullable|boolean',
             'tax_relief_eligible' => 'nullable|boolean',
             'department_id' => 'required|exists:departments,id',

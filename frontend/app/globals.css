@@ -96,3 +96,61 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .saara-reveal, .page-enter { animation: none; }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Outlet POS touch-screen mode (switched on per machine; see app/outlet-pos/usePosTouchMode.ts).
+   Bigger targets (at least 48px), larger text, no double-tap zoom or tap delay, no accidental text
+   selection on buttons. Applies to every POS page, including those inside the POS shell's frames.
+   ------------------------------------------------------------------------------------------------ */
+html[data-pos-touch="on"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+html[data-pos-touch="on"] body {
+  font-size: 1.0625rem;
+}
+html[data-pos-touch="on"] button,
+html[data-pos-touch="on"] a[href],
+html[data-pos-touch="on"] [role="button"],
+html[data-pos-touch="on"] select,
+html[data-pos-touch="on"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  min-height: 48px;
+}
+html[data-pos-touch="on"] button,
+html[data-pos-touch="on"] [role="button"] {
+  min-width: 48px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-pos-touch="on"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-pos-touch="on"] select,
+html[data-pos-touch="on"] textarea {
+  font-size: 1.125rem; /* 18px: large enough to read, and stops tablets zooming into fields */
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+html[data-pos-touch="on"] input[type="checkbox"],
+html[data-pos-touch="on"] input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+html[data-pos-touch="on"] td,
+html[data-pos-touch="on"] th {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+html[data-pos-touch="on"] ::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+html[data-pos-touch="on"] ::-webkit-scrollbar-thumb {
+  background: #a8a29e;
+  border-radius: 7px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+/* Links inside running text stay inline. */
+html[data-pos-touch="on"] p a[href],
+html[data-pos-touch="on"] li p a[href] {
+  min-height: 0;
+}

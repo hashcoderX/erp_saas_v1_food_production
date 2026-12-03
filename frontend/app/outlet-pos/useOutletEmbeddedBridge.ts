@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import axios from '@/lib/http';
+import { usePosTouchMode } from './usePosTouchMode';
 
 export const OUTLET_EMBED_MESSAGE = {
   ready: 'outlet-pos:embedded-ready',
@@ -21,6 +22,9 @@ const postToParent = (payload: Record<string, unknown>) => {
  * - routes in-frame links to other Outlet POS pages through the shell instead of reloading the frame
  */
 export function useOutletEmbeddedBridge(isEmbedded: boolean, loading: boolean) {
+  // Every POS page uses this hook, so touch-screen mode is applied to each of them (framed or not).
+  usePosTouchMode();
+
   useEffect(() => {
     if (!isEmbedded || loading) return;
     postToParent({ type: OUTLET_EMBED_MESSAGE.ready });

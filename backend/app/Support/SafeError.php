@@ -30,6 +30,11 @@ class SafeError
             return $e->getMessage();
         }
 
+        // A rule enforced by the database (SQLSTATE 45000) carries a plain message meant for the user.
+        if ($e instanceof \Illuminate\Database\QueryException && ($e->errorInfo[0] ?? null) === '45000' && !empty($e->errorInfo[2])) {
+            return (string) $e->errorInfo[2];
+        }
+
         $ref = strtoupper(Str::random(8));
         Log::error("Error {$ref}: " . $e->getMessage(), ['exception' => $e::class, 'file' => $e->getFile() . ':' . $e->getLine()]);
 

@@ -585,7 +585,9 @@ class PayrollController extends Controller
             $allowances = round($commissionAmount + $overtimeAmount + $sundayPaymentAmount + $poyaPaymentAmount + $customAllowancesTotal, 2);
             $deductions = round($attendanceDeductionAmount + $lateDeductionAmount + $epfEmployeeAmount + $etfEmployeeAmount + $apitTaxAmount + $customDeductionsTotal, 2);
         $grossSalary = round($earnedBasicSalary + $allowances, 2);
-        $netSalary = round(max(0, $grossSalary - $deductions), 2);
+        // Gross already starts from the salary earned (days not worked are taken off there), so the
+        // attendance amount must not be deducted again. "deductions" still lists it for the payslip record.
+        $netSalary = round(max(0, $grossSalary - ($deductions - $attendanceDeductionAmount)), 2);
 
         return [
             'basic_salary' => $basicSalary,

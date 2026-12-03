@@ -41,6 +41,7 @@ class Employee extends Model
         'etf_employee_contribution',
         'etf_employer_contribution',
         'tin',
+        'epf_member_number',
         'tax_applicable',
         'tax_relief_eligible',
         'apit_tax_amount',

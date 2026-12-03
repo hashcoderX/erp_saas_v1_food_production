@@ -285,9 +285,9 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 
 const PAYMENT_METHOD_BADGE_STYLES: Record<string, string> = {
   Cash: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  Cheque: 'border-violet-200 bg-violet-50 text-violet-700',
-  'Bank Transfer': 'border-sky-200 bg-sky-50 text-sky-700',
-  'Bill To Bill': 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  Cheque: 'border-stone-200 bg-stone-50 text-stone-700',
+  'Bank Transfer': 'border-stone-200 bg-stone-50 text-stone-700',
+  'Bill To Bill': 'border-stone-200 bg-stone-50 text-stone-700',
   Credit: 'border-amber-200 bg-amber-50 text-amber-800',
 };
 
@@ -2378,12 +2378,12 @@ export default function DistributionInvoicesPage() {
 
   const renderDoInvoiceAction = (record: DeliveryOrderRecord) => {
     if (record.source !== 'distribution_do') {
-      return <span className="text-xs text-gray-400">-</span>;
+      return <span className="text-xs text-stone-400">-</span>;
     }
     const invoicedAs = record.invoice_number_for_do || record.order_invoice_number;
     if (invoicedAs) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold text-violet-700" title="Invoice already created">
+        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-700" title="Invoice already created">
           ✓ {invoicedAs}
         </span>
       );
@@ -2394,7 +2394,7 @@ export default function DistributionInvoicesPage() {
         type="button"
         onClick={() => void openCreateFromDo(record)}
         disabled={opening}
-        className="inline-flex items-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 hover:bg-stone-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M12 12v6M9 15h6" /></svg>
         {opening ? 'Opening…' : 'Create Invoice'}
@@ -3631,7 +3631,7 @@ export default function DistributionInvoicesPage() {
 
   if (loading && items.length === 0 && invoices.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -3639,17 +3639,17 @@ export default function DistributionInvoicesPage() {
 
   if (isSalesRefWithoutAllocatedRoute) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 flex items-center justify-center px-4">
-        <div className="max-w-xl w-full rounded-2xl border border-amber-200 bg-white/90 p-6 shadow-lg">
-          <h1 className="text-lg font-semibold text-slate-900">Invoices Hidden For Security</h1>
-          <p className="mt-2 text-sm text-slate-700">
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="max-w-xl w-full rounded-lg border border-amber-200 bg-white p-6">
+          <h1 className="text-lg font-semibold text-stone-900">Invoices Hidden For Security</h1>
+          <p className="mt-2 text-sm text-stone-700">
             No allocated route was found for this sales ref account, so invoice access is blocked. Please contact admin to assign a route.
           </p>
           <div className="mt-4 flex gap-2">
             <button
               type="button"
               onClick={() => router.push('/dashboard/distribution')}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
             >
               Back to Distribution
             </button>
@@ -3660,84 +3660,40 @@ export default function DistributionInvoicesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-cyan-50 distribution-invoices-page relative overflow-hidden">
-      <div className="absolute inset-0 opacity-40 pointer-events-none">
-        <div className="absolute -top-10 -left-16 w-72 h-72 bg-emerald-200/60 rounded-full blur-3xl"></div>
-        <div className="absolute top-24 right-0 w-80 h-80 bg-teal-200/50 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-cyan-200/50 rounded-full blur-3xl"></div>
-      </div>
+    <div className="text-stone-900 distribution-invoices-page relative">
 
-      <nav className="relative z-10 bg-white/80 backdrop-blur-md shadow-sm border-b border-white/60">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 h-auto">
-            <div className="flex items-center justify-between sm:justify-start gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center text-white text-lg">
-                  🧾
-                </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-semibold text-gray-900">Distribution Invoices</h1>
-                  <p className="text-xs text-gray-500">Create and manage customer invoices</p>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-start sm:justify-end gap-2">
-              {isWidgetVisible('distribution-invoices-nav-back-button') && <button
-                onClick={() => router.push('/dashboard')}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                Back to Dashboard
-              </button>}
-            </div>
-          </div>
-        </div>
-      </nav>
 
-      <div className="relative z-10 w-full py-8 px-3 sm:px-4 lg:px-6">
+      <div className="w-full">
 
-        {isWidgetVisible('distribution-invoices-hero-card') && <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        {isWidgetVisible('distribution-invoices-hero-card') && <div className="mb-5 flex flex-col gap-3 border-b border-stone-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">
-              Invoices <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">Control Hub</span>
-            </h1>
-            <p className="mt-2 text-sm sm:text-base md:text-lg text-gray-600">
-              Create and track distribution invoices.
+            <h2 className="text-lg font-semibold text-stone-900">Invoices</h2>
+            <p className="mt-0.5 text-sm text-stone-500">
+              Invoices and delivery orders (DOs) for your customers.
             </p>
             {assignedRouteIds.length > 0 && (
-              <p className="mt-1 text-sm text-green-700 font-medium">Auto route filter enabled from allocated load.</p>
+              <p className="mt-1 text-sm text-stone-600">Showing your allocated routes.</p>
             )}
           </div>
-          {isWidgetVisible('distribution-invoices-hero-action-buttons') && <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-            <button
-              onClick={() => router.back()}
-              className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 w-full sm:w-auto transition-colors"
-            >
-              Back
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/distribution')}
-              className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 w-full sm:w-auto transition-colors"
-            >
-              Distribution Home
-            </button>
+          {isWidgetVisible('distribution-invoices-hero-action-buttons') && <div className="flex flex-wrap gap-2">
             <button
               onClick={() => openCreate('invoice')}
-              className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 w-full sm:w-auto shadow-lg shadow-emerald-200/50 transition-all"
+              className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
             >
-              Add Invoice
+              Add invoice
             </button>
             <button
               onClick={() => openCreate('dispatch_order')}
-              className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 border border-transparent rounded-md text-sm font-semibold text-white hover:from-cyan-700 hover:to-blue-700 w-full sm:w-auto shadow-lg shadow-cyan-200/50 transition-all"
+              className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
             >
               Add DO
             </button>
           </div>}
         </div>}
 
-        {isWidgetVisible('distribution-invoices-filters-card') && <div className="mb-4 rounded-xl border border-white/70 bg-white/85 backdrop-blur-lg shadow-lg p-3 sm:p-4">
+        {isWidgetVisible('distribution-invoices-filters-card') && <div className="mb-4 rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-gray-800">Advanced Search</h3>
+            <h3 className="text-sm font-semibold text-stone-800">Advanced Search</h3>
             <div className="flex items-center gap-2"><button
               type="button"
               onClick={() => {
@@ -3746,7 +3702,7 @@ export default function DistributionInvoicesPage() {
                 setCustomerSearch('');
                 if (isAdmin) setSelectedLoadFilter('');
               }}
-              className="text-xs text-gray-600 hover:text-gray-800 underline"
+              className="text-xs text-stone-600 hover:text-stone-800 underline"
             >
               Clear Filters
             </button></div>
@@ -3754,44 +3710,44 @@ export default function DistributionInvoicesPage() {
 
           <div className={`grid grid-cols-1 gap-3 sm:gap-4 items-end ${isAdmin ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Invoice ID / Number</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Invoice ID / Number</label>
               <input
                 type="text"
                 value={invoiceSearch}
                 onChange={(e) => setInvoiceSearch(e.target.value)}
                 placeholder="e.g. 1024 or INV-202603"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Invoice Date</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Invoice Date</label>
               <input
                 type="date"
                 value={invoiceDateFilter}
                 onChange={(e) => setInvoiceDateFilter(e.target.value)}
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Customer Name</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Customer Name</label>
               <input
                 type="text"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
                 placeholder="Type customer shop name"
-                className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
               />
             </div>
 
             {isAdmin && (
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Filter By Load</label>
+                <label className="block text-xs font-medium text-stone-700 mb-1">Filter By Load</label>
                 <select
                   value={selectedLoadFilter}
                   onChange={(e) => setSelectedLoadFilter(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                  className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                 >
                   <option value="">All Loads</option>
                   {availableLoads.map((load) => (
@@ -3804,50 +3760,50 @@ export default function DistributionInvoicesPage() {
             )}
           </div>
 
-          <div className="mt-2 text-xs text-gray-500">
+          <div className="mt-2 text-xs text-stone-500">
             Showing {filteredInvoices.length} invoice(s)
           </div>
         </div>}
 
-        {isWidgetVisible('distribution-invoices-delivery-orders-card') && <div className="mb-4 rounded-xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-cyan-50 to-emerald-50 flex items-center justify-between gap-2">
+        {isWidgetVisible('distribution-invoices-delivery-orders-card') && <div className="mb-4 rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-gray-800">Delivery Orders By Load</h3>
-              <p className="text-xs text-gray-500 mt-0.5">Dispatch Orders (DO) from Outlet POS and Distribution.</p>
+              <h3 className="text-sm font-semibold text-stone-800">Delivery Orders By Load</h3>
+              <p className="text-xs text-stone-500 mt-0.5">Dispatch Orders (DO) from Outlet POS and Distribution.</p>
             </div>
           </div>
 
           <div className="hidden md:block overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">DO #</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sale #</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Load</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Outlet</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">DO #</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Sale #</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Load</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Customer</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Date</th>
+                  <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Amount</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Outlet</th>
+                  <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Invoice</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {filteredDeliveryOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-6 text-center text-sm text-gray-500">
+                    <td colSpan={8} className="px-4 py-6 text-center text-sm text-stone-500">
                       No DO records found for the current filters.
                     </td>
                   </tr>
                 ) : (
                   filteredDeliveryOrders.map((record) => (
-                    <tr key={`${record.source}-${record.id}`} className="hover:bg-cyan-50/40 transition-colors">
-                      <td className="px-4 py-2 text-sm font-semibold text-cyan-700">{record.do_number || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{record.sale_number}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{record.load_id ? `Load #${record.load_id}` : '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{record.customer_name || 'Walk-in Customer'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{record.sale_date ? new Date(record.sale_date).toLocaleDateString() : '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(record.total_amount || 0).toFixed(2)}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">
+                    <tr key={`${record.source}-${record.id}`} className="hover:bg-stone-50 transition-colors">
+                      <td className="px-4 py-2 text-sm font-semibold text-stone-700">{record.do_number || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{record.sale_number}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{record.load_id ? `Load #${record.load_id}` : '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{record.customer_name || 'Walk-in Customer'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{record.sale_date ? new Date(record.sale_date).toLocaleDateString() : '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(record.total_amount || 0).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">
                         {record.source === 'distribution_do' ? 'Distribution' : (record.outlet?.name || '-')}
                         {record.outlet?.code ? ` (${record.outlet.code})` : ''}
                       </td>
@@ -3859,26 +3815,26 @@ export default function DistributionInvoicesPage() {
             </table>
           </div>
 
-          <div className="md:hidden divide-y divide-gray-200">
+          <div className="md:hidden divide-y divide-stone-200">
             {filteredDeliveryOrders.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-gray-500">
+              <div className="px-4 py-6 text-center text-sm text-stone-500">
                 No DO records found for the current filters.
               </div>
             ) : (
               filteredDeliveryOrders.map((record) => (
                 <div key={`${record.source}-${record.id}`} className="space-y-1.5 px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-cyan-700">{record.do_number || '-'}</p>
-                    <p className="text-xs text-gray-500">{record.sale_date ? new Date(record.sale_date).toLocaleDateString() : '-'}</p>
+                    <p className="text-sm font-semibold text-stone-700">{record.do_number || '-'}</p>
+                    <p className="text-xs text-stone-500">{record.sale_date ? new Date(record.sale_date).toLocaleDateString() : '-'}</p>
                   </div>
-                  <p className="text-xs text-gray-500">Sale: {record.sale_number}</p>
-                  <p className="text-sm text-gray-700">{record.customer_name || 'Walk-in Customer'}</p>
+                  <p className="text-xs text-stone-500">Sale: {record.sale_number}</p>
+                  <p className="text-sm text-stone-700">{record.customer_name || 'Walk-in Customer'}</p>
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="text-gray-600">{record.load_id ? `Load #${record.load_id}` : '-'}</span>
-                    <span className="font-semibold text-gray-900">{Number(record.total_amount || 0).toFixed(2)}</span>
+                    <span className="text-stone-600">{record.load_id ? `Load #${record.load_id}` : '-'}</span>
+                    <span className="font-semibold text-stone-900">{Number(record.total_amount || 0).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-stone-500">
                       {record.source === 'distribution_do' ? 'Distribution' : (record.outlet?.name || '-')}
                       {record.outlet?.code ? ` (${record.outlet.code})` : ''}
                     </p>
@@ -3889,61 +3845,61 @@ export default function DistributionInvoicesPage() {
             )}
           </div>
 
-          <div className="px-4 py-2 border-t border-gray-100 text-xs text-gray-500">
+          <div className="px-4 py-2 border-t border-stone-100 text-xs text-stone-500">
             Showing {filteredDeliveryOrders.length} DO record(s)
           </div>
         </div>}
 
-        {isWidgetVisible('distribution-invoices-records-card') && <div className="rounded-xl border border-white/70 bg-white/90 backdrop-blur-lg shadow-xl overflow-hidden">
+        {isWidgetVisible('distribution-invoices-records-card') && <div className="rounded-lg border border-stone-200 bg-white overflow-hidden">
           <div className="hidden md:block overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              {isWidgetVisible('distribution-invoices-records-table-headings') && <thead className="bg-gradient-to-r from-emerald-50 to-cyan-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              {isWidgetVisible('distribution-invoices-records-table-headings') && <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice Date</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Outstanding</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Method</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-stone-500">Invoice</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-stone-500">Customer</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-stone-500">Invoice Date</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-stone-500">Total</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-stone-500">Outstanding</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-stone-500">Payment Method</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-stone-500">Status</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-stone-500">Actions</th>
                 </tr>
               </thead>}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {filteredInvoices.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-10 text-center text-sm text-gray-500">No invoices yet.</td>
+                    <td colSpan={8} className="px-6 py-10 text-center text-sm text-stone-500">No invoices yet.</td>
                   </tr>
                 ) : (
                   pagedInvoices.map((invoice) => (
-                    <tr key={invoice.id} className="hover:bg-emerald-50/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <tr key={invoice.id} className="hover:bg-stone-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-stone-900">
                         <div className="flex items-center gap-2">
                           <span>{invoice.invoice_number}</span>
                           {invoice.is_dispatch_order && (
-                            <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-700">
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
                               {invoice.dispatch_order_number || 'DO'}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{invoice.customer?.shop_name || '-'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{new Date(invoice.invoice_date).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 text-right">{Number(invoice.total).toFixed(2)}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{invoice.customer?.shop_name || '-'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{new Date(invoice.invoice_date).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700 text-right">{Number(invoice.total).toFixed(2)}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-right text-amber-700">{getInvoiceDueBalance(invoice).toFixed(2)}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <div className="flex flex-wrap gap-1">
                           {getInvoicePaymentMethods(invoice).map((method) => (
                             <span
                               key={method}
-                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${PAYMENT_METHOD_BADGE_STYLES[method] || 'border-gray-200 bg-gray-50 text-gray-700'}`}
+                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${PAYMENT_METHOD_BADGE_STYLES[method] || 'border-stone-200 bg-stone-50 text-stone-700'}`}
                             >
                               {method}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{invoice.status}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-700">{invoice.status}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
                         {isWidgetVisible('distribution-invoices-row-action-buttons') && (
                         <div className="flex justify-end gap-2">
@@ -3955,13 +3911,13 @@ export default function DistributionInvoicesPage() {
                           </button>
                           <button
                             onClick={() => openViewInvoice(invoice)}
-                            className="text-gray-700 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 px-3 py-1 rounded-md text-sm font-medium border border-gray-200"
+                            className="text-stone-700 hover:text-stone-900 bg-stone-50 hover:bg-stone-100 px-3 py-1 rounded-md text-sm font-medium border border-stone-200"
                           >
                             View
                           </button>
                           <button
                             onClick={() => openReceiptPreview(invoice)}
-                            className="text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-md text-sm font-medium border border-blue-200"
+                            className="text-stone-700 hover:text-stone-900 bg-stone-50 hover:bg-stone-100 px-3 py-1 rounded-md text-sm font-medium border border-stone-200"
                           >
                             POS Preview
                           </button>
@@ -3981,16 +3937,16 @@ export default function DistributionInvoicesPage() {
             </table>
           </div>
 
-          <div className="md:hidden divide-y divide-gray-200">
+          <div className="md:hidden divide-y divide-stone-200">
             {filteredInvoices.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-gray-500">No invoices yet.</div>
+              <div className="px-6 py-10 text-center text-sm text-stone-500">No invoices yet.</div>
             ) : pagedInvoices.map((invoice) => (
               <div key={invoice.id} className="p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-gray-900">{invoice.invoice_number}</p>
+                    <p className="text-sm font-semibold text-stone-900">{invoice.invoice_number}</p>
                     {invoice.is_dispatch_order && (
-                      <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan-700">
+                      <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-semibold text-stone-700">
                         {invoice.dispatch_order_number || 'DO'}
                       </span>
                     )}
@@ -3999,17 +3955,17 @@ export default function DistributionInvoicesPage() {
                     {getInvoicePaymentMethods(invoice).map((method) => (
                       <span
                         key={method}
-                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${PAYMENT_METHOD_BADGE_STYLES[method] || 'border-gray-200 bg-gray-50 text-gray-700'}`}
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${PAYMENT_METHOD_BADGE_STYLES[method] || 'border-stone-200 bg-stone-50 text-stone-700'}`}
                       >
                         {method}
                       </span>
                     ))}
-                    <span className="text-xs text-gray-600">{invoice.status}</span>
+                    <span className="text-xs text-stone-600">{invoice.status}</span>
                   </div>
                 </div>
-                <p className="text-sm text-gray-700">{invoice.customer?.shop_name || '-'}</p>
-                <p className="text-xs text-gray-500">{new Date(invoice.invoice_date).toLocaleDateString()}</p>
-                <p className="text-sm font-medium text-gray-900">Total: {Number(invoice.total).toFixed(2)}</p>
+                <p className="text-sm text-stone-700">{invoice.customer?.shop_name || '-'}</p>
+                <p className="text-xs text-stone-500">{new Date(invoice.invoice_date).toLocaleDateString()}</p>
+                <p className="text-sm font-medium text-stone-900">Total: {Number(invoice.total).toFixed(2)}</p>
                 <p className="text-sm font-semibold text-amber-700">Outstanding: {getInvoiceDueBalance(invoice).toFixed(2)}</p>
                 {isWidgetVisible('distribution-invoices-row-action-buttons') && (
                 <div className="pt-1 flex flex-col sm:flex-row gap-2">
@@ -4021,13 +3977,13 @@ export default function DistributionInvoicesPage() {
                   </button>
                   <button
                     onClick={() => openViewInvoice(invoice)}
-                    className="flex-1 text-gray-700 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 px-3 py-2 rounded-md text-sm font-medium border border-gray-200"
+                    className="flex-1 text-stone-700 hover:text-stone-900 bg-stone-50 hover:bg-stone-100 px-3 py-2 rounded-md text-sm font-medium border border-stone-200"
                   >
                     View
                   </button>
                   <button
                     onClick={() => openReceiptPreview(invoice)}
-                    className="flex-1 text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-md text-sm font-medium border border-blue-200"
+                    className="flex-1 text-stone-700 hover:text-stone-900 bg-stone-50 hover:bg-stone-100 px-3 py-2 rounded-md text-sm font-medium border border-stone-200"
                   >
                     POS Preview
                   </button>
@@ -4044,7 +4000,7 @@ export default function DistributionInvoicesPage() {
           </div>
 
           {filteredInvoices.length > 0 && (
-            <div className="px-4 py-3 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-600">
+            <div className="px-4 py-3 border-t border-stone-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-600">
               <div>
                 {(() => {
                   const start = (currentPage - 1) * pageSize + 1;
@@ -4057,18 +4013,18 @@ export default function DistributionInvoicesPage() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Previous
                 </button>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-stone-500">
                   Page {currentPage} of {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Next
                 </button>
@@ -4079,18 +4035,18 @@ export default function DistributionInvoicesPage() {
       </div>
 
       {isWidgetVisible('distribution-invoices-create-modal-pane') && showModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 px-2 py-3 backdrop-blur-sm md:items-center md:px-4">
-          <div className="relative mx-auto flex h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/92 shadow-[0_35px_120px_-45px_rgba(16,185,129,0.6)] md:h-auto md:max-h-[94vh] md:w-[96vw]">
-            <div className="flex items-start justify-between border-b border-slate-200/80 bg-gradient-to-r from-emerald-50/80 via-white to-cyan-50/70 px-4 pb-3 pt-4 backdrop-blur-sm md:px-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 px-2 py-3 md:items-center md:px-4">
+          <div className="relative mx-auto flex h-[94vh] w-full max-w-[1600px] flex-col overflow-hidden rounded-lg border border-stone-200 bg-white md:h-auto md:max-h-[94vh] md:w-[96vw]">
+            <div className="flex items-start justify-between border-b border-stone-200 bg-stone-50 px-4 pb-3 pt-4 md:px-6">
               {isWidgetVisible('distribution-invoices-create-modal-heading') && <div>
-                <h3 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg md:text-xl">
+                <h3 className="text-base font-bold tracking-tight text-stone-900 sm:text-lg md:text-xl">
                   {editingInvoiceId
                     ? 'Edit Invoice'
                     : createDocumentMode === 'dispatch_order'
                       ? 'Create Dispatch Order (DO)'
                       : 'Create Invoice'}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+                <p className="mt-0.5 text-xs text-stone-600 sm:text-sm">
                   {editingInvoiceId
                     ? 'Adjust delivered quantities and update this invoice. Use Update as DO when final delivered quantity changed.'
                     : createDocumentMode === 'dispatch_order'
@@ -4098,8 +4054,8 @@ export default function DistributionInvoicesPage() {
                       : 'Select shop, add items, and optionally record payment in one flow.'}
                 </p>
                 {invoiceSourceDo && !editingInvoiceId ? (
-                  <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1.5 text-xs text-cyan-800">
-                    <span className="rounded bg-cyan-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">From DO</span>
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs text-stone-800">
+                    <span className="rounded bg-stone-900 px-1.5 py-0.5 text-[10px] font-bold text-white">From DO</span>
                     <strong>{invoiceSourceDo.doNumber}</strong>
                     <span>· Lines, prices and discounts come from the DO. Stock was issued with the DO; changing a qty only moves the difference.</span>
                   </p>
@@ -4112,7 +4068,7 @@ export default function DistributionInvoicesPage() {
                   setCreateDocumentMode('invoice');
                   resetInvoiceForm();
                 }}
-                className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-500 transition hover:bg-stone-100 hover:text-stone-700"
                 aria-label="Close"
               >
                 ✕
@@ -4121,13 +4077,13 @@ export default function DistributionInvoicesPage() {
 
             <div className="invoice-modal-scroll flex-1 overflow-y-auto overscroll-contain px-4 md:px-6 pb-4 md:pb-6">
               <form onSubmit={submitInvoice} className="space-y-6 pt-4">
-                <section className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/80 via-white to-cyan-50/50 p-3 shadow-sm sm:p-4">
+                <section className="rounded-lg border border-emerald-100 bg-stone-50 p-3 sm:p-4">
                   <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-semibold text-slate-900">Invoice details</h4>
-                      <p className="text-xs text-slate-500">Basic information for this bill.</p>
+                      <h4 className="text-sm font-semibold text-stone-900">Invoice details</h4>
+                      <p className="text-xs text-stone-500">Basic information for this bill.</p>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <div className="flex items-center gap-2 text-xs text-stone-600">
                       <span className="inline-flex h-2 w-2 rounded-full bg-green-500"></span>
                       <span>{assignedRouteIds.length > 0 ? `Auto route filter active (${assignedRouteIds.length} route${assignedRouteIds.length > 1 ? 's' : ''})` : 'No route filter'}</span>
                     </div>
@@ -4135,16 +4091,16 @@ export default function DistributionInvoicesPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Invoice Number</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Invoice Number</label>
                       <input
                         value={invoiceNumber}
                         onChange={(e) => setInvoiceNumber(e.target.value)}
                         required
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                        className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Shop</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Shop</label>
                       <div ref={customerPickerRef} className="relative">
                         <input
                           type="text"
@@ -4212,11 +4168,11 @@ export default function DistributionInvoicesPage() {
                             }
                           }}
                           placeholder="Type shop name or customer code"
-                          className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                          className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         />
 
                         {showCustomerPicker && customerSuggestions.length > 0 && (
-                          <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-emerald-100 bg-white shadow-xl">
+                          <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-emerald-100 bg-white">
                             {customerSuggestions.map((customer, index) => {
                               const isHighlighted = index === highlightedCustomerIndex;
                               const isSelected = selectedCustomer?.id === customer.id;
@@ -4237,11 +4193,11 @@ export default function DistributionInvoicesPage() {
                                       ? 'bg-emerald-100 text-emerald-900'
                                       : isSelected
                                         ? 'bg-emerald-50 text-emerald-800'
-                                        : 'text-slate-800 hover:bg-slate-50'
+                                        : 'text-stone-800 hover:bg-stone-50'
                                   }`}
                                 >
                                   <span className="font-medium">{customer.shop_name}</span>
-                                  <span className="text-xs text-slate-500">{customer.customer_code}</span>
+                                  <span className="text-xs text-stone-500">{customer.customer_code}</span>
                                 </button>
                               );
                             })}
@@ -4249,13 +4205,13 @@ export default function DistributionInvoicesPage() {
                         )}
 
                         {showCustomerPicker && customerSuggestions.length === 0 && customerPickerSearch.trim() && (
-                          <div className="absolute z-20 mt-1 w-full rounded-xl border border-emerald-100 bg-white px-3 py-2 text-sm text-slate-500 shadow-xl">
+                          <div className="absolute z-20 mt-1 w-full rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-stone-500">
                             No matching shop found.
                           </div>
                         )}
                       </div>
                       {selectedCustomer && (
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-stone-500">
                           Selected: {selectedCustomer.shop_name} ({selectedCustomer.customer_code})
                         </p>
                       )}
@@ -4278,42 +4234,42 @@ export default function DistributionInvoicesPage() {
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Invoice Date</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Invoice Date</label>
                       <input
                         type="date"
                         value={invoiceDate}
                         onChange={(e) => setInvoiceDate(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                        className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Due Date</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Due Date</label>
                       <input
                         type="date"
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                        className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       />
                     </div>
                   </div>
                 </section>
 
-                <section className="space-y-4 rounded-2xl border border-cyan-100 bg-gradient-to-br from-white via-cyan-50/50 to-slate-50/70 p-3 shadow-sm sm:p-4">
+                <section className="space-y-4 rounded-lg border border-stone-100 bg-white p-3 sm:p-4">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div>
-                      <h4 className="text-sm font-semibold text-slate-900">Items</h4>
-                      <p className="text-xs text-slate-500">Search stock, add quantity, then review the lines.</p>
+                      <h4 className="text-sm font-semibold text-stone-900">Items</h4>
+                      <p className="text-xs text-stone-500">Search stock, add quantity, then review the lines.</p>
                     </div>
-                    <div className="hidden md:flex flex-col items-end rounded-xl border border-cyan-100 bg-white/80 px-3 py-2 text-xs text-slate-600">
-                      <span>Subtotal: <span className="font-semibold text-slate-900">{subtotal.toFixed(2)}</span></span>
-                      <span>Bill total (before returns): <span className="font-semibold text-slate-900">{invoiceTotalBeforeReturns.toFixed(2)}</span></span>
+                    <div className="hidden md:flex flex-col items-end rounded-lg border border-stone-100 bg-white px-3 py-2 text-xs text-stone-600">
+                      <span>Subtotal: <span className="font-semibold text-stone-900">{subtotal.toFixed(2)}</span></span>
+                      <span>Bill total (before returns): <span className="font-semibold text-stone-900">{invoiceTotalBeforeReturns.toFixed(2)}</span></span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-12 md:items-end">
                     <div className="md:col-span-5">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Item</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Item</label>
                       <div className="relative">
                         <input
                           type="text"
@@ -4355,10 +4311,10 @@ export default function DistributionInvoicesPage() {
                             }
                           }}
                           placeholder="Type item code or name (from selected load)"
-                          className="w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         />
                         {showItemDropdown && filteredItems.length > 0 && (
-                          <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-cyan-100 bg-white shadow-xl">
+                          <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-stone-100 bg-white">
                             {filteredItems.map((item, index) => {
                               return (
                                 <button
@@ -4372,11 +4328,11 @@ export default function DistributionInvoicesPage() {
                                     setHighlightedItemIndex(-1);
                                   }}
                                   className={`w-full text-left px-3 py-2 border-b last:border-b-0 ${
-                                    highlightedItemIndex === index ? 'bg-cyan-100' : 'hover:bg-cyan-50'
+                                    highlightedItemIndex === index ? 'bg-stone-100' : 'hover:bg-stone-50'
                                   }`}
                                 >
-                                  <div className="text-sm font-medium text-slate-900">{item.item_code} - {item.item_name}</div>
-                                  <div className="text-xs text-slate-500">
+                                  <div className="text-sm font-medium text-stone-900">{item.item_code} - {item.item_name}</div>
+                                  <div className="text-xs text-stone-500">
                                     {item.return_damaged_qty > 0
                                       ? `Load: ${item.load_qty.toFixed(2)} ${item.unit} | Return Damaged: ${item.return_damaged_qty.toFixed(2)} ${item.unit} | Price: ${item.sell_price.toFixed(2)}`
                                       : `Load: ${item.load_qty.toFixed(2)} ${item.unit} | Load Available: ${item.load_available_qty.toFixed(2)} ${item.unit} | Price: ${item.sell_price.toFixed(2)}`}
@@ -4387,7 +4343,7 @@ export default function DistributionInvoicesPage() {
                           </div>
                         )}
                         {showItemDropdown && itemSearch.trim() && filteredItems.length === 0 && (
-                          <div className="absolute z-20 mt-1 w-full rounded-xl border border-cyan-100 bg-white px-3 py-2 text-sm text-slate-500 shadow-xl">
+                          <div className="absolute z-20 mt-1 w-full rounded-lg border border-stone-100 bg-white px-3 py-2 text-sm text-stone-500">
                             {activeLoadId
                               ? 'No matching items found in this load.'
                               : 'Select a load first to search load items.'}
@@ -4422,32 +4378,32 @@ export default function DistributionInvoicesPage() {
                       )}
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Qty (Paid)</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Qty (Paid)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={lineQty}
                         onChange={(e) => setLineQty(e.target.value)}
-                        className="w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                        className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Free Qty</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Free Qty</label>
                       <input
                         type="number"
                         step="0.01"
                         value={lineFreeQty}
                         onChange={(e) => setLineFreeQty(e.target.value)}
-                        className="w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                        className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Item Discount</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Item Discount</label>
                       <div className="flex gap-2">
                         <select
                           value={lineItemDiscountType}
                           onChange={(e) => setLineItemDiscountType(e.target.value as 'percentage' | 'amount')}
-                          className="w-1/2 rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-1/2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         >
                           <option value="percentage">%</option>
                           <option value="amount">Amount</option>
@@ -4460,10 +4416,10 @@ export default function DistributionInvoicesPage() {
                           placeholder="0"
                           value={lineItemDiscount}
                           onChange={(e) => setLineItemDiscount(e.target.value)}
-                          className="w-1/2 rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-1/2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         />
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[11px] text-stone-500">
                         {lineItemDiscountType === 'percentage'
                           ? 'Percentage discount on base unit price (0-100).'
                           : 'Fixed discount amount per paid unit.'}
@@ -4473,7 +4429,7 @@ export default function DistributionInvoicesPage() {
                       <button
                         type="button"
                         onClick={addLine}
-                        className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-lg shadow-cyan-200/70 transition hover:from-cyan-700 hover:to-blue-700"
+                        className="w-full rounded-lg bg-stone-900 hover:bg-stone-700 px-3 py-2 text-sm font-semibold text-white transition"
                       >
                         Add Line
                       </button>
@@ -4481,19 +4437,19 @@ export default function DistributionInvoicesPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Notes</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Notes</label>
                     <textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                      className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 transition focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       rows={2}
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">Ref GPS</label>
+                        <label className="text-xs font-semibold text-emerald-700">Ref GPS</label>
                         <button
                           type="button"
                           onClick={() => captureGpsSnapshot('ref')}
@@ -4506,42 +4462,42 @@ export default function DistributionInvoicesPage() {
                       <p className="mt-2 text-[11px] text-emerald-800 break-words">{formatGpsSnapshot(refGpsSnapshot)}</p>
                     </div>
 
-                    <div className="rounded-xl border border-cyan-200 bg-cyan-50/40 p-3">
+                    <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-semibold uppercase tracking-[0.12em] text-cyan-700">Billing GPS</label>
+                        <label className="text-xs font-semibold text-stone-700">Billing GPS</label>
                         <button
                           type="button"
                           onClick={() => captureGpsSnapshot('billing')}
                           disabled={capturingGpsTarget !== null}
-                          className="rounded-lg border border-cyan-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition hover:bg-cyan-100 disabled:opacity-60"
+                          className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-100 disabled:opacity-60"
                         >
                           {capturingGpsTarget === 'billing' ? 'Capturing...' : (billingGpsSnapshot ? 'Recapture' : 'Capture GPS')}
                         </button>
                       </div>
-                      <p className="mt-2 text-[11px] text-cyan-800 break-words">{formatGpsSnapshot(billingGpsSnapshot)}</p>
+                      <p className="mt-2 text-[11px] text-stone-800 break-words">{formatGpsSnapshot(billingGpsSnapshot)}</p>
                     </div>
                   </div>
 
-                  <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
-                    <table className="min-w-full divide-y divide-slate-200">
-                      <thead className="bg-slate-100/80">
+                  <div className="hidden overflow-x-auto rounded-lg border border-stone-200 md:block">
+                    <table className="min-w-full divide-y divide-stone-200">
+                      <thead className="bg-stone-100">
                         <tr>
-                          <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Item</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Qty (Paid)</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Free Qty</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Amount</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Discount</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">After Disc (Unit)</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Line Total</th>
-                          <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Action</th>
+                          <th className="px-4 py-2 text-left text-xs text-stone-500">Item</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Qty (Paid)</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Free Qty</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Amount</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Discount</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">After Disc (Unit)</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Line Total</th>
+                          <th className="px-4 py-2 text-right text-xs text-stone-500">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 bg-white">
+                      <tbody className="divide-y divide-stone-100 bg-white">
                         {lines.length === 0 ? (
                           <tr>
                             <td
                               colSpan={7}
-                              className="px-4 py-8 text-center text-slate-500"
+                              className="px-4 py-8 text-center text-stone-500"
                             >
                               No lines added.
                             </td>
@@ -4561,10 +4517,10 @@ export default function DistributionInvoicesPage() {
                             const isEditing = editingLineId === line.line_id;
                             return (
                               <tr key={line.line_id}>
-                                <td className="px-4 py-2 text-sm text-gray-700">
+                                <td className="px-4 py-2 text-sm text-stone-700">
                                   {line.item_name} ({line.item_code})
                                 </td>
-                                <td className="px-4 py-1 text-sm text-gray-700 text-right align-middle">
+                                <td className="px-4 py-1 text-sm text-stone-700 text-right align-middle">
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -4577,13 +4533,13 @@ export default function DistributionInvoicesPage() {
                                           freeQty
                                         )
                                       }
-                                      className="w-24 rounded-md border border-gray-300 text-right text-sm text-black px-2 py-1"
+                                      className="w-24 rounded-md border border-stone-300 text-right text-sm text-stone-900 px-2 py-1"
                                     />
                                   ) : (
                                     <span>{paidQty.toFixed(2)} {line.unit}</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-1 text-sm text-gray-700 text-right align-middle">
+                                <td className="px-4 py-1 text-sm text-stone-700 text-right align-middle">
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -4596,16 +4552,16 @@ export default function DistributionInvoicesPage() {
                                           Number(e.target.value) || 0
                                         )
                                       }
-                                      className="w-24 rounded-md border border-gray-300 text-right text-sm text-black px-2 py-1"
+                                      className="w-24 rounded-md border border-stone-300 text-right text-sm text-stone-900 px-2 py-1"
                                     />
                                   ) : (
                                     <span>{freeQty.toFixed(2)} {line.unit}</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-1 text-sm text-gray-700 text-right align-middle">
+                                <td className="px-4 py-1 text-sm text-stone-700 text-right align-middle">
                                   <span>{amountBeforeDiscount.toFixed(2)}</span>
                                 </td>
-                                <td className="px-4 py-1 text-sm text-gray-700 text-right align-middle">
+                                <td className="px-4 py-1 text-sm text-stone-700 text-right align-middle">
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -4617,13 +4573,13 @@ export default function DistributionInvoicesPage() {
                                           Math.max(0, baseUnitPrice - (Number(e.target.value) || 0))
                                         )
                                       }
-                                      className="w-24 rounded-md border border-gray-300 text-right text-sm text-black px-2 py-1"
+                                      className="w-24 rounded-md border border-stone-300 text-right text-sm text-stone-900 px-2 py-1"
                                     />
                                   ) : (
                                     <span>{lineDiscountAmount.toFixed(2)}</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-1 text-sm text-gray-700 text-right align-middle">
+                                <td className="px-4 py-1 text-sm text-stone-700 text-right align-middle">
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -4635,13 +4591,13 @@ export default function DistributionInvoicesPage() {
                                           Number(e.target.value) || 0
                                         )
                                       }
-                                      className="w-24 rounded-md border border-gray-300 text-right text-sm text-black px-2 py-1"
+                                      className="w-24 rounded-md border border-stone-300 text-right text-sm text-stone-900 px-2 py-1"
                                     />
                                   ) : (
                                     <span>{line.unit_price.toFixed(2)}</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-2 text-sm text-gray-700 text-right">
+                                <td className="px-4 py-2 text-sm text-stone-700 text-right">
                                   {lineTotal.toFixed(2)}
                                 </td>
                                 <td className="px-4 py-2 text-right">
@@ -4650,7 +4606,7 @@ export default function DistributionInvoicesPage() {
                                       <button
                                         type="button"
                                         onClick={() => setEditingLineId(null)}
-                                        className="px-2 py-1 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                        className="px-2 py-1 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                       >
                                         Done
                                       </button>
@@ -4658,7 +4614,7 @@ export default function DistributionInvoicesPage() {
                                       <button
                                         type="button"
                                         onClick={() => setEditingLineId(line.line_id)}
-                                        className="px-2 py-1 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                        className="px-2 py-1 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                       >
                                         Edit
                                       </button>
@@ -4677,15 +4633,15 @@ export default function DistributionInvoicesPage() {
                           })
                         )}
                       </tbody>
-                      <tfoot className="bg-gray-50">
+                      <tfoot className="bg-stone-50">
                         <tr>
                           <td
                             colSpan={6}
-                            className="px-4 py-2 text-right text-sm font-semibold text-gray-700"
+                            className="px-4 py-2 text-right text-sm font-semibold text-stone-700"
                           >
                             Discount
                           </td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold text-gray-700">
+                          <td className="px-4 py-2 text-right text-sm font-semibold text-stone-700">
                             {totalDiscountPreview.toFixed(2)}
                           </td>
                           <td></td>
@@ -4693,11 +4649,11 @@ export default function DistributionInvoicesPage() {
                         <tr>
                           <td
                             colSpan={6}
-                            className="px-4 py-2 text-right text-sm font-semibold text-gray-700"
+                            className="px-4 py-2 text-right text-sm font-semibold text-stone-700"
                           >
                             Bill total (before returns)
                           </td>
-                          <td className="px-4 py-2 text-right text-sm font-bold text-gray-900">
+                          <td className="px-4 py-2 text-right text-sm font-bold text-stone-900">
                             {invoiceTotalBeforeReturns.toFixed(2)}
                           </td>
                           <td></td>
@@ -4706,9 +4662,9 @@ export default function DistributionInvoicesPage() {
                     </table>
                   </div>
 
-                  <div className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white md:hidden">
+                  <div className="mt-3 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white md:hidden">
                 {lines.length === 0 ? (
-                  <div className="px-4 py-4 text-center text-sm text-gray-500">No lines added.</div>
+                  <div className="px-4 py-4 text-center text-sm text-stone-500">No lines added.</div>
                 ) : (
                   lines.map((line) => {
                     const freeQty = line.free_quantity || 0;
@@ -4720,12 +4676,12 @@ export default function DistributionInvoicesPage() {
                     return (
                       <div
                         key={line.line_id}
-                        className="px-4 py-3 text-sm text-gray-700 flex justify-between gap-3"
+                        className="px-4 py-3 text-sm text-stone-700 flex justify-between gap-3"
                       >
                         <div>
                           <div className="font-medium">{line.item_name}</div>
-                          <div className="text-xs text-gray-500">{line.item_code}</div>
-                          <div className="text-xs text-gray-500 mt-1">
+                          <div className="text-xs text-stone-500">{line.item_code}</div>
+                          <div className="text-xs text-stone-500 mt-1">
                             Qty: {line.quantity.toFixed(2)} {line.unit}
                           </div>
                           {(() => {
@@ -4735,7 +4691,7 @@ export default function DistributionInvoicesPage() {
                             const lineDiscountAmount = paidQty * discountPerUnit;
                             const lineTotal = paidQty * line.unit_price;
                             return (
-                            <div className="text-[11px] text-gray-500 mt-0.5">
+                            <div className="text-[11px] text-stone-500 mt-0.5">
                               {freeQty > 0 && <span>Free: {freeQty.toFixed(2)} {line.unit}</span>}
                               {freeQty > 0 && <span className="mx-1">·</span>}
                               <span>Amount: {amountBeforeDiscount.toFixed(2)}</span>
@@ -4749,9 +4705,9 @@ export default function DistributionInvoicesPage() {
                             );
                           })()}
                           {isEditing && (
-                            <div className="mt-2 space-y-1 text-[11px] text-gray-700">
+                            <div className="mt-2 space-y-1 text-[11px] text-stone-700">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-gray-500">Qty (Paid)</span>
+                                <span className="text-stone-500">Qty (Paid)</span>
                                 <input
                                   type="number"
                                   step="0.01"
@@ -4763,11 +4719,11 @@ export default function DistributionInvoicesPage() {
                                       freeQty
                                     )
                                   }
-                                  className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                  className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                 />
                               </div>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-gray-500">Free Qty</span>
+                                <span className="text-stone-500">Free Qty</span>
                                 <input
                                   type="number"
                                   step="0.01"
@@ -4779,11 +4735,11 @@ export default function DistributionInvoicesPage() {
                                       Number(e.target.value) || 0
                                     )
                                   }
-                                  className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                  className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                 />
                               </div>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-gray-500">Disc / Unit</span>
+                                <span className="text-stone-500">Disc / Unit</span>
                                 <input
                                   type="number"
                                   step="0.01"
@@ -4794,11 +4750,11 @@ export default function DistributionInvoicesPage() {
                                       Math.max(0, getLineBasePrice(line) - (Number(e.target.value) || 0))
                                     )
                                   }
-                                  className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                  className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                 />
                               </div>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-gray-500">Unit Price</span>
+                                <span className="text-stone-500">Unit Price</span>
                                 <input
                                   type="number"
                                   step="0.01"
@@ -4809,16 +4765,16 @@ export default function DistributionInvoicesPage() {
                                       Number(e.target.value) || 0
                                     )
                                   }
-                                  className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                  className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                 />
                               </div>
                             </div>
                           )}
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-gray-500">Unit</div>
+                          <div className="text-xs text-stone-500">Unit</div>
                           <div className="text-sm font-medium">{line.unit_price.toFixed(2)}</div>
-                          <div className="text-xs text-gray-500 mt-1">Total</div>
+                          <div className="text-xs text-stone-500 mt-1">Total</div>
                           <div className="text-sm font-semibold">
                             {(paidQty * line.unit_price).toFixed(2)}
                           </div>
@@ -4827,7 +4783,7 @@ export default function DistributionInvoicesPage() {
                               <button
                                 type="button"
                                 onClick={() => setEditingLineId(null)}
-                                className="px-2 py-1 text-[11px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                className="px-2 py-1 text-[11px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                               >
                                 Done
                               </button>
@@ -4835,7 +4791,7 @@ export default function DistributionInvoicesPage() {
                               <button
                                 type="button"
                                 onClick={() => setEditingLineId(line.line_id)}
-                                className="px-2 py-1 text-[11px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                className="px-2 py-1 text-[11px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                               >
                                 Edit
                               </button>
@@ -4853,24 +4809,24 @@ export default function DistributionInvoicesPage() {
                     );
                   })
                 )}
-                <div className="px-4 py-2 bg-gray-50 flex justify-between text-sm font-semibold text-gray-700">
+                <div className="px-4 py-2 bg-stone-50 flex justify-between text-sm font-semibold text-stone-700">
                   <span>Discount</span>
                   <span>{totalDiscountPreview.toFixed(2)}</span>
                 </div>
-                <div className="px-4 py-2 bg-gray-100 flex justify-between text-sm font-bold text-gray-900 rounded-b-lg">
+                <div className="px-4 py-2 bg-stone-100 flex justify-between text-sm font-bold text-stone-900 rounded-b-lg">
                   <span>Bill total (before returns)</span>
                   <span>{invoiceTotalBeforeReturns.toFixed(2)}</span>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-dashed border-slate-300 pt-3 text-sm sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-dashed border-stone-300 pt-3 text-sm sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Discount</label>
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Discount</label>
                   <div className="flex gap-2">
                     <select
                       value={discountType}
                       onChange={(e) => setDiscountType(e.target.value as 'amount' | 'percentage')}
-                      className="w-1/2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                      className="w-1/2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
                     >
                       <option value="amount">Amount</option>
                       <option value="percentage">%</option>
@@ -4880,17 +4836,17 @@ export default function DistributionInvoicesPage() {
                       step="0.01"
                       value={discountValue}
                       onChange={(e) => setDiscountValue(e.target.value)}
-                      className="w-1/2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                      className="w-1/2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
                     />
                   </div>
                 </div>
                 <div className="flex sm:items-end justify-between sm:justify-end">
-                  <div className="text-xs text-gray-600 text-right">
+                  <div className="text-xs text-stone-600 text-right">
                     <div>
-                      Discount value: <span className="font-semibold text-gray-900">{totalDiscountPreview.toFixed(2)}</span>
+                      Discount value: <span className="font-semibold text-stone-900">{totalDiscountPreview.toFixed(2)}</span>
                     </div>
                     <div>
-                      Bill total (before returns): <span className="font-semibold text-gray-900">{invoiceTotalBeforeReturns.toFixed(2)}</span>
+                      Bill total (before returns): <span className="font-semibold text-stone-900">{invoiceTotalBeforeReturns.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
@@ -4899,11 +4855,11 @@ export default function DistributionInvoicesPage() {
             </section>
 
             {selectedCustomer && customerOutstandingPreview && (
-              <section className="rounded-xl border border-amber-100 bg-gradient-to-r from-amber-50/70 to-white p-3 shadow-sm">
+              <section className="rounded-lg border border-amber-100 bg-stone-50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                   <div>
-                    <p className="font-semibold text-slate-800">Customer Outstanding Preview</p>
-                    <p className="text-slate-600">
+                    <p className="font-semibold text-stone-800">Customer Outstanding Preview</p>
+                    <p className="text-stone-600">
                       {selectedCustomer.shop_name} ({selectedCustomer.customer_code})
                     </p>
                   </div>
@@ -4919,11 +4875,11 @@ export default function DistributionInvoicesPage() {
             )}
 
             {editingInvoiceId === null && createDocumentMode === 'dispatch_order' ? (
-              <section className="mt-3 flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/80 p-4 text-sm text-sky-900 sm:mt-4">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">i</span>
+              <section className="mt-3 flex items-start gap-3 rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm text-stone-900 sm:mt-4">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">i</span>
                 <div>
                   <p className="font-semibold">Item returns and payments are recorded on the invoice</p>
-                  <p className="mt-0.5 text-sky-800">
+                  <p className="mt-0.5 text-stone-800">
                     A Dispatch Order only issues the goods. Record returns and payments when you create the invoice for this DO.
                   </p>
                 </div>
@@ -4931,27 +4887,27 @@ export default function DistributionInvoicesPage() {
             ) : null}
 
             {/* Returns + payments apply to invoices only; hidden while creating a Dispatch Order. */}
-            <section className={`mt-3 rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/45 p-4 shadow-sm sm:mt-4 sm:p-5 ${editingInvoiceId === null && createDocumentMode === 'dispatch_order' ? 'hidden' : ''}`}>
+            <section className={`mt-3 rounded-lg border border-amber-100 bg-stone-50 p-4 sm:mt-4 sm:p-5 ${editingInvoiceId === null && createDocumentMode === 'dispatch_order' ? 'hidden' : ''}`}>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-                <div className="rounded-xl border border-amber-100 bg-white/90 p-4 shadow-sm sm:p-5">
+                <div className="rounded-lg border border-amber-100 bg-white p-4 sm:p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <h4 className="text-sm font-semibold text-gray-800">Item Returns (Expired / Damaged)</h4>
-                    <span className="text-xs text-gray-500">Optional</span>
+                    <h4 className="text-sm font-semibold text-stone-800">Item Returns (Expired / Damaged)</h4>
+                    <span className="text-xs text-stone-500">Optional</span>
                   </div>
-                  <p className="mb-4 text-xs leading-relaxed text-gray-500">
+                  <p className="mb-4 text-xs leading-relaxed text-stone-500">
                     Search products, enter return quantity, and we will calculate the value of expired or damaged items returned on this visit.
                   </p>
 
                   <div className="space-y-3">
-                    <div className="mb-2 flex flex-col gap-3 text-[11px] text-gray-600 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mb-2 flex flex-col gap-3 text-[11px] text-stone-600 sm:flex-row sm:items-center sm:justify-between">
                       <div className="inline-flex rounded-full border border-amber-200 bg-white p-1.5">
                         <button
                           type="button"
                           onClick={() => setInlineReturnMode('deduct')}
                           className={`rounded-full border px-3.5 py-1.5 text-xs font-medium ${
                             inlineReturnMode === 'deduct'
-                              ? 'border-green-600 bg-green-600 text-white'
-                              : 'bg-transparent text-gray-700 border-transparent'
+                              ? 'border-green-600 bg-stone-900 text-white'
+                              : 'bg-transparent text-stone-700 border-transparent'
                           }`}
                         >
                           Deduct from invoice
@@ -4962,15 +4918,15 @@ export default function DistributionInvoicesPage() {
                           className={`ml-1 rounded-full border px-3.5 py-1.5 text-xs font-medium ${
                             inlineReturnMode === 'exchange'
                               ? 'border-green-200 bg-emerald-50 text-green-700'
-                              : 'bg-transparent text-gray-700 border-transparent'
+                              : 'bg-transparent text-stone-700 border-transparent'
                           }`}
                         >
                           Exchange only
                         </button>
                       </div>
                       <div className="text-right">
-                        <span className="block">Return total: <span className="font-semibold text-gray-900">{totalReturnValue.toFixed(2)}</span></span>
-                        <span className="block text-[10px] text-gray-500">
+                        <span className="block">Return total: <span className="font-semibold text-stone-900">{totalReturnValue.toFixed(2)}</span></span>
+                        <span className="block text-[10px] text-stone-500">
                           {inlineReturnMode === 'deduct'
                             ? 'Will reduce this invoice amount (amount field based).'
                             : 'For exchange only, invoice amount unchanged.'}
@@ -4979,7 +4935,7 @@ export default function DistributionInvoicesPage() {
                     </div>
                     <div className={`grid grid-cols-1 gap-3 ${inlineReturnMode === 'deduct' ? 'sm:grid-cols-5' : 'sm:grid-cols-3'}`}>
                       <div className="sm:col-span-2">
-                        <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-gray-700">Return Item</label>
+                        <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-stone-700">Return Item</label>
                         <div className="relative">
                           <input
                             type="text"
@@ -4996,19 +4952,19 @@ export default function DistributionInvoicesPage() {
                               }
                             }}
                             placeholder="Type item code or name"
-                            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2.5 text-sm text-stone-900"
                           />
                           {showReturnSuggestions && returnSuggestionItems.length > 0 && (
-                            <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-amber-100 bg-white shadow-xl">
+                            <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-amber-100 bg-white">
                               {returnSuggestionItems.map((item) => (
                                 <button
                                   key={item.id}
                                   type="button"
                                   onClick={() => handleReturnSuggestionClick(item)}
-                                  className="w-full text-left px-3 py-2 border-b last:border-b-0 hover:bg-green-50"
+                                  className="w-full text-left px-3 py-2 border-b last:border-b-0 hover:bg-stone-50"
                                 >
-                                  <div className="text-xs font-medium text-gray-900">{item.code} - {item.name}</div>
-                                  <div className="text-[11px] text-gray-500">
+                                  <div className="text-xs font-medium text-stone-900">{item.code} - {item.name}</div>
+                                  <div className="text-[11px] text-stone-500">
                                     {inlineReturnMode === 'exchange'
                                       ? `Load Available: ${Number(exchangeLoadAvailableByCode.get(item.code) || 0).toFixed(2)} ${item.unit}`
                                       : `Stock: ${item.current_stock} ${item.unit}`}
@@ -5020,7 +4976,7 @@ export default function DistributionInvoicesPage() {
                         </div>
                       </div>
                       <div>
-                        <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-gray-700">Return Qty</label>
+                        <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-stone-700">Return Qty</label>
                         <input
                           type="number"
                           step="0.01"
@@ -5034,27 +4990,27 @@ export default function DistributionInvoicesPage() {
                               setReturnAmountInput(qty > 0 ? (qty * Number(selected.sell_price || 0)).toFixed(2) : '');
                             }
                           }}
-                            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2.5 text-sm text-stone-900"
                           placeholder="0.00"
                         />
                       </div>
                       {inlineReturnMode === 'deduct' && (
                         <div>
-                          <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-gray-700">Amount</label>
+                          <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-stone-700">Amount</label>
                           <input
                             type="number"
                             step="0.01"
                             value={returnAmountInput}
                             onChange={(e) => setReturnAmountInput(e.target.value)}
-                            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2.5 text-sm text-stone-900"
                             placeholder="0.00"
                           />
                         </div>
                       )}
                       {inlineReturnMode === 'deduct' && (
                         <div>
-                          <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-gray-700">Damage</label>
-                          <div className="flex h-[44px] w-full items-center rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm">
+                          <label className="mb-1.5 block h-4 whitespace-nowrap text-xs font-medium leading-4 text-stone-700">Damage</label>
+                          <div className="flex h-[44px] w-full items-center rounded-lg border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-stone-800">
                             <input
                               type="checkbox"
                               aria-label="Damage mark"
@@ -5071,7 +5027,7 @@ export default function DistributionInvoicesPage() {
                       <button
                         type="button"
                         onClick={addReturnLine}
-                        className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-amber-200/70 transition hover:from-amber-600 hover:to-orange-700"
+                        className="rounded-lg bg-stone-900 hover:bg-stone-700 px-4 py-2 text-sm font-semibold text-white transition"
                       >
                         Add Return
                       </button>
@@ -5079,34 +5035,34 @@ export default function DistributionInvoicesPage() {
 
                     {returnLines.length > 0 && (
                       <div className="mt-3">
-                        <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
-                          <table className="min-w-full divide-y divide-slate-200">
-                            <thead className="bg-slate-100/80">
+                        <div className="hidden overflow-hidden rounded-lg border border-stone-200 bg-white md:block">
+                          <table className="min-w-full divide-y divide-stone-200">
+                            <thead className="bg-stone-100">
                               <tr>
-                                <th className="px-3 py-1 text-left text-[11px] font-medium text-gray-500 uppercase">Item</th>
-                                <th className="px-3 py-1 text-right text-[11px] font-medium text-gray-500 uppercase">Qty</th>
-                                <th className="px-3 py-1 text-right text-[11px] font-medium text-gray-500 uppercase">Rate</th>
-                                <th className="px-3 py-1 text-right text-[11px] font-medium text-gray-500 uppercase">Amount</th>
+                                <th className="px-3 py-1 text-left text-[11px] font-medium text-stone-500">Item</th>
+                                <th className="px-3 py-1 text-right text-[11px] font-medium text-stone-500">Qty</th>
+                                <th className="px-3 py-1 text-right text-[11px] font-medium text-stone-500">Rate</th>
+                                <th className="px-3 py-1 text-right text-[11px] font-medium text-stone-500">Amount</th>
                                 {inlineReturnMode === 'deduct' && (
-                                  <th className="px-3 py-1 text-center text-[11px] font-medium text-gray-500 uppercase">Damage</th>
+                                  <th className="px-3 py-1 text-center text-[11px] font-medium text-stone-500">Damage</th>
                                 )}
-                                <th className="px-3 py-1 text-right text-[11px] font-medium text-gray-500 uppercase">Action</th>
+                                <th className="px-3 py-1 text-right text-[11px] font-medium text-stone-500">Action</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 bg-white">
+                            <tbody className="divide-y divide-stone-100 bg-white">
                               {returnLines.map((line) => {
                                 const isEditing = editingReturnId === line.inventory_item_id;
                                 return (
                                   <tr key={line.inventory_item_id}>
-                                    <td className="px-3 py-1 text-[11px] text-gray-700">
+                                    <td className="px-3 py-1 text-[11px] text-stone-700">
                                       {line.item_name} ({line.item_code})
                                       {inlineReturnMode === 'exchange' && (
-                                        <span className="ml-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
+                                        <span className="ml-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
                                           Exchange
                                         </span>
                                       )}
                                     </td>
-                                    <td className="px-3 py-1 text-[11px] text-gray-700 text-right align-middle">
+                                    <td className="px-3 py-1 text-[11px] text-stone-700 text-right align-middle">
                                       {isEditing ? (
                                         <input
                                           type="number"
@@ -5118,13 +5074,13 @@ export default function DistributionInvoicesPage() {
                                               { quantity: Number(e.target.value) || 0 }
                                             )
                                           }
-                                          className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                          className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                         />
                                       ) : (
                                         <span>{line.quantity.toFixed(2)}</span>
                                       )}
                                     </td>
-                                    <td className="px-3 py-1 text-[11px] text-gray-700 text-right align-middle">
+                                    <td className="px-3 py-1 text-[11px] text-stone-700 text-right align-middle">
                                       {isEditing ? (
                                         <input
                                           type="number"
@@ -5136,13 +5092,13 @@ export default function DistributionInvoicesPage() {
                                               { unit_price: Number(e.target.value) || 0 }
                                             )
                                           }
-                                          className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                          className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                         />
                                       ) : (
                                         <span>{line.unit_price.toFixed(2)}</span>
                                       )}
                                     </td>
-                                    <td className="px-3 py-1 text-[11px] text-gray-700 text-right align-middle">
+                                    <td className="px-3 py-1 text-[11px] text-stone-700 text-right align-middle">
                                       {isEditing ? (
                                         <input
                                           type="number"
@@ -5154,7 +5110,7 @@ export default function DistributionInvoicesPage() {
                                               { amount: Number(e.target.value) || 0 }
                                             )
                                           }
-                                          className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                          className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                         />
                                       ) : (
                                         <span>{line.amount.toFixed(2)}</span>
@@ -5174,7 +5130,7 @@ export default function DistributionInvoicesPage() {
                                             }
                                           />
                                         ) : (
-                                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${line.is_damaged ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
+                                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${line.is_damaged ? 'bg-red-100 text-red-700' : 'bg-stone-100 text-stone-600'}`}>
                                             {line.is_damaged ? 'Damaged' : 'Normal'}
                                           </span>
                                         )}
@@ -5186,7 +5142,7 @@ export default function DistributionInvoicesPage() {
                                           <button
                                             type="button"
                                             onClick={() => setEditingReturnId(null)}
-                                            className="px-2 py-0.5 text-[10px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                            className="px-2 py-0.5 text-[10px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                           >
                                             Done
                                           </button>
@@ -5194,7 +5150,7 @@ export default function DistributionInvoicesPage() {
                                           <button
                                             type="button"
                                             onClick={() => setEditingReturnId(line.inventory_item_id)}
-                                            className="px-2 py-0.5 text-[10px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                            className="px-2 py-0.5 text-[10px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                           >
                                             Edit
                                           </button>
@@ -5212,37 +5168,37 @@ export default function DistributionInvoicesPage() {
                                 );
                               })}
                             </tbody>
-                            <tfoot className="bg-gray-50">
+                            <tfoot className="bg-stone-50">
                               <tr>
-                                <td colSpan={inlineReturnMode === 'deduct' ? 4 : 3} className="px-3 py-1 text-right text-xs font-semibold text-gray-700">Total Return Value</td>
-                                <td className="px-3 py-1 text-right text-xs font-bold text-gray-900">{totalReturnValue.toFixed(2)}</td>
+                                <td colSpan={inlineReturnMode === 'deduct' ? 4 : 3} className="px-3 py-1 text-right text-xs font-semibold text-stone-700">Total Return Value</td>
+                                <td className="px-3 py-1 text-right text-xs font-bold text-stone-900">{totalReturnValue.toFixed(2)}</td>
                                 <td></td>
                               </tr>
                             </tfoot>
                           </table>
                         </div>
 
-                        <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white md:hidden">
+                        <div className="divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white md:hidden">
                           {returnLines.map((line) => {
                             const isEditing = editingReturnId === line.inventory_item_id;
                             return (
                               <div
                                 key={line.inventory_item_id}
-                                className="px-3 py-2 text-xs text-gray-700 flex justify-between gap-3"
+                                className="px-3 py-2 text-xs text-stone-700 flex justify-between gap-3"
                               >
                                 <div className="flex-1">
                                   <div className="font-medium text-[11px]">
                                     {line.item_name}
                                     {inlineReturnMode === 'exchange' && (
-                                      <span className="ml-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700">
+                                      <span className="ml-1 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
                                         Exchange
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-gray-500">{line.item_code}</div>
+                                  <div className="text-[10px] text-stone-500">{line.item_code}</div>
                                   {isEditing ? (
                                     <div className="mt-1">
-                                      <label className="block text-[10px] text-gray-500 mb-0.5">Qty</label>
+                                      <label className="block text-[10px] text-stone-500 mb-0.5">Qty</label>
                                       <input
                                         type="number"
                                         step="0.01"
@@ -5253,17 +5209,17 @@ export default function DistributionInvoicesPage() {
                                             { quantity: Number(e.target.value) || 0 }
                                           )
                                         }
-                                        className="w-full rounded-md border border-gray-300 text-right text-[11px] text-black px-2 py-1"
+                                        className="w-full rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-2 py-1"
                                       />
                                     </div>
                                   ) : (
-                                    <div className="text-[10px] text-gray-500 mt-1">
-                                      Qty: <span className="font-medium text-gray-700">{line.quantity.toFixed(2)}</span>
+                                    <div className="text-[10px] text-stone-500 mt-1">
+                                      Qty: <span className="font-medium text-stone-700">{line.quantity.toFixed(2)}</span>
                                     </div>
                                   )}
                                 </div>
                                 <div className="text-right">
-                                  <div className="text-[10px] text-gray-500">Unit</div>
+                                  <div className="text-[10px] text-stone-500">Unit</div>
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -5275,12 +5231,12 @@ export default function DistributionInvoicesPage() {
                                           { unit_price: Number(e.target.value) || 0 }
                                         )
                                       }
-                                      className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                      className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                     />
                                   ) : (
                                     <div className="text-[11px] font-medium">{line.unit_price.toFixed(2)}</div>
                                   )}
-                                  <div className="text-[10px] text-gray-500 mt-1">Amount</div>
+                                  <div className="text-[10px] text-stone-500 mt-1">Amount</div>
                                   {isEditing ? (
                                     <input
                                       type="number"
@@ -5292,7 +5248,7 @@ export default function DistributionInvoicesPage() {
                                           { amount: Number(e.target.value) || 0 }
                                         )
                                       }
-                                      className="w-20 rounded-md border border-gray-300 text-right text-[11px] text-black px-1 py-0.5"
+                                      className="w-20 rounded-md border border-stone-300 text-right text-[11px] text-stone-900 px-1 py-0.5"
                                     />
                                   ) : (
                                     <div className="text-[11px] font-semibold">{line.amount.toFixed(2)}</div>
@@ -5315,20 +5271,20 @@ export default function DistributionInvoicesPage() {
                                           />
                                         </div>
                                       ) : (
-                                        <div className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${line.is_damaged ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>
+                                        <div className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${line.is_damaged ? 'bg-red-100 text-red-700' : 'bg-stone-100 text-stone-600'}`}>
                                           {line.is_damaged ? 'Damaged' : 'Normal'}
                                         </div>
                                       )}
                                     </div>
                                   )}
-                                  <div className="text-[10px] text-gray-500 mt-1">Value</div>
+                                  <div className="text-[10px] text-stone-500 mt-1">Value</div>
                                   <div className="text-[11px] font-semibold">{line.amount.toFixed(2)}</div>
                                   <div className="mt-1 flex justify-end gap-1">
                                     {isEditing ? (
                                       <button
                                         type="button"
                                         onClick={() => setEditingReturnId(null)}
-                                        className="px-2 py-0.5 text-[10px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                        className="px-2 py-0.5 text-[10px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                       >
                                         Done
                                       </button>
@@ -5336,7 +5292,7 @@ export default function DistributionInvoicesPage() {
                                       <button
                                         type="button"
                                         onClick={() => setEditingReturnId(line.inventory_item_id)}
-                                        className="px-2 py-0.5 text-[10px] rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                        className="px-2 py-0.5 text-[10px] rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                                       >
                                         Edit
                                       </button>
@@ -5353,7 +5309,7 @@ export default function DistributionInvoicesPage() {
                               </div>
                             );
                           })}
-                          <div className="px-3 py-2 bg-gray-50 flex justify-between text-xs font-semibold text-gray-700 rounded-b-md">
+                          <div className="px-3 py-2 bg-stone-50 flex justify-between text-xs font-semibold text-stone-700 rounded-b-md">
                             <span>Total Return Value</span>
                             <span>{totalReturnValue.toFixed(2)}</span>
                           </div>
@@ -5363,13 +5319,13 @@ export default function DistributionInvoicesPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-emerald-100 bg-white/90 p-4">
+                <div className="rounded-lg border border-emerald-100 bg-white p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-sm font-semibold text-gray-800">Payment Details</h4>
-                    <label className="inline-flex items-center text-xs text-gray-600">
+                    <h4 className="text-sm font-semibold text-stone-800">Payment Details</h4>
+                    <label className="inline-flex items-center text-xs text-stone-600">
                       <input
                         type="checkbox"
-                        className="mr-2 rounded border-gray-300"
+                        className="mr-2 rounded border-stone-300"
                         checked={addPayment}
                         onChange={(e) => {
                           const checked = e.target.checked;
@@ -5387,7 +5343,7 @@ export default function DistributionInvoicesPage() {
                       Add payment now
                     </label>
                   </div>
-                  <p className="text-xs text-gray-500 mb-2">
+                  <p className="text-xs text-stone-500 mb-2">
                     Record cheque, cash, or bank transfer details together with this invoice.
                   </p>
 
@@ -5395,7 +5351,7 @@ export default function DistributionInvoicesPage() {
                     <div className="space-y-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Method</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Method</label>
                           <select
                             value={paymentMethod}
                             onChange={(e) => {
@@ -5421,7 +5377,7 @@ export default function DistributionInvoicesPage() {
                                 setPaymentChequeDate(paymentDate || invoiceDate);
                               }
                             }}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                           >
                             <option value="cash">Cash</option>
                             <option value="check">Cheque</option>
@@ -5430,23 +5386,23 @@ export default function DistributionInvoicesPage() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Payment Date</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Payment Date</label>
                           <input
                             type="date"
                             value={paymentDate}
                             onChange={(e) => setPaymentDate(e.target.value)}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                             required={addPayment}
                           />
                         </div>
                         {paymentMethod === 'check' && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Cheque Date</label>
+                            <label className="block text-xs font-medium text-stone-700 mb-1">Cheque Date</label>
                             <input
                               type="date"
                               value={paymentChequeDate}
                               onChange={(e) => setPaymentChequeDate(e.target.value)}
-                              className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                              className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               required={addPayment}
                             />
                           </div>
@@ -5456,14 +5412,14 @@ export default function DistributionInvoicesPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {paymentMethod === 'bill_to_bill' ? (
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Paid Amount</label>
+                            <label className="block text-xs font-medium text-stone-700 mb-1">Paid Amount</label>
                             <input
                               type="number"
                               step="0.01"
                               min="0"
                               value={billToBillPaidAmount}
                               onChange={(e) => setBillToBillPaidAmount(e.target.value)}
-                              className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                              className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               placeholder="0.00"
                             />
                             <p className="mt-1 text-[11px] text-emerald-700">
@@ -5493,24 +5449,24 @@ export default function DistributionInvoicesPage() {
                           </div>
                         ) : (
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Amount</label>
+                            <label className="block text-xs font-medium text-stone-700 mb-1">Amount</label>
                             <input
                               type="number"
                               step="0.01"
                               value={paymentAmount}
                               onChange={(e) => setPaymentAmount(e.target.value)}
-                              className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                              className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               required={addPayment}
                             />
                           </div>
                         )}
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Reference / Cheque No.</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Reference / Cheque No.</label>
                           <input
                             type="text"
                             value={paymentReference}
                             onChange={(e) => setPaymentReference(e.target.value)}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                             placeholder={
                               paymentMethod === 'check'
                                 ? 'Cheque number'
@@ -5524,14 +5480,14 @@ export default function DistributionInvoicesPage() {
 
                       {paymentMethod !== 'bill_to_bill' && outstandingInvoiceCandidate && outstandingInvoiceDue > 0 && (
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Outstanding Payment (optional)</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Outstanding Payment (optional)</label>
                           <input
                             type="number"
                             step="0.01"
                             min="0"
                             value={outstandingPaymentAmount}
                             onChange={(e) => setOutstandingPaymentAmount(e.target.value)}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                             placeholder="0.00"
                           />
                           <p className="mt-1 text-[11px] text-emerald-700">
@@ -5542,11 +5498,11 @@ export default function DistributionInvoicesPage() {
 
                       {paymentMethod === 'bank_transfer' ? (
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Company Bank Account</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Company Bank Account</label>
                           <select
                             value={paymentCompanyBankAccountId}
                             onChange={(e) => setPaymentCompanyBankAccountId(e.target.value)}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                           >
                             <option value="">Select bank account</option>
                             {paymentCompanyBankAccounts.map((account) => {
@@ -5566,21 +5522,21 @@ export default function DistributionInvoicesPage() {
                         </div>
                       ) : (
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-1">Bank Name (optional)</label>
+                          <label className="block text-xs font-medium text-stone-700 mb-1">Bank Name (optional)</label>
                           <input
                             type="text"
                             value={paymentBankName}
                             onChange={(e) => setPaymentBankName(e.target.value)}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm"
+                            className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                             placeholder="Bank / Branch"
                           />
                         </div>
                       )}
 
                       {paymentMethod === 'check' && (
-                        <div className="rounded-lg border border-cyan-100 bg-cyan-50/40 p-3 space-y-2">
+                        <div className="rounded-lg border border-stone-100 bg-stone-50 p-3 space-y-2">
                           <div className="flex items-center justify-between">
-                            <p className="text-xs font-semibold text-cyan-800">
+                            <p className="text-xs font-semibold text-stone-800">
                               Cheque 1{paymentCheques.length > 0 ? ` + ${paymentCheques.length} additional` : ''}
                             </p>
                             <button
@@ -5594,7 +5550,7 @@ export default function DistributionInvoicesPage() {
                                   bankName: '',
                                 },
                               ])}
-                              className="rounded-md border border-cyan-300 bg-white px-2.5 py-1 text-xs font-semibold text-cyan-700 hover:bg-cyan-50"
+                              className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50"
                             >
                               + Add another cheque
                             </button>
@@ -5608,32 +5564,32 @@ export default function DistributionInvoicesPage() {
                                 value={cheque.amount}
                                 onChange={(e) => setPaymentCheques((prev) => prev.map((row, rowIndex) => rowIndex === index ? { ...row, amount: e.target.value } : row))}
                                 placeholder={`Cheque ${index + 2} amount`}
-                                className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900"
+                                className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               />
                               <input
                                 type="date"
                                 value={cheque.chequeDate}
                                 onChange={(e) => setPaymentCheques((prev) => prev.map((row, rowIndex) => rowIndex === index ? { ...row, chequeDate: e.target.value } : row))}
-                                className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900"
+                                className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               />
                               <input
                                 type="text"
                                 value={cheque.reference}
                                 onChange={(e) => setPaymentCheques((prev) => prev.map((row, rowIndex) => rowIndex === index ? { ...row, reference: e.target.value } : row))}
                                 placeholder="Cheque number"
-                                className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900"
+                                className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               />
                               <input
                                 type="text"
                                 value={cheque.bankName}
                                 onChange={(e) => setPaymentCheques((prev) => prev.map((row, rowIndex) => rowIndex === index ? { ...row, bankName: e.target.value } : row))}
                                 placeholder="Bank / Branch"
-                                className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900"
+                                className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-stone-900"
                               />
                               <button
                                 type="button"
                                 onClick={() => setPaymentCheques((prev) => prev.filter((_, rowIndex) => rowIndex !== index))}
-                                className="rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                                className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
                               >
                                 Remove
                               </button>
@@ -5647,14 +5603,14 @@ export default function DistributionInvoicesPage() {
               </div>
             </section>
 
-                <div className="sticky bottom-0 left-0 right-0 mt-1 border-t border-slate-200 bg-white/95 pt-3 backdrop-blur">
-                  <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50/85 via-white to-cyan-50/70 px-4 py-3 text-sm shadow-[0_14px_40px_-28px_rgba(16,185,129,0.55)]">
+                <div className="sticky bottom-0 left-0 right-0 mt-1 border-t border-stone-200 bg-white pt-3">
+                  <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-emerald-100 bg-stone-50 px-4 py-3 text-sm">
                     <div className="flex flex-col">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Grand Total</span>
-                      <span className="text-xl font-extrabold tracking-tight text-slate-900">{invoiceFinalTotal.toFixed(2)}</span>
+                      <span className="text-[11px] font-semibold text-stone-500">Grand Total</span>
+                      <span className="text-xl font-semibold tracking-tight text-stone-900">{invoiceFinalTotal.toFixed(2)}</span>
                     </div>
                     <div className="hidden items-center gap-2 sm:flex">
-                      <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
+                      <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-semibold text-stone-700">
                         Lines: {lines.length}
                       </span>
                       <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
@@ -5670,7 +5626,7 @@ export default function DistributionInvoicesPage() {
                         setCreateDocumentMode('invoice');
                         resetInvoiceForm();
                       }}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 sm:w-auto"
+                      className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-100 sm:w-auto"
                     >
                       Cancel
                     </button>
@@ -5678,7 +5634,7 @@ export default function DistributionInvoicesPage() {
                       id="create-invoice-submit-button"
                       type="submit"
                       disabled={saving}
-                      className="w-full rounded-xl border border-transparent bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-200/70 transition hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 sm:w-auto"
+                      className="w-full rounded-lg border border-transparent bg-stone-900 hover:bg-stone-700 px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-50 sm:w-auto"
                     >
                       {saving
                         ? 'Saving…'
@@ -5698,9 +5654,9 @@ export default function DistributionInvoicesPage() {
 
       {qtyWarningOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-lg shadow-xl max-w-sm w-11/12 p-4 border border-red-100">
+          <div className="bg-white rounded-lg max-w-sm w-11/12 p-4 border border-red-100">
             <h4 className="text-sm font-semibold text-red-700 mb-2">Notice</h4>
-            <p className="text-sm text-gray-700 whitespace-pre-line">{qtyWarningMessage}</p>
+            <p className="text-sm text-stone-700 whitespace-pre-line">{qtyWarningMessage}</p>
             <div className="mt-4 flex justify-end gap-2">
               {qtyWarningMessage === 'Capture Ref GPS before creating the invoice to enable location tracking.' && (
                 <button
@@ -5715,7 +5671,7 @@ export default function DistributionInvoicesPage() {
                       }
                     }, 0);
                   }}
-                  className="px-4 py-2 text-sm font-medium rounded-md bg-emerald-600 text-white hover:bg-emerald-700"
+                  className="px-4 py-2 text-sm font-medium rounded-md bg-stone-900 text-white hover:bg-stone-700"
                 >
                   Continue
                 </button>
@@ -5737,7 +5693,7 @@ export default function DistributionInvoicesPage() {
 
       {creditConfirmOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 px-3"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 px-3"
           role="dialog"
           aria-modal="true"
           aria-labelledby="credit-confirm-title"
@@ -5745,46 +5701,46 @@ export default function DistributionInvoicesPage() {
             if (e.key === 'Escape') setCreditConfirmOpen(false);
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-amber-100 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-lg border border-amber-100 bg-white p-6">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-lg font-bold text-amber-700">
                 !
               </div>
               <div>
-                <h4 id="credit-confirm-title" className="text-base font-semibold text-slate-900">
+                <h4 id="credit-confirm-title" className="text-base font-semibold text-stone-900">
                   Save as a credit bill?
                 </h4>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-stone-600">
                   No payment has been added to this invoice. If you continue, the full amount will be recorded as
                   outstanding for the customer and can be collected later.
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-              <div className="flex justify-between gap-3 text-slate-700">
+            <div className="mt-4 space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+              <div className="flex justify-between gap-3 text-stone-700">
                 <span>Customer</span>
-                <span className="text-right font-semibold text-slate-900">
+                <span className="text-right font-semibold text-stone-900">
                   {customers.find((c) => c.id === Number(customerId))?.shop_name || '-'}
                 </span>
               </div>
-              <div className="flex justify-between gap-3 text-slate-700">
+              <div className="flex justify-between gap-3 text-stone-700">
                 <span>Invoice</span>
-                <span className="font-semibold text-slate-900">{invoiceNumber}</span>
+                <span className="font-semibold text-stone-900">{invoiceNumber}</span>
               </div>
-              <div className="flex justify-between gap-3 border-t border-dashed border-amber-200 pt-1 text-slate-700">
+              <div className="flex justify-between gap-3 border-t border-dashed border-amber-200 pt-1 text-stone-700">
                 <span>Credit amount (outstanding)</span>
                 <span className="font-bold text-amber-800">{invoiceFinalTotal.toFixed(2)}</span>
               </div>
             </div>
 
-            <p className="mt-4 text-sm font-medium text-slate-800">Do you agree to save this invoice as a credit bill?</p>
+            <p className="mt-4 text-sm font-medium text-stone-800">Do you agree to save this invoice as a credit bill?</p>
 
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={goBackToAddPayment}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
               >
                 No, add payment
               </button>
@@ -5793,7 +5749,7 @@ export default function DistributionInvoicesPage() {
                 autoFocus
                 onClick={confirmSaveAsCredit}
                 disabled={saving}
-                className="rounded-xl border border-transparent bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-amber-200/70 hover:from-amber-600 hover:to-orange-700 disabled:opacity-50"
+                className="rounded-lg border border-transparent bg-stone-900 hover:bg-stone-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
                 Yes, save as credit bill
               </button>
@@ -5804,23 +5760,23 @@ export default function DistributionInvoicesPage() {
 
       {isWidgetVisible('distribution-invoices-delete-modal-pane') && deleteConfirmInvoice && (
         <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/40 px-3">
-          <div className="w-full max-w-md rounded-2xl border border-rose-100 bg-white p-5 shadow-2xl">
-            {isWidgetVisible('distribution-invoices-delete-modal-heading') && <><h4 className="text-base font-semibold text-slate-900">Confirm Delete</h4>
-            <p className="mt-2 text-sm text-slate-600">
+          <div className="w-full max-w-md rounded-lg border border-rose-100 bg-white p-5">
+            {isWidgetVisible('distribution-invoices-delete-modal-heading') && <><h4 className="text-base font-semibold text-stone-900">Confirm Delete</h4>
+            <p className="mt-2 text-sm text-stone-600">
               Delete invoice {deleteConfirmInvoice.invoice_number}? This action cannot be undone.
             </p></>}
             {isWidgetVisible('distribution-invoices-delete-modal-action-buttons') && <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmInvoice(null)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-100"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteInvoice}
-                className="rounded-xl border border-transparent bg-gradient-to-r from-rose-600 to-red-600 px-4 py-2 text-sm font-semibold text-white hover:from-rose-700 hover:to-red-700"
+                className="rounded-lg border border-transparent bg-stone-900 hover:bg-stone-700 px-4 py-2 text-sm font-semibold text-white"
               >
                 Delete Invoice
               </button>
@@ -5830,14 +5786,14 @@ export default function DistributionInvoicesPage() {
       )}
 
       {showReturnModal && returnInvoice && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-10 mx-auto p-5 border w-11/12 max-w-3xl shadow-lg rounded-md bg-white">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Return Item - {returnInvoice.invoice_number}</h3>
+        <div className="fixed inset-0 bg-stone-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-10 mx-auto p-5 border w-11/12 max-w-3xl rounded-md bg-white">
+            <h3 className="text-lg font-medium text-stone-900 mb-4">Return Item - {returnInvoice.invoice_number}</h3>
 
             <form onSubmit={submitReturn} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Invoice Item</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Invoice Item</label>
                   <select
                     value={returnLineId}
                     onChange={(e) => {
@@ -5845,7 +5801,7 @@ export default function DistributionInvoicesPage() {
                       setReturnQty('');
                       setSettlementAmount('');
                     }}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                     required
                   >
                     <option value="">Select Item</option>
@@ -5855,7 +5811,7 @@ export default function DistributionInvoicesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Return Qty</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Return Qty</label>
                   <input
                     type="number"
                     step="0.01"
@@ -5867,7 +5823,7 @@ export default function DistributionInvoicesPage() {
                         setSettlementAmount(amount > 0 ? amount.toFixed(2) : '');
                       }
                     }}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                     required
                   />
                 </div>
@@ -5875,11 +5831,11 @@ export default function DistributionInvoicesPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Settlement Type</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Settlement Type</label>
                   <select
                     value={settlementType}
                     onChange={(e) => setSettlementType(e.target.value as 'bill_deduction' | 'cash_refund' | 'item_exchange')}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                   >
                     <option value="bill_deduction">Deduct Bill Amount</option>
                     <option value="cash_refund">Return Cash</option>
@@ -5887,13 +5843,13 @@ export default function DistributionInvoicesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Settlement Amount</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Settlement Amount</label>
                   <input
                     type="number"
                     step="0.01"
                     value={settlementAmount}
                     onChange={(e) => setSettlementAmount(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                   />
                 </div>
               </div>
@@ -5901,11 +5857,11 @@ export default function DistributionInvoicesPage() {
               {settlementType === 'item_exchange' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Exchange Item</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Exchange Item</label>
                     <select
                       value={exchangeItemId}
                       onChange={(e) => setExchangeItemId(e.target.value)}
-                      className="w-full rounded-md border-gray-300 text-black"
+                      className="w-full rounded-md border-stone-300 text-stone-900"
                       required
                     >
                       <option value="">Select Exchange Item</option>
@@ -5915,13 +5871,13 @@ export default function DistributionInvoicesPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Exchange Qty</label>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Exchange Qty</label>
                     <input
                       type="number"
                       step="0.01"
                       value={exchangeQty}
                       onChange={(e) => setExchangeQty(e.target.value)}
-                      className="w-full rounded-md border-gray-300 text-black"
+                      className="w-full rounded-md border-stone-300 text-stone-900"
                       required
                     />
                   </div>
@@ -5930,26 +5886,26 @@ export default function DistributionInvoicesPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Reason</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Reason</label>
                   <input
                     type="text"
                     value={returnReason}
                     onChange={(e) => setReturnReason(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Notes</label>
                   <input
                     type="text"
                     value={returnNotes}
                     onChange={(e) => setReturnNotes(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 text-black"
+                    className="w-full rounded-md border border-stone-300 text-stone-900"
                   />
                 </div>
               </div>
 
-              <div className="bg-gray-50 rounded-md p-3 text-sm text-gray-700">
+              <div className="bg-stone-50 rounded-md p-3 text-sm text-stone-700">
                 Return Amount: <span className="font-semibold">{computedReturnAmount.toFixed(2)}</span>
               </div>
 
@@ -5960,14 +5916,14 @@ export default function DistributionInvoicesPage() {
                     setShowReturnModal(false);
                     setReturnInvoice(null);
                   }}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="px-4 py-2 border border-stone-300 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={returnSaving}
-                  className="px-4 py-2 bg-green-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                  className="px-4 py-2 bg-stone-900 border border-transparent rounded-md text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-50"
                 >
                   {returnSaving ? 'Processing...' : 'Process Return'}
                 </button>
@@ -5978,12 +5934,12 @@ export default function DistributionInvoicesPage() {
       )}
 
       {viewInvoice && (
-        <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white/95 rounded-2xl shadow-2xl max-w-2xl w-11/12 md:w-[680px] max-h-[90vh] overflow-hidden flex flex-col border border-white/70">
-            <div className="flex items-start justify-between px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-cyan-50">
+        <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/50">
+          <div className="bg-white rounded-lg max-w-2xl w-11/12 md:w-[680px] max-h-[90vh] overflow-hidden flex flex-col border border-stone-200">
+            <div className="flex items-start justify-between px-4 py-3 border-b border-stone-100 bg-stone-50">
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Invoice {viewInvoice.invoice_number}</h3>
-                <p className="text-xs text-gray-500">
+                <h3 className="text-base font-semibold text-stone-900">Invoice {viewInvoice.invoice_number}</h3>
+                <p className="text-xs text-stone-500">
                   {viewInvoice.customer?.shop_name || 'Unknown customer'}
                   {viewInvoice.customer?.customer_code ? ` (${viewInvoice.customer.customer_code})` : ''}
                 </p>
@@ -5991,28 +5947,28 @@ export default function DistributionInvoicesPage() {
               <button
                 type="button"
                 onClick={() => setViewInvoice(null)}
-                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 hover:text-stone-700 hover:bg-stone-50"
               >
                 ✕
               </button>
             </div>
 
-            <div className="invoice-return-modal-scroll flex-1 overflow-y-auto overscroll-contain p-4 space-y-3 text-sm text-gray-700">
+            <div className="invoice-return-modal-scroll flex-1 overflow-y-auto overscroll-contain p-4 space-y-3 text-sm text-stone-700">
               <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
                 <div>
-                  <div className="text-gray-500">Invoice Date & Time</div>
+                  <div className="text-stone-500">Invoice Date & Time</div>
                   <div className="font-medium">{formatDateTimeDisplay(viewInvoice.created_at || viewInvoice.invoice_date)}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-gray-500">Status</div>
-                  <div className="inline-flex px-2 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-700">
+                  <div className="text-stone-500">Status</div>
+                  <div className="inline-flex px-2 py-0.5 rounded-full bg-stone-100 text-[11px] font-medium text-stone-700">
                     {viewInvoice.status}
                   </div>
                 </div>
               </div>
 
-              <div className="border border-gray-200 rounded-xl overflow-hidden mt-1 bg-white shadow-sm">
-                <div className="bg-gradient-to-r from-emerald-50 to-cyan-50 px-3 py-2 text-xs font-semibold text-gray-700 flex items-center justify-between">
+              <div className="border border-stone-200 rounded-lg overflow-hidden mt-1 bg-white">
+                <div className="bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 flex items-center justify-between">
                   <span>Invoice Items Preview</span>
                   <span className="inline-flex items-center rounded-full bg-white border border-emerald-200 px-2 py-0.5 text-[11px] text-emerald-700">
                     {viewInvoice.items.length} item(s)
@@ -6020,11 +5976,11 @@ export default function DistributionInvoicesPage() {
                 </div>
 
                 {viewInvoice.items.length === 0 ? (
-                  <div className="px-3 py-3 text-xs text-gray-500">No items recorded on this invoice.</div>
+                  <div className="px-3 py-3 text-xs text-stone-500">No items recorded on this invoice.</div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="min-w-full text-xs sm:text-sm">
-                      <thead className="bg-gray-50 text-gray-600">
+                      <thead className="bg-stone-50 text-stone-600">
                         <tr>
                           <th className="px-3 py-2 text-left font-semibold">Item</th>
                           <th className="px-3 py-2 text-left font-semibold">Code</th>
@@ -6034,7 +5990,7 @@ export default function DistributionInvoicesPage() {
                           <th className="px-3 py-2 text-right font-semibold">Total</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100">
+                      <tbody className="divide-y divide-stone-100">
                         {viewInvoice.items.map((item, index) => {
                           const qty = Number(item.quantity) || 0;
                           const unitPrice = Number(item.unit_price) || 0;
@@ -6042,13 +5998,13 @@ export default function DistributionInvoicesPage() {
                           const lineTotal = qty * unitPrice;
 
                           return (
-                            <tr key={item.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                              <td className="px-3 py-2 font-medium text-gray-800">{item.item_name}</td>
-                              <td className="px-3 py-2 text-gray-600">{item.item_code}</td>
-                              <td className="px-3 py-2 text-right text-gray-700">{qty.toFixed(2)}</td>
-                              <td className="px-3 py-2 text-right text-gray-700">{unitPrice.toFixed(2)}</td>
-                              <td className="px-3 py-2 text-right text-gray-700">{lineDiscount.toFixed(2)}</td>
-                              <td className="px-3 py-2 text-right font-semibold text-gray-900">{lineTotal.toFixed(2)}</td>
+                            <tr key={item.id} className={index % 2 === 0 ? 'bg-white' : 'bg-stone-50'}>
+                              <td className="px-3 py-2 font-medium text-stone-800">{item.item_name}</td>
+                              <td className="px-3 py-2 text-stone-600">{item.item_code}</td>
+                              <td className="px-3 py-2 text-right text-stone-700">{qty.toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right text-stone-700">{unitPrice.toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right text-stone-700">{lineDiscount.toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right font-semibold text-stone-900">{lineTotal.toFixed(2)}</td>
                             </tr>
                           );
                         })}
@@ -6108,23 +6064,23 @@ export default function DistributionInvoicesPage() {
 
                 return (
                   <div className="mt-1 space-y-1 text-xs sm:text-sm">
-                    <div className="flex justify-between text-gray-700">
+                    <div className="flex justify-between text-stone-700">
                       <span>Subtotal</span>
                       <span>{subtotalVal.toFixed(2)}</span>
                     </div>
                     {discountVal > 0 && (
-                      <div className="flex justify-between text-gray-700">
+                      <div className="flex justify-between text-stone-700">
                         <span>Discount</span>
                         <span>-{discountVal.toFixed(2)}</span>
                       </div>
                     )}
                     {effectiveReturnAmount > 0 && (
-                      <div className="flex justify-between text-gray-700">
+                      <div className="flex justify-between text-stone-700">
                         <span>Returns</span>
                         <span>-{effectiveReturnAmount.toFixed(2)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-gray-900 font-semibold border-t border-dashed border-gray-200 pt-1 mt-1">
+                    <div className="flex justify-between text-stone-900 font-semibold border-t border-dashed border-stone-200 pt-1 mt-1">
                       <span>Total</span>
                       <span>{totalVal.toFixed(2)}</span>
                     </div>
@@ -6132,10 +6088,10 @@ export default function DistributionInvoicesPage() {
                 );
               })()}
 
-              <div className="rounded-lg border border-emerald-100 bg-emerald-50/40 p-3 text-xs text-slate-700 space-y-2">
+              <div className="rounded-lg border border-emerald-100 bg-emerald-50/40 p-3 text-xs text-stone-700 space-y-2">
                 <div className="font-semibold text-emerald-800">Payment Details</div>
                 {(viewInvoice.payments || []).length === 0 ? (
-                  <p className="text-slate-500">No payments recorded.</p>
+                  <p className="text-stone-500">No payments recorded.</p>
                 ) : (
                   <div className="space-y-2">
                     {viewInvoice.payments?.map((payment, index) => (
@@ -6157,8 +6113,8 @@ export default function DistributionInvoicesPage() {
 
               {((viewInvoice.ref_latitude != null && viewInvoice.ref_longitude != null) ||
                 (viewInvoice.billing_latitude != null && viewInvoice.billing_longitude != null)) && (
-                <div className="rounded-lg border border-cyan-100 bg-cyan-50/50 p-3 text-xs text-slate-700 space-y-2">
-                  <div className="font-semibold text-cyan-800">GPS Tracking</div>
+                <div className="rounded-lg border border-stone-100 bg-stone-50 p-3 text-xs text-stone-700 space-y-2">
+                  <div className="font-semibold text-stone-800">GPS Tracking</div>
                   {viewInvoice.ref_latitude != null && viewInvoice.ref_longitude != null && (
                     <div>
                       <span className="font-medium">Ref:</span>{' '}
@@ -6178,23 +6134,23 @@ export default function DistributionInvoicesPage() {
 
               {viewInvoice.notes && (
                 <div className="mt-2">
-                  <div className="text-xs font-semibold text-gray-600 mb-1">Notes</div>
-                  <pre className="text-[11px] sm:text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
+                  <div className="text-xs font-semibold text-stone-600 mb-1">Notes</div>
+                  <pre className="text-[11px] sm:text-xs text-stone-700 bg-stone-50 border border-stone-200 rounded-md p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
                     {viewInvoice.notes}
                   </pre>
                 </div>
               )}
             </div>
 
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-              <div className="text-[11px] text-gray-500">
+            <div className="px-4 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between">
+              <div className="text-[11px] text-stone-500">
                 Invoice ID: {viewInvoice.id}
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setViewInvoice(null)}
-                  className="px-3 py-1.5 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100"
+                  className="px-3 py-1.5 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-100"
                 >
                   Close
                 </button>
@@ -6204,7 +6160,7 @@ export default function DistributionInvoicesPage() {
                     setViewInvoice(null);
                     openReceiptPreview(viewInvoice);
                   }}
-                  className="px-3 py-1.5 text-xs rounded-md bg-blue-600 text-white hover:bg-blue-700"
+                  className="px-3 py-1.5 text-xs rounded-md bg-stone-900 text-white hover:bg-stone-700"
                 >
                   POS Preview
                 </button>
@@ -6294,35 +6250,35 @@ export default function DistributionInvoicesPage() {
         const outstanding = Math.max(0, total - effectivePaid);
 
         return (
-          <div className="receipt-preview-modal fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6">
-            <div className="receipt-preview-shell flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+          <div className="receipt-preview-modal fixed inset-0 z-[70] flex items-center justify-center bg-stone-900/50 p-3 sm:p-6">
+            <div className="receipt-preview-shell flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-stone-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">POS Receipt Preview</h3>
-                  <p className="text-xs text-slate-500">Choose the paper roll width before sending to the paired POS printer.</p>
+                  <h3 className="text-base font-bold text-stone-900">POS Receipt Preview</h3>
+                  <p className="text-xs text-stone-500">Choose the paper roll width before sending to the paired POS printer.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <select
                     value={receiptPaperWidth}
                     onChange={(event) => setReceiptPaperWidth(event.target.value as '54mm' | '80mm')}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                    className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
                   >
                     <option value="54mm">54mm roll</option>
                     <option value="80mm">80mm roll</option>
                   </select>
-                  <button type="button" onClick={() => setReceiptPreviewInvoice(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700">Close</button>
-                  <button type="button" onClick={printReceiptPreview} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Print</button>
+                  <button type="button" onClick={() => setReceiptPreviewInvoice(null)} className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-700">Close</button>
+                  <button type="button" onClick={printReceiptPreview} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700">Print</button>
                 </div>
               </div>
 
               <div className="receipt-preview-stage flex-1 overflow-auto p-5">
                 <article
-                  className={`pos-receipt pos-receipt--${receiptPaperWidth === '54mm' ? '54' : '80'} mx-auto bg-white text-slate-900 shadow-lg`}
+                  className={`pos-receipt pos-receipt--${receiptPaperWidth === '54mm' ? '54' : '80'} mx-auto bg-white text-stone-900 `}
                   style={{ '--receipt-width': receiptPaperWidth } as CSSProperties}
                 >
                   <header className="receipt-header text-center">
                     {receiptCompany.logo_url && <img src={receiptCompany.logo_url} alt="Company logo" className="mx-auto mb-2 max-h-16 max-w-[80%] object-contain" />}
-                    <h1 className="text-lg font-extrabold">{receiptCompany.name || 'Company'}</h1>
+                    <h1 className="text-lg font-semibold">{receiptCompany.name || 'Company'}</h1>
                     {receiptCompany.address && <p>{receiptCompany.address}</p>}
                     {receiptCompany.phone && <p>Tel: {receiptCompany.phone}</p>}
                     {receiptCompany.email && <p>{receiptCompany.email}</p>}
@@ -6422,7 +6378,7 @@ export default function DistributionInvoicesPage() {
         );
       })()}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{invoiceWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-lg bg-white"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{invoiceWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
 
       <style jsx global>{`
         .pos-receipt {

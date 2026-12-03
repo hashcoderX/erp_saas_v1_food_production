@@ -39,6 +39,9 @@ class SummaryReportController extends Controller
             'stock' => $this->stock(),
             'vehicle-loading' => $this->vehicleLoading(),
             'distribution' => $this->distribution(),
+            'orders' => $this->orders(),
+            'outlet-sales' => $this->outletSales(),
+            'overview' => $this->overview(),
             default => abort(response()->json(['message' => 'Unknown summary report.'], 404)),
         };
 
@@ -796,6 +799,234 @@ class SummaryReportController extends Controller
                 'Cash collected = customer payments dated inside the period, including cheques not yet cleared; bounced and returned cheques are excluded.',
                 'Collected vs net sales compares cash received in the period with net sales of the period; payments for older invoices are included, so it can exceed 100%.',
                 'Receivables at period end = invoice totals − amounts paid, for invoices up to that date (payments made after the date are added back).',
+            ],
+        ];
+    }
+
+    // ---------------------------------------------------------------------
+    // Orders
+    // ---------------------------------------------------------------------
+
+    private function orders(): array
+    {
+        $stats = function (Carbon $a, Carbon $b) {
+            $r = DB::table('orders')->whereBetween(DB::raw('DATE(order_date)'), [$a->toDateString(), $b->toDateString()])
+                ->selectRaw("COUNT(*) n, COALESCE(SUM(total_amount),0) value,
+                    SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) pending,
+                    SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) rejected,
+                    SUM(CASE WHEN status IN ('invoiced','completed') THEN 1 ELSE 0 END) invoiced,
+                    SUM(CASE WHEN status IN ('accepted','do_created') THEN 1 ELSE 0 END) in_progress,
+                    SUM(CASE WHEN order_type = 'outlet_order' THEN 1 ELSE 0 END) outlet,
+                    SUM(CASE WHEN order_type = 'factory_order' THEN 1 ELSE 0 END) factory")
+                ->first();
+
+            return [
+                'count' => (int) $r->n, 'value' => round((float) $r->value, 2), 'pending' => (int) $r->pending, 'rejected' => (int) $r->rejected,
+                'invoiced' => (int) $r->invoiced, 'in_progress' => (int) $r->in_progress, 'outlet' => (int) $r->outlet, 'factory' => (int) $r->factory,
+                'fulfilment' => $r->n > 0 ? round($r->invoiced / $r->n * 100, 1) : null,
+            ];
+        };
+        [$a, $b, $pa, $pb] = [$this->from, $this->to, $this->prevFrom, $this->prevTo];
+        $s = $stats($a, $b);
+        $p = $stats($pa, $pb);
+
+        $byOutlet = DB::table('orders as o')->leftJoin('outlets as ot', 'ot.id', '=', 'o.outlet_id')
+            ->whereBetween(DB::raw('DATE(o.order_date)'), [$a->toDateString(), $b->toDateString()])
+            ->groupBy('ot.name')
+            ->selectRaw("COALESCE(ot.name, 'Factory / no outlet') outlet, COUNT(*) orders, COALESCE(SUM(o.total_amount),0) value, SUM(CASE WHEN o.status = 'pending' THEN 1 ELSE 0 END) pending")
+            ->orderByDesc('value')->limit(10)->get()
+            ->map(fn ($r) => ['outlet' => $r->outlet, 'orders' => (int) $r->orders, 'value' => round((float) $r->value, 2), 'pending' => (int) $r->pending]);
+
+        return [
+            'title' => 'Orders summary',
+            'kpis' => [
+                $this->kpi('orders', 'Orders received', $s['count'], $p['count'], 'count', 'up'),
+                $this->kpi('order_value', 'Order value', $s['value'], $p['value'], 'lkr', 'up'),
+                $this->kpi('pending', 'Waiting to be accepted', $s['pending'], $p['pending'], 'count', 'down'),
+                $this->kpi('in_progress', 'Accepted, not yet invoiced', $s['in_progress'], $p['in_progress'], 'count', 'down'),
+                $this->kpi('fulfilment', 'Invoiced or completed', $s['fulfilment'], $p['fulfilment'], 'pct', 'up'),
+                $this->kpi('rejected', 'Rejected', $s['rejected'], $p['rejected'], 'count', 'down'),
+            ],
+            'sections' => [[
+                'title' => 'Orders by outlet',
+                'columns' => [
+                    ['key' => 'outlet', 'label' => 'Outlet'],
+                    ['key' => 'orders', 'label' => 'Orders', 'unit' => 'count'],
+                    ['key' => 'pending', 'label' => 'Pending', 'unit' => 'count'],
+                    ['key' => 'value', 'label' => 'Value', 'unit' => 'lkr'],
+                ],
+                'rows' => $byOutlet->values(),
+            ]],
+            'notes' => ['Orders are counted on their order date. "Invoiced or completed" is the share of the period\'s orders that have reached an invoice.'],
+        ];
+    }
+
+    // ---------------------------------------------------------------------
+    // Outlet sales
+    // ---------------------------------------------------------------------
+
+    private function outletSales(): array
+    {
+        $base = fn (Carbon $a, Carbon $b) => DB::table('outlet_sales')
+            ->whereBetween('sale_date', [$a->copy()->startOfDay(), $b->copy()->endOfDay()])
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'exact_invoice'));
+        $stats = function (Carbon $a, Carbon $b) use ($base) {
+            $r = $base($a, $b)->selectRaw('COUNT(*) n, COALESCE(SUM(total_amount),0) sales, COALESCE(SUM(discount_amount),0) discount, COALESCE(SUM(balance_amount),0) credit, COALESCE(SUM(total_quantity),0) qty')->first();
+
+            return ['count' => (int) $r->n, 'sales' => round((float) $r->sales, 2), 'discount' => round((float) $r->discount, 2), 'credit' => round((float) $r->credit, 2), 'qty' => (float) $r->qty, 'avg' => $r->n > 0 ? round($r->sales / $r->n, 2) : null];
+        };
+        [$a, $b, $pa, $pb] = [$this->from, $this->to, $this->prevFrom, $this->prevTo];
+        $s = $stats($a, $b);
+        $p = $stats($pa, $pb);
+
+        $byOutlet = DB::table('outlet_sales as s')->leftJoin('outlets as o', 'o.id', '=', 's.outlet_id')
+            ->whereBetween('s.sale_date', [$a->copy()->startOfDay(), $b->copy()->endOfDay()])
+            ->where(fn ($q) => $q->whereNull('s.status')->orWhere('s.status', 'exact_invoice'))
+            ->groupBy('o.name')
+            ->selectRaw("COALESCE(o.name, 'Unknown outlet') outlet, COUNT(*) bills, COALESCE(SUM(s.total_amount),0) sales, COALESCE(SUM(s.balance_amount),0) credit")
+            ->orderByDesc('sales')->get()
+            ->map(fn ($r) => ['outlet' => $r->outlet, 'bills' => (int) $r->bills, 'sales' => round((float) $r->sales, 2), 'credit' => round((float) $r->credit, 2), 'share' => $s['sales'] > 0 ? round($r->sales / $s['sales'] * 100, 1) : 0]);
+
+        $byPayment = $base($a, $b)->groupBy('payment_type')->selectRaw("COALESCE(payment_type, 'cash') method, COUNT(*) bills, COALESCE(SUM(paid_amount),0) paid")->orderByDesc('paid')->get()
+            ->map(fn ($r) => ['method' => ucfirst(str_replace('_', ' ', (string) $r->method)), 'bills' => (int) $r->bills, 'paid' => round((float) $r->paid, 2)]);
+
+        return [
+            'title' => 'Outlet sales summary',
+            'kpis' => [
+                $this->kpi('sales', 'Outlet sales', $s['sales'], $p['sales'], 'lkr', 'up'),
+                $this->kpi('bills', 'Bills', $s['count'], $p['count'], 'count', 'up'),
+                $this->kpi('avg', 'Average bill', $s['avg'], $p['avg'], 'lkr', 'up'),
+                $this->kpi('discount', 'Discounts given', $s['discount'], $p['discount'], 'lkr', 'down'),
+                $this->kpi('credit', 'Sold on credit (unpaid)', $s['credit'], $p['credit'], 'lkr', 'down'),
+                $this->kpi('qty', 'Items sold', $s['qty'], $p['qty'], 'count', 'up'),
+            ],
+            'sections' => [
+                [
+                    'title' => 'Sales by outlet',
+                    'columns' => [
+                        ['key' => 'outlet', 'label' => 'Outlet'],
+                        ['key' => 'bills', 'label' => 'Bills', 'unit' => 'count'],
+                        ['key' => 'sales', 'label' => 'Sales', 'unit' => 'lkr'],
+                        ['key' => 'share', 'label' => 'Share', 'unit' => 'pct'],
+                        ['key' => 'credit', 'label' => 'Unpaid', 'unit' => 'lkr'],
+                    ],
+                    'rows' => $byOutlet->values(),
+                    'total' => ['outlet' => 'Total', 'bills' => $s['count'], 'sales' => $s['sales'], 'share' => $s['sales'] > 0 ? 100 : 0, 'credit' => $s['credit']],
+                ],
+                [
+                    'title' => 'How customers paid',
+                    'columns' => [
+                        ['key' => 'method', 'label' => 'Method'],
+                        ['key' => 'bills', 'label' => 'Bills', 'unit' => 'count'],
+                        ['key' => 'paid', 'label' => 'Amount paid', 'unit' => 'lkr'],
+                    ],
+                    'rows' => $byPayment->values(),
+                ],
+            ],
+            'notes' => ['Point-of-sale bills only; outlet orders become sales when they are invoiced (see Distribution).'],
+        ];
+    }
+
+    // ---------------------------------------------------------------------
+    // Business overview: every area on one page
+    // ---------------------------------------------------------------------
+
+    private function overview(): array
+    {
+        [$a, $b, $pa, $pb] = [$this->from, $this->to, $this->prevFrom, $this->prevTo];
+        $d = fn (Carbon $x) => $x->toDateString();
+        $has = fn (string $t) => Schema::hasTable($t);
+
+        $invoiceSales = fn (Carbon $x, Carbon $y) => $has('distribution_invoices') ? (float) DB::table('distribution_invoices')->whereBetween('invoice_date', [$d($x), $d($y)])
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'cancelled'))
+            ->where(fn ($q) => $q->whereNull('is_dispatch_order')->orWhere('is_dispatch_order', false))->sum('total') : 0.0;
+        $outlet = fn (Carbon $x, Carbon $y) => $has('outlet_sales') ? (float) DB::table('outlet_sales')->whereBetween('sale_date', [$x->copy()->startOfDay(), $y->copy()->endOfDay()])
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'exact_invoice'))->sum('total_amount') : 0.0;
+        $collections = fn (Carbon $x, Carbon $y) => $has('distribution_payments') ? (float) DB::table('distribution_payments')->whereBetween('payment_date', [$d($x), $d($y)])
+            ->whereNotIn('status', ['pending', 'bounced', 'returned', 'cancelled'])->sum('amount') : 0.0;
+        $purchases = fn (Carbon $x, Carbon $y) => $has('goods_received_notes') ? (float) DB::table('goods_received_notes')->whereBetween('received_date', [$d($x), $d($y)])
+            ->where(fn ($q) => $q->whereNull('store_status')->orWhere('store_status', '!=', 'rejected'))->sum('net_amount') : 0.0;
+        $produced = fn (Carbon $x, Carbon $y) => $has('production_orders') ? (float) DB::table('production_orders')->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$x->copy()->startOfDay(), $y->copy()->endOfDay()])->sum('produced_quantity') : 0.0;
+        $loads = fn (Carbon $x, Carbon $y) => $has('loads') ? DB::table('loads')->whereBetween('load_date', [$d($x), $d($y)])->count() : 0;
+        $orders = fn (Carbon $x, Carbon $y) => $has('orders') ? DB::table('orders')->whereBetween(DB::raw('DATE(order_date)'), [$d($x), $d($y)])->count() : 0;
+        $present = fn (Carbon $x, Carbon $y) => $has('attendance') ? DB::table('attendance')->whereBetween('date', [$d($x), $d($y)])->whereIn('status', ['present', 'late', 'half_day'])->count() : 0;
+
+        $sales = $invoiceSales($a, $b) + $outlet($a, $b);
+        $salesPrev = $invoiceSales($pa, $pb) + $outlet($pa, $pb);
+
+        $company = DB::table('companies')->orderBy('id')->first();
+        $cash = (float) ($company->current_cash_balance ?? 0);
+        $bank = $has('company_bank_accounts') ? (float) DB::table('company_bank_accounts')->sum('current_balance') : 0.0;
+        $receivable = $has('distribution_invoices') ? (float) DB::table('distribution_invoices')->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'cancelled'))
+            ->where(fn ($q) => $q->whereNull('is_dispatch_order')->orWhere('is_dispatch_order', false))->selectRaw('COALESCE(SUM(GREATEST(total - paid_amount, 0)),0) v')->value('v') : 0.0;
+        $payable = $has('goods_received_notes') ? (float) DB::table('goods_received_notes')->where(fn ($q) => $q->whereNull('store_status')->orWhere('store_status', '!=', 'rejected'))
+            ->selectRaw('COALESCE(SUM(GREATEST(net_amount - paid_amount, 0)),0) v')->value('v') : 0.0;
+
+        // Things waiting for someone, right now.
+        $count = fn (string $table, callable $where) => $has($table) ? $where(DB::table($table))->count() : 0;
+        $attention = array_values(array_filter([
+            ['label' => 'Orders waiting to be accepted', 'count' => $count('orders', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/orders', 'area' => 'Orders'],
+            ['label' => 'Supplier payments waiting for approval', 'count' => $count('grn_payments', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/accounts/main-account', 'area' => 'Accounts'],
+            ['label' => 'Customer bank transfers to accept', 'count' => $count('distribution_payments', fn ($q) => $q->where('status', 'pending')->where('payment_method', 'bank_transfer')), 'link' => '/dashboard/accounts/main-account', 'area' => 'Accounts'],
+            ['label' => 'Outlet takings to accept', 'count' => $count('outlet_cash_drawer_transfers', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/accounts/main-account', 'area' => 'Accounts'],
+            ['label' => 'Route cash handovers to accept', 'count' => $count('delivery_completion_cash_transfers', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/accounts/main-account', 'area' => 'Accounts'],
+            ['label' => 'GRNs waiting for the store', 'count' => $count('goods_received_notes', fn ($q) => $q->where('store_status', 'pending')), 'link' => '/dashboard/purchasing/grn', 'area' => 'Purchasing'],
+            ['label' => 'Sales returns waiting for approval', 'count' => $count('distribution_returns', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/distribution/returns', 'area' => 'Distribution'],
+            ['label' => 'Leave requests waiting', 'count' => $count('leaves', fn ($q) => $q->whereIn('status', ['pending', 'section_head_approved'])), 'link' => '/dashboard/hrm/leaves', 'area' => 'HRM'],
+            ['label' => 'Payslips not approved', 'count' => $count('payrolls', fn ($q) => $q->where('status', 'pending')), 'link' => '/dashboard/hrm/payroll', 'area' => 'HRM'],
+            ['label' => 'Items at or below minimum stock', 'count' => $count('inventory_items', fn ($q) => $q->where('minimum_stock', '>', 0)->whereColumn('current_stock', '<=', 'minimum_stock')), 'link' => '/dashboard/reports/stock/full', 'area' => 'Stock'],
+            ['label' => 'Items out of stock', 'count' => $count('inventory_items', fn ($q) => $q->where('current_stock', '<=', 0)), 'link' => '/dashboard/reports/stock/full', 'area' => 'Stock'],
+            ['label' => 'Loads still on the road', 'count' => $count('loads', fn ($q) => $q->whereNotIn('status', ['delivered', 'completed', 'cancelled'])), 'link' => '/dashboard/vehicle-loading', 'area' => 'Vehicle loading'],
+            ['label' => 'Received cheques not yet cleared', 'count' => $count('cheque_registry_entries', fn ($q) => $q->where('direction', 'received')->whereIn('lifecycle_status', ['registered', 'deposited'])), 'link' => '/dashboard/accounts/cheque-registry', 'area' => 'Accounts'],
+        ], fn ($x) => $x['count'] > 0));
+
+        // Each area's own summary, trimmed to its key figures and first table.
+        $areas = [];
+        foreach ([
+            'distribution' => 'Distribution', 'outlet-sales' => 'Outlet sales', 'orders' => 'Orders', 'production' => 'Production',
+            'purchasing' => 'Purchasing', 'stock' => 'Stock', 'vehicle-loading' => 'Vehicle loading', 'hrm' => 'HRM',
+        ] as $key => $title) {
+            try {
+                $r = match ($key) {
+                    'distribution' => $this->distribution(), 'outlet-sales' => $this->outletSales(), 'orders' => $this->orders(),
+                    'production' => $this->production(), 'purchasing' => $this->purchasing(), 'stock' => $this->stock(),
+                    'vehicle-loading' => $this->vehicleLoading(), 'hrm' => $this->hrm(),
+                };
+                $section = $r['sections'][0] ?? null;
+                if ($section && isset($section['rows'])) {
+                    $section['rows'] = collect($section['rows'])->take(8)->values();
+                }
+                $areas[] = ['key' => $key, 'title' => $title, 'kpis' => $r['kpis'], 'section' => $section, 'link' => "/dashboard/reports/summary/{$key}"];
+            } catch (\Throwable $e) {
+                $areas[] = ['key' => $key, 'title' => $title, 'kpis' => [], 'section' => null, 'link' => "/dashboard/reports/summary/{$key}", 'error' => 'This area could not be summarised: ' . $e->getMessage()];
+            }
+        }
+
+        return [
+            'title' => 'Business overview',
+            'kpis' => [
+                $this->kpi('sales', 'Total sales (invoices + outlets)', round($sales, 2), round($salesPrev, 2), 'lkr', 'up'),
+                $this->kpi('collections', 'Collected from customers', round($collections($a, $b), 2), round($collections($pa, $pb), 2), 'lkr', 'up'),
+                $this->kpi('purchases', 'Goods received from suppliers', round($purchases($a, $b), 2), round($purchases($pa, $pb), 2), 'lkr', null),
+                $this->kpi('produced', 'Units produced', $produced($a, $b), $produced($pa, $pb), 'count', 'up'),
+                $this->kpi('orders', 'Orders received', $orders($a, $b), $orders($pa, $pb), 'count', 'up'),
+                $this->kpi('loads', 'Loads dispatched', $loads($a, $b), $loads($pa, $pb), 'count', null),
+                $this->kpi('attendance', 'Attendance marked present', $present($a, $b), $present($pa, $pb), 'count', 'up'),
+            ],
+            'position' => [
+                ['label' => 'Cash in hand (main account)', 'value' => round($cash, 2)],
+                ['label' => 'Bank balances', 'value' => round($bank, 2)],
+                ['label' => 'Owed by customers', 'value' => round($receivable, 2)],
+                ['label' => 'Owed to suppliers', 'value' => round($payable, 2)],
+            ],
+            'attention' => $attention,
+            'areas' => $areas,
+            'sections' => [],
+            'notes' => [
+                'Figures for the chosen period are compared with the period of the same length just before it.',
+                'Cash, bank, customer and supplier balances and the "Needs attention" list are as they stand now, whatever period is chosen.',
+                'Each area links to its full summary.',
             ],
         ];
     }

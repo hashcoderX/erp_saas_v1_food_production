@@ -14,6 +14,8 @@ interface Supplier {
   phone: string;
   address: string;
   company: string;
+  vat_registered?: boolean;
+  vat_number?: string | null;
   status: 'active' | 'inactive';
   outstanding_balance: number;
   created_at: string;
@@ -46,6 +48,8 @@ export default function Suppliers() {
     phone: '',
     address: '',
     company: '',
+    vat_registered: false,
+    vat_number: '',
     status: 'active' as 'active' | 'inactive',
     outstanding_balance: 0,
   });
@@ -318,6 +322,8 @@ export default function Suppliers() {
       phone: supplier.phone,
       address: supplier.address,
       company: supplier.company,
+      vat_registered: Boolean(supplier.vat_registered),
+      vat_number: supplier.vat_number || '',
       status: supplier.status,
       outstanding_balance: supplier.outstanding_balance,
     });
@@ -351,6 +357,8 @@ export default function Suppliers() {
       phone: '',
       address: '',
       company: '',
+      vat_registered: false,
+      vat_number: '',
       status: 'active',
       outstanding_balance: 0,
     });
@@ -640,6 +648,24 @@ export default function Suppliers() {
                       className={supplierFieldClass}
                       placeholder="If different from the supplier name"
                     />
+                  </div>
+                  <div className="sm:col-span-2 rounded-md border border-stone-200 p-3">
+                    <label className="flex items-start gap-3">
+                      <input type="checkbox" checked={formData.vat_registered} onChange={(e) => setFormData({ ...formData, vat_registered: e.target.checked })} className="mt-1 h-4 w-4 rounded border-stone-300" />
+                      <span>
+                        <span className="block text-sm font-medium text-stone-800">Supplier is VAT registered</span>
+                        <span className="block text-xs text-stone-500">Their invoices include VAT that your business can claim back (only when your company is VAT registered).</span>
+                      </span>
+                    </label>
+                    {formData.vat_registered && (
+                      <input
+                        type="text"
+                        value={formData.vat_number}
+                        onChange={(e) => setFormData({ ...formData, vat_number: e.target.value })}
+                        className={`mt-2 ${supplierFieldClass}`}
+                        placeholder="Supplier's VAT registration no."
+                      />
+                    )}
                   </div>
                   <fieldset className="sm:col-span-2">
                     <legend className={supplierLabelClass}>Status</legend>

@@ -867,6 +867,13 @@ class DistributionInvoiceController extends Controller
         $outstanding = max(0, (float) $invoice->total - $paid);
 
         $invoiceDate = $invoice->invoice_date ? date('Y-m-d', strtotime((string) $invoice->invoice_date)) : '';
+        // VAT-registered companies issue a tax invoice: VAT number, and the VAT included in the total.
+        $vatRate = \App\Support\VatSettings::rateOn($invoice->invoice_date);
+        $vatNo = \App\Support\VatSettings::get()['number'];
+        $vatAmount = $vatRate ? \App\Support\VatSettings::vatIn((float) $invoice->total, $vatRate) : 0.0;
+        $docTitle = $vatRate ? 'TAX INVOICE' : 'INVOICE';
+        $vatHeader = $vatRate && $vatNo ? '<h2>VAT Reg. No: ' . $escape($vatNo) . '</h2>' : '';
+        $vatRows = $vatRate ? '<tr><td>Value excluding VAT</td><td class="right">' . $money((float) $invoice->total - $vatAmount) . '</td></tr><tr><td>VAT ' . rtrim(rtrim(number_format($vatRate, 2), '0'), '.') . '% (included)</td><td class="right">' . $money($vatAmount) . '</td></tr>' : '';
         $html = '<!doctype html><html><head><meta charset="utf-8"><style>
             @page { margin: 12mm; }
             * { box-sizing: border-box; } body { font-family: DejaVu Sans, sans-serif; color: #172033; font-size: 10px; margin: 0; }
@@ -877,12 +884,12 @@ class DistributionInvoiceController extends Controller
             .summary { width: 50%; margin-left: auto; margin-top: 8px; } .summary td { border: 0; padding: 3px; } .total td { border-top: 2px solid #079669; font-weight: bold; font-size: 12px; }
             .footer { text-align: center; color: #687585; margin-top: 18px; border-top: 1px solid #dce7e4; padding-top: 8px; }
         </style></head><body>
-            <div class="header">' . ($logo ? '<img class="logo" src="' . $logo . '">' : '') . '<h1>' . $escape($brandingCompany?->name ?: $company?->name ?: 'Company') . '</h1>' . (($brandingCompany?->address ?: $company?->address) ? '<h2>' . $escape($brandingCompany?->address ?: $company?->address) . '</h2>' : '') . (($brandingCompany?->phone ?: $company?->phone) ? '<h2>Tel: ' . $escape($brandingCompany?->phone ?: $company?->phone) . '</h2>' : '') . (($brandingCompany?->email ?: $company?->email) ? '<h2>' . $escape($brandingCompany?->email ?: $company?->email) . '</h2>' : '') . '</div>
+            <div class="header">' . ($logo ? '<img class="logo" src="' . $logo . '">' : '') . '<h1>' . $escape($brandingCompany?->name ?: $company?->name ?: 'Company') . '</h1>' . (($brandingCompany?->address ?: $company?->address) ? '<h2>' . $escape($brandingCompany?->address ?: $company?->address) . '</h2>' : '') . (($brandingCompany?->phone ?: $company?->phone) ? '<h2>Tel: ' . $escape($brandingCompany?->phone ?: $company?->phone) . '</h2>' : '') . (($brandingCompany?->email ?: $company?->email) ? '<h2>' . $escape($brandingCompany?->email ?: $company?->email) . '</h2>' : '') . $vatHeader . '<h2 style="margin-top:6px;font-weight:bold;letter-spacing:1px;color:#172033">' . $docTitle . '</h2></div>
             <table class="meta"><tr><td><strong>Invoice:</strong> ' . $escape($invoice->invoice_number) . '<br><strong>Date:</strong> ' . $escape($invoiceDate) . '</td><td class="right"><strong>Customer:</strong><br>' . $escape($invoice->customer?->shop_name) . '<br>' . $escape($invoice->customer?->customer_code) . ($invoice->customer?->address ? '<br>' . $escape($invoice->customer->address) : '') . '</td></tr></table>
             <section><h3>Billing Item Details</h3><table><thead><tr><th>Item</th><th class="right">Qty</th><th class="right">Unit Price</th><th class="right">Amount</th></tr></thead><tbody>' . $itemRows . '</tbody></table></section>
             ' . $returnSection . '
             <section><h3>Payment Details</h3>' . ($paymentRows ? '<table><thead><tr><th>Method</th><th>Date</th><th>Reference / Cheque</th><th class="right">Amount</th></tr></thead><tbody>' . $paymentRows . '</tbody></table>' : '<div>No payments recorded.</div>') . '</section>
-            <table class="summary"><tr><td>Subtotal</td><td class="right">' . $money($invoice->subtotal) . '</td></tr><tr><td>Discount</td><td class="right">-' . $money($invoice->discount) . '</td></tr><tr class="total"><td>Total</td><td class="right">' . $money($invoice->total) . '</td></tr><tr><td>Paid</td><td class="right">' . $money($paid) . '</td></tr><tr><td>Outstanding</td><td class="right">' . $money($outstanding) . '</td></tr></table>
+            <table class="summary"><tr><td>Subtotal</td><td class="right">' . $money($invoice->subtotal) . '</td></tr><tr><td>Discount</td><td class="right">-' . $money($invoice->discount) . '</td></tr><tr class="total"><td>Total' . ($vatRate ? ' (incl. VAT)' : '') . '</td><td class="right">' . $money($invoice->total) . '</td></tr>' . $vatRows . '<tr><td>Paid</td><td class="right">' . $money($paid) . '</td></tr><tr><td>Outstanding</td><td class="right">' . $money($outstanding) . '</td></tr></table>
             <div class="footer">Generated invoice receipt</div>
         </body></html>';
 

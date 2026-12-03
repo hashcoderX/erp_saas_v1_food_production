@@ -1143,14 +1143,14 @@ export default function DistributionPage() {
   const cardModules = visibleModules.filter((module) => isWidgetVisible(module.widgetKey));
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      <main className="w-full space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="text-stone-900">
+      <div className="w-full space-y-8">
         {/* Header */}
         {isWidgetVisible('distribution-hero-card') && (
           <header className="page-enter flex items-end justify-between gap-4 border-b border-stone-200 pb-5">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Distribution</h1>
-              <p className="mt-1 text-sm text-stone-500">Shops, invoices, returns and payments on the road.</p>
+              <h2 className="text-lg font-semibold text-stone-900">Overview</h2>
+              <p className="mt-0.5 text-sm text-stone-500">Shops, invoices, returns and payments on the road.</p>
               {routeLine && <p className="mt-2 text-sm font-medium text-emerald-700">{routeLine}</p>}
             </div>
             <HideButton widgetKey="distribution-hero-card" label="page header" />
@@ -1248,7 +1248,7 @@ export default function DistributionPage() {
                     >
                       <span className="font-medium text-stone-900">
                         {load.load_number || `Load #${load.id}`}
-                        <span className={`ml-2 text-xs font-normal ${load.status === 'in_transit' ? 'text-sky-700' : 'text-amber-700'}`}>
+                        <span className={`ml-2 text-xs font-normal ${load.status === 'in_transit' ? 'text-stone-700' : 'text-amber-700'}`}>
                           {String(load.status || '').replace('_', ' ')}
                         </span>
                       </span>
@@ -1323,13 +1323,13 @@ export default function DistributionPage() {
         )}
 
         {isWidgetVisible('distribution-load-details-modal-pane') && isLoadDetailModalOpen && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-5xl rounded-lg bg-white shadow-xl max-h-[90vh] overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-900/50 p-4">
+            <div className="w-full max-w-5xl rounded-lg bg-white max-h-[90vh] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
                 {isWidgetVisible('distribution-load-details-modal-heading') && (
                   <div>
-                    <h3 className="text-lg font-semibold text-slate-900">Load Details: {selectedLoad?.load_number || (selectedLoad ? `Load #${selectedLoad.id}` : '-')}</h3>
-                    <p className="text-xs text-slate-500">In-transit availability, sold quantity, return details, and financial summary.</p>
+                    <h3 className="text-lg font-semibold text-stone-900">Load Details: {selectedLoad?.load_number || (selectedLoad ? `Load #${selectedLoad.id}` : '-')}</h3>
+                    <p className="text-xs text-stone-500">In-transit availability, sold quantity, return details, and financial summary.</p>
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -1339,53 +1339,53 @@ export default function DistributionPage() {
 
               <div className="overflow-y-auto p-5 space-y-4 max-h-[78vh]">
                 {loadDetailLoading ? (
-                  <p className="text-sm text-slate-500">Loading load details...</p>
+                  <p className="text-sm text-stone-500">Loading load details...</p>
                 ) : loadDetailError ? (
                   <p className="text-sm text-rose-600">{loadDetailError}</p>
                 ) : (
                   isWidgetVisible('distribution-load-details-cards') ? (
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-vehicle') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-vehicle') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-vehicle')}
                         <p className="text-xs text-stone-500">Vehicle</p>
-                        <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.vehicleLabel || '-'}</p>
+                        <p className="text-sm font-semibold text-stone-900 mt-1">{selectedLoad?.vehicleLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-sales-ref') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-sales-ref') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-sales-ref')}
                         <p className="text-xs text-stone-500">Sales Ref</p>
-                        <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.salesRefLabel || '-'}</p>
+                        <p className="text-sm font-semibold text-stone-900 mt-1">{selectedLoad?.salesRefLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-driver') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-driver') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-driver')}
                         <p className="text-xs text-stone-500">Driver</p>
-                        <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.driverLabel || '-'}</p>
+                        <p className="text-sm font-semibold text-stone-900 mt-1">{selectedLoad?.driverLabel || '-'}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-routes') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-routes') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-routes')}
                         <p className="text-xs text-stone-500">Routes</p>
-                        <p className="text-sm font-semibold text-slate-900 mt-1">{selectedLoad?.routeNames?.length ? selectedLoad.routeNames.join(' | ') : '-'}</p>
+                        <p className="text-sm font-semibold text-stone-900 mt-1">{selectedLoad?.routeNames?.length ? selectedLoad.routeNames.join(' | ') : '-'}</p>
                       </div>}
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-loaded-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Loaded Qty</p>{renderModalCardCloseButton('distribution-load-details-card-loaded-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.loadedQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-sold-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Sold Qty</p>{renderModalCardCloseButton('distribution-load-details-card-sold-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.soldQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-return-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Return Qty</p>{renderModalCardCloseButton('distribution-load-details-card-return-qty')}<p className="text-lg font-semibold text-slate-900">{formatNumber(loadDetailTotals.returnQty)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-available-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3"><p className="text-xs text-stone-500">Available Qty</p>{renderModalCardCloseButton('distribution-load-details-card-available-qty')}<p className="text-lg font-semibold tabular-nums text-emerald-700">{formatNumber(loadDetailTotals.availableQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-loaded-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3"><p className="text-xs text-stone-500">Loaded Qty</p>{renderModalCardCloseButton('distribution-load-details-card-loaded-qty')}<p className="text-lg font-semibold text-stone-900">{formatNumber(loadDetailTotals.loadedQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-sold-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3"><p className="text-xs text-stone-500">Sold Qty</p>{renderModalCardCloseButton('distribution-load-details-card-sold-qty')}<p className="text-lg font-semibold text-stone-900">{formatNumber(loadDetailTotals.soldQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-return-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3"><p className="text-xs text-stone-500">Return Qty</p>{renderModalCardCloseButton('distribution-load-details-card-return-qty')}<p className="text-lg font-semibold text-stone-900">{formatNumber(loadDetailTotals.returnQty)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-available-qty') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3"><p className="text-xs text-stone-500">Available Qty</p>{renderModalCardCloseButton('distribution-load-details-card-available-qty')}<p className="text-lg font-semibold tabular-nums text-emerald-700">{formatNumber(loadDetailTotals.availableQty)}</p></div>}
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-invoices') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Invoices</p>{renderModalCardCloseButton('distribution-load-details-card-invoices')}<p className="text-base font-semibold text-slate-900">{loadDetailTotals.invoiceCount}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-total-sales') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Total Sales</p>{renderModalCardCloseButton('distribution-load-details-card-total-sales')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalSales)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-collected') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Collected</p>{renderModalCardCloseButton('distribution-load-details-card-collected')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.totalCollected)}</p></div>}
-                      {isWidgetVisible('distribution-load-details-card-outstanding') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Outstanding</p>{renderModalCardCloseButton('distribution-load-details-card-outstanding')}<p className="text-base font-semibold text-slate-900">{formatNumber(loadDetailTotals.outstanding)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-invoices') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Invoices</p>{renderModalCardCloseButton('distribution-load-details-card-invoices')}<p className="text-base font-semibold text-stone-900">{loadDetailTotals.invoiceCount}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-total-sales') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Total Sales</p>{renderModalCardCloseButton('distribution-load-details-card-total-sales')}<p className="text-base font-semibold text-stone-900">{formatNumber(loadDetailTotals.totalSales)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-collected') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Collected</p>{renderModalCardCloseButton('distribution-load-details-card-collected')}<p className="text-base font-semibold text-stone-900">{formatNumber(loadDetailTotals.totalCollected)}</p></div>}
+                      {isWidgetVisible('distribution-load-details-card-outstanding') && <div className="relative rounded-md border border-stone-200 p-3"><p className="text-xs text-stone-500">Outstanding</p>{renderModalCardCloseButton('distribution-load-details-card-outstanding')}<p className="text-base font-semibold text-stone-900">{formatNumber(loadDetailTotals.outstanding)}</p></div>}
                     </div>
 
                     {isWidgetVisible('distribution-load-details-card-selling-performance') && <div className="relative rounded-md border border-stone-200 bg-white p-4">
                       {renderModalCardCloseButton('distribution-load-details-card-selling-performance')}
                       <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm font-semibold text-slate-900">Selling Performance Preview</h4>
+                        <h4 className="text-sm font-semibold text-stone-900">Selling Performance Preview</h4>
                         
                       </div>
 
@@ -1400,7 +1400,7 @@ export default function DistributionPage() {
                         <div className="rounded-md border border-stone-200 p-3">
                           <div className="flex items-center justify-between mb-1.5 text-xs text-stone-600"><span>Sold Ratio</span><span>{performanceMetrics.soldVsHandledRate.toFixed(1)}%</span></div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-stone-100">
-                            <div className="h-full rounded-full bg-sky-600" style={{ width: `${performanceMetrics.soldVsHandledRate}%` }} />
+                            <div className="h-full rounded-full bg-stone-600" style={{ width: `${performanceMetrics.soldVsHandledRate}%` }} />
                           </div>
                         </div>
 
@@ -1413,25 +1413,25 @@ export default function DistributionPage() {
                       </div>
 
                       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                        <div className="rounded-md border border-stone-200 bg-stone-50 p-3">
                           <p className="text-xs text-stone-500">Collection Efficiency</p>
-                          <p className="text-base font-semibold text-slate-900">{performanceMetrics.collectionRate >= 85 ? 'High' : performanceMetrics.collectionRate >= 60 ? 'Medium' : 'Needs Attention'}</p>
+                          <p className="text-base font-semibold text-stone-900">{performanceMetrics.collectionRate >= 85 ? 'High' : performanceMetrics.collectionRate >= 60 ? 'Medium' : 'Needs Attention'}</p>
                         </div>
                       </div>
                     </div>}
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {isWidgetVisible('distribution-load-details-card-cash-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-cash-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-cash-collection')}
                         <p className="text-xs text-stone-500">Cash Collection</p>
                         <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.cash)}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-bank-transfer') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-bank-transfer') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-bank-transfer')}
                         <p className="text-xs text-stone-500">Bank Transfer</p>
                         <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.bankTransfer)}</p>
                       </div>}
-                      {isWidgetVisible('distribution-load-details-card-cheque-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      {isWidgetVisible('distribution-load-details-card-cheque-collection') && <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-cheque-collection')}
                         <p className="text-xs text-stone-500">Cheque Collection</p>
                         <p className="mt-1 text-base font-semibold tabular-nums text-stone-900">{formatNumber(collectionByMethod.cheque)}</p>
@@ -1456,15 +1456,15 @@ export default function DistributionPage() {
                                 <th className="px-3 py-2 text-right">Amount</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-stone-100">
                               {selectedLoadSummary.payments.cheques.map((chq) => (
                                 <tr key={chq.id}>
-                                  <td className="px-3 py-2 text-slate-800">{chq.payment_number || '-'}</td>
-                                  <td className="px-3 py-2 text-slate-700">{formatDate(chq.payment_date)}</td>
-                                  <td className="px-3 py-2 text-slate-700">{chq.reference_no || '-'}</td>
-                                  <td className="px-3 py-2 text-slate-700">{chq.bank_name || '-'}</td>
-                                  <td className="px-3 py-2 text-slate-700">{chq.status || '-'}</td>
-                                  <td className="px-3 py-2 text-right text-slate-900 font-semibold">{formatNumber(Number(chq.amount || 0))}</td>
+                                  <td className="px-3 py-2 text-stone-800">{chq.payment_number || '-'}</td>
+                                  <td className="px-3 py-2 text-stone-700">{formatDate(chq.payment_date)}</td>
+                                  <td className="px-3 py-2 text-stone-700">{chq.reference_no || '-'}</td>
+                                  <td className="px-3 py-2 text-stone-700">{chq.bank_name || '-'}</td>
+                                  <td className="px-3 py-2 text-stone-700">{chq.status || '-'}</td>
+                                  <td className="px-3 py-2 text-right text-stone-900 font-semibold">{formatNumber(Number(chq.amount || 0))}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -1472,9 +1472,9 @@ export default function DistributionPage() {
                         </div>
                       </div> : null
                     ) : (
-                      isWidgetVisible('distribution-load-details-card-no-cheque') ? <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      isWidgetVisible('distribution-load-details-card-no-cheque') ? <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-no-cheque')}
-                        <p className="text-xs text-slate-600">No cheque collections recorded for this load.</p>
+                        <p className="text-xs text-stone-600">No cheque collections recorded for this load.</p>
                       </div> : null
                     )}
 
@@ -1498,7 +1498,7 @@ export default function DistributionPage() {
                                 <th className="px-3 py-2 text-left">Status</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-stone-100">
                               {selectedLoadSummary.returns.map((ret) => {
                                 const settlementType = String(ret.settlement_type || '').toLowerCase();
                                 const settlementLabel = settlementType === 'bill_deduction'
@@ -1513,14 +1513,14 @@ export default function DistributionPage() {
 
                                 return (
                                   <tr key={ret.id}>
-                                    <td className="px-3 py-2 text-slate-800">{ret.return_number || `RET-${ret.id}`}</td>
-                                    <td className="px-3 py-2 text-slate-700">{formatDate(ret.return_date)}</td>
-                                    <td className="px-3 py-2 text-slate-700">{customerName}{customerCode}</td>
-                                    <td className="px-3 py-2 text-slate-700">{ret.invoice?.invoice_number || '-'}</td>
-                                    <td className="px-3 py-2 text-slate-700">{settlementLabel}</td>
-                                    <td className="px-3 py-2 text-right text-slate-700">{formatNumber(Number(ret.total_quantity || 0))}</td>
-                                    <td className="px-3 py-2 text-right font-semibold text-slate-900">{formatNumber(Number(ret.total_amount || 0))}</td>
-                                    <td className="px-3 py-2 text-slate-700">{ret.status || '-'}</td>
+                                    <td className="px-3 py-2 text-stone-800">{ret.return_number || `RET-${ret.id}`}</td>
+                                    <td className="px-3 py-2 text-stone-700">{formatDate(ret.return_date)}</td>
+                                    <td className="px-3 py-2 text-stone-700">{customerName}{customerCode}</td>
+                                    <td className="px-3 py-2 text-stone-700">{ret.invoice?.invoice_number || '-'}</td>
+                                    <td className="px-3 py-2 text-stone-700">{settlementLabel}</td>
+                                    <td className="px-3 py-2 text-right text-stone-700">{formatNumber(Number(ret.total_quantity || 0))}</td>
+                                    <td className="px-3 py-2 text-right font-semibold text-stone-900">{formatNumber(Number(ret.total_amount || 0))}</td>
+                                    <td className="px-3 py-2 text-stone-700">{ret.status || '-'}</td>
                                   </tr>
                                 );
                               })}
@@ -1529,9 +1529,9 @@ export default function DistributionPage() {
                         </div>
                       </div> : null
                     ) : (
-                      isWidgetVisible('distribution-load-details-card-no-returns') ? <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      isWidgetVisible('distribution-load-details-card-no-returns') ? <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-no-returns')}
-                        <p className="text-xs text-slate-600">No returns recorded for this load period.</p>
+                        <p className="text-xs text-stone-600">No returns recorded for this load period.</p>
                       </div> : null
                     )}
 
@@ -1549,20 +1549,20 @@ export default function DistributionPage() {
                               <th className="px-3 py-2 text-right">Return Value</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-stone-100">
                             {loadDetailRows.length === 0 ? (
-                              <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-500">No item-level records found for this load.</td></tr>
+                              <tr><td colSpan={6} className="px-3 py-6 text-center text-stone-500">No item-level records found for this load.</td></tr>
                             ) : (
                               loadDetailRows.map((row) => (
                                 <tr key={row.key}>
-                                  <td className="px-3 py-2 text-slate-800">{row.code} - {row.name}</td>
-                                  <td className="px-3 py-2 text-right text-slate-700">{formatNumber(row.loadedQty)}</td>
-                                  <td className="px-3 py-2 text-right text-slate-700">{formatNumber(row.soldQty)}</td>
-                                  <td className="px-3 py-2 text-right text-slate-700">
+                                  <td className="px-3 py-2 text-stone-800">{row.code} - {row.name}</td>
+                                  <td className="px-3 py-2 text-right text-stone-700">{formatNumber(row.loadedQty)}</td>
+                                  <td className="px-3 py-2 text-right text-stone-700">{formatNumber(row.soldQty)}</td>
+                                  <td className="px-3 py-2 text-right text-stone-700">
                                     <div className="flex flex-col items-end gap-1">
                                       <span>{formatNumber(row.returnQty)}</span>
                                       {row.exchangeReturnQty > 0 && (
-                                        <span className="text-[11px] text-indigo-700">
+                                        <span className="text-[11px] text-stone-700">
                                           Exchange {formatNumber(row.exchangeReturnQty)}
                                         </span>
                                       )}
@@ -1574,7 +1574,7 @@ export default function DistributionPage() {
                                     </div>
                                   </td>
                                   <td className="px-3 py-2 text-right font-semibold text-emerald-700">{formatNumber(row.availableQty)}</td>
-                                  <td className="px-3 py-2 text-right text-slate-700">{formatNumber(row.returnValue)}</td>
+                                  <td className="px-3 py-2 text-right text-stone-700">{formatNumber(row.returnValue)}</td>
                                 </tr>
                               ))
                             )}
@@ -1584,14 +1584,14 @@ export default function DistributionPage() {
                     </div>}
 
                     {selectedLoadSummary?.period && isWidgetVisible('distribution-load-details-card-period') && (
-                      <div className="relative rounded-md border border-stone-200 bg-stone-50/60 p-3">
+                      <div className="relative rounded-md border border-stone-200 bg-stone-50 p-3">
                         {renderModalCardCloseButton('distribution-load-details-card-period')}
-                        <p className="text-xs text-slate-500">Period: {formatDate(selectedLoadSummary.period.from)} to {formatDate(selectedLoadSummary.period.to)}</p>
+                        <p className="text-xs text-stone-500">Period: {formatDate(selectedLoadSummary.period.from)} to {formatDate(selectedLoadSummary.period.to)}</p>
                       </div>
                     )}
                   </>
                   ) : (
-                    <p className="text-sm text-slate-500">Load detail cards are hidden.</p>
+                    <p className="text-sm text-stone-500">Load detail cards are hidden.</p>
                   )
                 )}
               </div>
@@ -1611,7 +1611,7 @@ export default function DistributionPage() {
                   <>
                     <Link
                       href={getModulePath('/dashboard/distribution/customers')}
-                      className="rounded-md px-2.5 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      className="rounded-md px-2.5 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                     >
                       View all
                     </Link>
@@ -1652,15 +1652,15 @@ export default function DistributionPage() {
         )}
 
         {showSuperAdminConfirmModal && (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl">
-              <div className="border-b border-slate-200 px-5 py-4">
-                <h3 className="text-base font-semibold text-slate-900">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4">
+            <div className="w-full max-w-lg rounded-lg bg-white">
+              <div className="border-b border-stone-200 px-5 py-4">
+                <h3 className="text-base font-semibold text-stone-900">
                   {superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}
                 </h3>
               </div>
               <div className="space-y-4 px-5 py-4">
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-stone-600">
                   {superAdminModalMode === 'unlock'
                     ? 'Enter Super Admin credentials to unlock widget controls.'
                     : superAdminModalMode === 'restore'
@@ -1673,44 +1673,44 @@ export default function DistributionPage() {
                     value={superAdminEmail}
                     onChange={(e) => setSuperAdminEmail(e.target.value)}
                     placeholder="Super Admin Email"
-                    className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900"
+                    className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900"
                   />
                   <input
                     type="password"
                     value={superAdminPassword}
                     onChange={(e) => setSuperAdminPassword(e.target.value)}
                     placeholder="Super Admin Password"
-                    className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900"
+                    className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900"
                   />
                 </div>
                 {superAdminModalMode === 'restore' && restoreWidgetListVisible && (
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">
                     {distributionWidgetItems
                       .filter((item) => widgetVisibility[item.id] === false)
                       .map((item) => (
-                        <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2">
-                          <span className="text-sm text-slate-700">{item.name}</span>
+                        <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2">
+                          <span className="text-sm text-stone-700">{item.name}</span>
                           <button
                             type="button"
                             onClick={() => restoreHiddenWidgetOneByOne(item.id)}
                             disabled={restoreWidgetLoadingKey === item.id}
-                            className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                            className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60"
                           >
                             {restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}
                           </button>
                         </div>
                       ))}
                     {distributionWidgetItems.every((item) => widgetVisibility[item.id] !== false) && (
-                      <p className="text-sm text-slate-500">No hidden widgets remain.</p>
+                      <p className="text-sm text-stone-500">No hidden widgets remain.</p>
                     )}
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4">
                 <button
                   type="button"
                   onClick={rollbackPendingWidgetChanges}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
                   disabled={superAdminConfirmLoading}
                 >
                   Cancel
@@ -1719,7 +1719,7 @@ export default function DistributionPage() {
                   <button
                     type="button"
                     onClick={showRestoreWidgetList}
-                    className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50"
                     disabled={superAdminConfirmLoading}
                   >
                     Show Hidden Widgets
@@ -1728,7 +1728,7 @@ export default function DistributionPage() {
                 <button
                   type="button"
                   onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                   disabled={superAdminConfirmLoading}
                 >
                   {superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore & Fix' : 'Confirm and Fix'}
@@ -1737,7 +1737,7 @@ export default function DistributionPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

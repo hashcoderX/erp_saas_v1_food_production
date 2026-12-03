@@ -66,6 +66,14 @@ php artisan view:cache
 
 Point the web server's document root at `backend/public`. The `storage/` and `bootstrap/cache/` folders must be writable by the web server user, and nothing else should be.
 
+**Scheduler (required for the general ledger).** The ledger posts new and changed documents every five minutes (`ledger:sync`), as well as whenever a ledger screen is opened. Add one cron line for the web server user:
+
+```bash
+* * * * * cd /var/www/ceylone/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+On Windows, create a Task Scheduler task that runs `php artisan schedule:run` in the backend folder every minute.
+
 **Check:**
 - `https://<api-domain>/up` returns 200.
 - `https://<api-domain>/api/users` returns 404.
@@ -150,7 +158,9 @@ php artisan config:cache
 
 - [ ] Old backups removed from the Git history; repository is private
 - [ ] `.env` filled in: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `CORS_ALLOWED_ORIGINS`
-- [ ] Dedicated database user (not `root`) with a strong password
+- [ ] Dedicated database user (not `root`) with a strong password, with the TRIGGER privilege (the bank ledger and the general ledger's protection are database triggers; `SHOW TRIGGERS` after `migrate` should list `bank_ledger_*` and `gl_*`)
+- [ ] Scheduler running (`schedule:run` every minute) so the general ledger stays up to date
+- [ ] Opening balances entered: cash (Main accounts → edit cash balance, reason "Opening balance"), bank accounts, and stock, receivables, payables and loans as an Opening balance journal; then the Trial balance shows Suspense cleared
 - [ ] HTTPS on both domains; plain HTTP redirects to HTTPS
 - [ ] `php artisan migrate --force`, `config:cache` and `route:cache` done
 - [ ] `/api/users` returns 404; sign-in works; a wrong password 5 times locks the account
@@ -158,7 +168,7 @@ php artisan config:cache
 - [ ] Security settings reviewed and saved
 - [ ] Roles assigned; Accounts staff have Accountant or Finance roles
 - [ ] Daily encrypted backups running, and one restore tested
-- [ ] `php artisan test` run with 21 passed (with the config cache cleared)
+- [ ] `php artisan test` run with 34 passed (with the config cache cleared)
 - [ ] Users trained on their own screens
 
 *Ceylone ERP · SoftCode LK (Pvt) Ltd · 070 293 2000*

@@ -537,6 +537,28 @@ class GRNController extends Controller
             ], 422);
         }
 
+        // Deleting a GRN takes its goods back out of stock. If some of them were already used (in production,
+        // packing or sales), the stock would go below zero, so the GRN stays and the reason is explained.
+        if ($grn->store_status === 'accepted') {
+            $grn->load(['grnItems.purchaseOrderItem.inventoryItem']);
+            $used = [];
+            foreach ($grn->grnItems as $grnItem) {
+                $item = $grnItem->purchaseOrderItem?->inventoryItem;
+                $qty = (float) $grnItem->accepted_quantity;
+                $inStock = (float) ($item?->current_stock ?? 0);
+                if ($item && $qty > 0 && $inStock + 0.0001 < $qty) {
+                    $unit = $item->unit ? " {$item->unit}" : '';
+                    $used[] = "{$item->name}: " . rtrim(rtrim(number_format($qty, 3, '.', ''), '0'), '.') . "{$unit} received, only " . rtrim(rtrim(number_format(max($inStock, 0), 3, '.', ''), '0'), '.') . "{$unit} still in stock";
+                }
+            }
+            if ($used) {
+                return response()->json([
+                    'message' => "{$grn->grn_number} can't be deleted because some of its goods have already been used. " . implode('; ', $used) . '. If the GRN was wrong, record a stock adjustment or a supplier return instead.',
+                    'errors' => ['grn' => $used],
+                ], 422);
+            }
+        }
+
         DB::transaction(function () use ($grn) {
             $pendingAmount = $this->calculatePendingAmount((float) $grn->net_amount, (float) $grn->paid_amount);
 

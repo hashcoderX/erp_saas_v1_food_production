@@ -13,12 +13,15 @@ class Supplier extends Model
         'phone',
         'address',
         'company',
+        'vat_registered',
+        'vat_number',
         'status',
         'outstanding_balance',
     ];
 
     protected $casts = [
         'outstanding_balance' => 'decimal:2',
+        'vat_registered' => 'boolean',
         'status' => 'string',
     ];
 }

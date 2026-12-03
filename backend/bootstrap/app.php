@@ -20,8 +20,20 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \App\Http\Middleware\CheckPermission::class,
             'access.policy' => \App\Http\Middleware\EnforceAccessPolicy::class,
             'page.limit' => \App\Http\Middleware\LimitPageSize::class,
+            'ledger.context' => \App\Http\Middleware\SetLedgerContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Business rules enforced by the database (SQLSTATE 45000, e.g. "stock cannot go below zero",
+        // "posted journals cannot be changed") are shown to the user as plain messages, not as a server error.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+            if (($e->errorInfo[0] ?? null) === '45000' || str_contains($e->getMessage(), 'SQLSTATE[45000]')) {
+                $message = $e->errorInfo[2] ?? preg_replace('/^.*?1644\s*/s', '', $e->getMessage());
+                $message = trim(preg_replace('/\s*\(Connection:.*$/s', '', (string) $message));
+
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+
+            return null;
+        });
     })->create();

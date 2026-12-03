@@ -49,6 +49,18 @@ interface OutletSaleRecord {
   total_amount: number;
 }
 
+/** Returns what is missing from a password, or '' when it meets the strong-password rule. */
+const passwordProblem = (p: string): string => {
+  const missing = [
+    p.length < 8 && 'at least 8 characters',
+    !/[a-z]/.test(p) && 'a lower case letter',
+    !/[A-Z]/.test(p) && 'an upper case letter',
+    !/[0-9]/.test(p) && 'a number',
+    !/[^A-Za-z0-9]/.test(p) && 'a symbol (for example # @ ! %)',
+  ].filter(Boolean);
+  return missing.length ? `The outlet login password needs ${missing.join(', ')}.` : '';
+};
+
 export default function OutletManagementPage() {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
@@ -172,6 +184,13 @@ export default function OutletManagementPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editingOutlet) {
+      const problem = passwordProblem(formData.outlet_user_password);
+      if (problem) {
+        showNotice('Choose a stronger password', problem);
+        return;
+      }
+    }
     try {
       setSaving(true);
       if (editingOutlet) {
@@ -205,7 +224,9 @@ export default function OutletManagementPage() {
       fetchOutlets();
     } catch (error: any) {
       console.error('Error saving outlet:', error);
-      showNotice('Save Failed', error?.response?.data?.message || 'Failed to save outlet');
+      const data = error?.response?.data;
+      const fieldErrors = data?.errors ? (Object.values(data.errors) as string[][]).flat() : [];
+      showNotice('Outlet not saved', fieldErrors.length ? fieldErrors.join(String.fromCharCode(10)) : data?.message || 'The outlet could not be saved. Try again.');
     } finally {
       setSaving(false);
     }
@@ -675,10 +696,12 @@ export default function OutletManagementPage() {
                                 onChange={(e) => setFormData({ ...formData, outlet_user_password: e.target.value })}
                                 className={fieldClass}
                                 minLength={8}
-                                placeholder="Minimum 8 characters"
+                                placeholder="e.g. Outlet#2026"
                                 required
                               />
-                              <p className="mt-2 text-xs text-slate-500">Use a strong password for secure POS access and cashier sessions.</p>
+                              <p className={`mt-2 text-xs ${formData.outlet_user_password && passwordProblem(formData.outlet_user_password) ? 'text-amber-700' : 'text-slate-500'}`}>
+                                At least 8 characters, with upper and lower case letters, a number and a symbol.
+                              </p>
                             </div>
                           </>
                         ) : (

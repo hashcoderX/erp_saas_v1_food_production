@@ -382,7 +382,7 @@ export default function DistributionDeliveryExpensesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center">
+      <div className="flex min-h-[50vh] items-center justify-center">
         <PageSkeleton />
       </div>
     );
@@ -392,52 +392,32 @@ export default function DistributionDeliveryExpensesPage() {
 
   if (isSalesRefWithoutAllocatedRoute) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50">
-        <nav className="bg-white/80 backdrop-blur-md shadow-sm border-b border-white/60">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-            <div>
-              <h1 className="text-lg font-semibold text-slate-900">Distribution Delivery Expenses</h1>
-              <p className="text-xs text-slate-500">Dedicated section to add delivery expenses.</p>
-            </div>
-            <Link
-              href="/dashboard/distribution"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Back to Distribution
-            </Link>
-          </div>
-        </nav>
+      <div className="text-stone-900">
+        <header className="mb-5 border-b border-stone-200 pb-4">
+          <h2 className="text-lg font-semibold text-stone-900">Delivery expenses</h2>
+          <p className="mt-0.5 text-sm text-stone-500">Fuel, meals and other costs paid from the route cash during deliveries.</p>
+        </header>
 
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
+        <div>
+          <section className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
             <h2 className="text-base font-semibold">Delivery Expenses Hidden For Security</h2>
             <p className="mt-1">
               No allocated route was found for this sales ref account, so delivery expense access is blocked.
             </p>
           </section>
-        </main>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50">
-      <nav className="bg-white/80 backdrop-blur-md shadow-sm border-b border-white/60">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Distribution Delivery Expenses</h1>
-            <p className="text-xs text-slate-500">Dedicated section to add delivery expenses.</p>
-          </div>
-          <Link
-            href="/dashboard/distribution"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Back to Distribution
-          </Link>
-        </div>
-      </nav>
+    <div className="text-stone-900">
+      <header className="mb-5 border-b border-stone-200 pb-4">
+        <h2 className="text-lg font-semibold text-stone-900">Delivery expenses</h2>
+        <p className="mt-0.5 text-sm text-stone-500">Fuel, meals and other costs paid from the route cash during deliveries.</p>
+      </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <div className="space-y-5">
         {errorMessage && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {errorMessage}
@@ -449,17 +429,17 @@ export default function DistributionDeliveryExpensesPage() {
           </div>
         )}
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow-xl p-5">
+        <section className="rounded-lg border border-stone-200 bg-white p-5">
           {isRefScoped && (
             <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2">
-                <p className="text-xs uppercase text-cyan-700">Allocated Route IDs</p>
-                <p className="mt-1 text-sm font-semibold text-cyan-900">
+              <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                <p className="text-xs text-stone-700">Allocated Route IDs</p>
+                <p className="mt-1 text-sm font-semibold text-stone-900">
                   {allocatedRouteIds.length > 0 ? allocatedRouteIds.join(', ') : 'Not resolved'}
                 </p>
               </div>
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-                <p className="text-xs uppercase text-emerald-700">Allocated Routes</p>
+                <p className="text-xs text-emerald-700">Allocated Routes</p>
                 <p className="mt-1 text-sm font-semibold text-emerald-900">
                   {allocatedRouteNames.length > 0 ? allocatedRouteNames.join(' | ') : 'Route name not available'}
                 </p>
@@ -472,36 +452,36 @@ export default function DistributionDeliveryExpensesPage() {
             </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 md:col-span-2">
-              <p className="text-xs uppercase text-slate-500">Selected Load</p>
-              <p className="text-sm font-semibold text-slate-900 mt-1">
+            <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 md:col-span-2">
+              <p className="text-xs text-stone-500">Selected Load</p>
+              <p className="text-sm font-semibold text-stone-900 mt-1">
                 {selectedLoad ? (selectedLoad.load_number || `Load #${selectedLoad.id}`) : '-'}
               </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Detected Load ID: <span className="font-semibold text-slate-800">{detectedLoadId ?? '-'}</span>
+              <p className="mt-1 text-xs text-stone-600">
+                Detected Load ID: <span className="font-semibold text-stone-800">{detectedLoadId ?? '-'}</span>
               </p>
             </div>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow-xl p-5">
-          <h2 className="text-base font-semibold text-slate-900 mb-3">Add Expense</h2>
+        <section className="rounded-lg border border-stone-200 bg-white p-5">
+          <h2 className="text-base font-semibold text-stone-900 mb-3">Add Expense</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Date</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Date</label>
               <input
                 type="date"
                 value={form.expense_date}
                 onChange={(e) => setForm((prev) => ({ ...prev, expense_date: e.target.value }))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Category</label>
               <select
                 value={form.expense_type}
                 onChange={(e) => setForm((prev) => ({ ...prev, expense_type: e.target.value }))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
               >
                 {expenseTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
@@ -509,7 +489,7 @@ export default function DistributionDeliveryExpensesPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Amount</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Amount</label>
               <input
                 type="number"
                 min="0"
@@ -517,38 +497,38 @@ export default function DistributionDeliveryExpensesPage() {
                 value={form.amount}
                 onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Reference (optional)</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Reference (optional)</label>
               <input
                 type="text"
                 value={form.reference}
                 onChange={(e) => setForm((prev) => ({ ...prev, reference: e.target.value }))}
                 placeholder="Voucher / Bill no"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Note (optional)</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Note (optional)</label>
               <input
                 type="text"
                 value={form.note}
                 onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
                 placeholder="Expense details"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
               />
             </div>
             <div className="md:col-span-2 lg:col-span-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Attach Bill (optional)</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Attach Bill (optional)</label>
               <input
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,.pdf"
                 onChange={(e) => setBillAttachmentFile(e.target.files?.[0] || null)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-100 file:px-3 file:py-1 file:text-emerald-800"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-100 file:px-3 file:py-1 file:text-emerald-800"
               />
-              <p className="mt-1 text-xs text-slate-500">Accepted: JPG, PNG, WEBP, PDF (max 5MB)</p>
+              <p className="mt-1 text-xs text-stone-500">Accepted: JPG, PNG, WEBP, PDF (max 5MB)</p>
             </div>
           </div>
 
@@ -557,47 +537,47 @@ export default function DistributionDeliveryExpensesPage() {
               type="button"
               onClick={handleSaveExpense}
               disabled={saving || !selectedLoadId}
-              className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60"
+              className="rounded-lg bg-stone-900 hover:bg-stone-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Add Delivery Expense'}
             </button>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">Expense Records</h2>
-            <span className="text-sm text-slate-700">Total: {totalExpense.toFixed(2)}</span>
+        <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 py-3 border-b border-stone-100 bg-stone-50 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-stone-900">Expense Records</h2>
+            <span className="text-sm text-stone-700">Total: {totalExpense.toFixed(2)}</span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200">
-              <thead className="bg-slate-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-600">Date</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-600">Category</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-600">Reference</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-600">Bill</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-600">Note</th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-600">Amount</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-stone-600">Date</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-stone-600">Category</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-stone-600">Reference</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-stone-600">Bill</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-stone-600">Note</th>
+                  <th className="px-4 py-2 text-right text-xs font-semibold text-stone-600">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
+              <tbody className="divide-y divide-stone-100 bg-white">
                 {expenseLoading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">Loading expenses...</td>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">Loading expenses...</td>
                   </tr>
                 ) : expenses.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">No expenses recorded for selected load.</td>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-500">No expenses recorded for selected load.</td>
                   </tr>
                 ) : (
                   expenses.map((row) => (
                     <tr key={String(row.id)}>
-                      <td className="px-4 py-2 text-sm text-slate-700">{row.expense_date || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-slate-700">{row.expense_type || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-slate-700">{row.reference || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-slate-700">
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.expense_date || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.expense_type || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.reference || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">
                         {row.bill_attachment_url ? (
                           <a
                             href={row.bill_attachment_url}
@@ -611,8 +591,8 @@ export default function DistributionDeliveryExpensesPage() {
                           '-'
                         )}
                       </td>
-                      <td className="px-4 py-2 text-sm text-slate-700">{row.note || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-right font-semibold text-slate-900">{Number(row.amount || 0).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.note || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-right font-semibold text-stone-900">{Number(row.amount || 0).toFixed(2)}</td>
                     </tr>
                   ))
                 )}
@@ -620,7 +600,7 @@ export default function DistributionDeliveryExpensesPage() {
             </table>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

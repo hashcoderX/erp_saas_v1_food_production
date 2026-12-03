@@ -2563,6 +2563,11 @@ export default function MainAccountPage() {
       showNoticeModal('Update Failed', 'Cash balance must be a valid non-negative amount.', 'error');
       return;
     }
+    // The note is what records the adjustment in the cash book and the general ledger.
+    if (editCashBalanceForm.note.trim().length < 3) {
+      showNoticeModal('Reason needed', 'Say why the cash balance is changing (for example "Opening balance" or "Cash count 30 Nov"). It is recorded in the cash book and the general ledger.', 'error');
+      return;
+    }
 
     const payload = {
       name: selectedEditCashCompany.name,
@@ -4382,7 +4387,7 @@ export default function MainAccountPage() {
                 type="text"
                 value={editCashBalanceForm.note}
                 onChange={(e) => setEditCashBalanceForm((prev) => ({ ...prev, note: e.target.value }))}
-                placeholder="Reason / Note (optional)"
+                placeholder="Reason (required), e.g. Opening balance or Cash count 30 Nov"
                 className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm text-black shadow-sm"
               />
             </div>

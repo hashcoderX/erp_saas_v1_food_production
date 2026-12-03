@@ -6,6 +6,7 @@ use App\Models\DistributionCustomer;
 use App\Models\Load;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class DistributionCustomerController extends Controller
@@ -65,8 +66,22 @@ class DistributionCustomerController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->integer('route_id') > 0) {
+            $query->where('route_id', $request->integer('route_id'));
+        }
 
-        $customers = $query->orderByDesc('created_at')->paginate($request->get('per_page', 15));
+        // What each customer owes on open invoices, worked out by the database in the same query
+        // (the page used to download every invoice to add this up in the browser).
+        $query->select('distribution_customers.*')->selectSub(
+            DB::table('distribution_invoices as di')
+                ->selectRaw('COALESCE(SUM(GREATEST(di.total - di.paid_amount, 0)), 0)')
+                ->whereColumn('di.customer_id', 'distribution_customers.id')
+                ->where(fn ($q) => $q->whereNull('di.status')->orWhereNotIn('di.status', ['paid', 'cancelled']))
+                ->where(fn ($q) => $q->whereNull('di.is_dispatch_order')->orWhere('di.is_dispatch_order', false)),
+            'invoice_outstanding'
+        );
+
+        $customers = $query->orderByDesc('created_at')->paginate((int) $request->query('per_page', 15));
 
         return response()->json([
             'success' => true,
@@ -88,6 +103,10 @@ class DistributionCustomerController extends Controller
             'route_id' => 'nullable|exists:routes,id',
             'outstanding' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,inactive',
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
+            'location_accuracy' => 'nullable|numeric|min:0|max:100000',
+            'location_source' => 'nullable|in:gps,map,manual',
         ]);
 
         if ($validator->fails()) {
@@ -100,6 +119,7 @@ class DistributionCustomerController extends Controller
 
         $customer = DistributionCustomer::create([
             ...$validator->validated(),
+            'location_captured_at' => $request->filled('latitude') ? now() : null,
             'outstanding' => $request->outstanding ?? 0,
             'status' => $request->status ?? 'active',
         ]);
@@ -150,6 +170,10 @@ class DistributionCustomerController extends Controller
             'route_id' => 'nullable|exists:routes,id',
             'outstanding' => 'nullable|numeric|min:0',
             'status' => 'nullable|in:active,inactive',
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
+            'location_accuracy' => 'nullable|numeric|min:0|max:100000',
+            'location_source' => 'nullable|in:gps,map,manual',
         ]);
 
         if ($validator->fails()) {
@@ -160,7 +184,19 @@ class DistributionCustomerController extends Controller
             ], 422);
         }
 
-        $customer->update($validator->validated());
+        $data = $validator->validated();
+        // The capture time changes only when the pin moves (or is cleared).
+        if (array_key_exists('latitude', $data)) {
+            $moved = (string) $data['latitude'] !== (string) $customer->latitude || (string) ($data['longitude'] ?? '') !== (string) $customer->longitude;
+            if ($moved) {
+                $data['location_captured_at'] = $data['latitude'] !== null ? now() : null;
+            }
+            if ($data['latitude'] === null) {
+                $data['location_accuracy'] = null;
+                $data['location_source'] = null;
+            }
+        }
+        $customer->update($data);
 
         return response()->json([
             'success' => true,

@@ -220,24 +220,7 @@ class DistributionReturnController extends Controller
             }
 
             if (!empty($payload['distribution_invoice_id'])) {
-                $invoice = DistributionInvoice::find($payload['distribution_invoice_id']);
-                if ($invoice) {
-                    if ($settlementType === 'bill_deduction') {
-                        $invoice->total = max(0, (float) $invoice->total - $settlementAmount);
-                    } elseif ($settlementType === 'cash_refund') {
-                        $invoice->paid_amount = max(0, (float) $invoice->paid_amount - $settlementAmount);
-                    }
-
-                    if ((float) $invoice->paid_amount >= (float) $invoice->total) {
-                        $invoice->status = 'paid';
-                    } elseif ((float) $invoice->paid_amount > 0) {
-                        $invoice->status = 'partial';
-                    } else {
-                        $invoice->status = 'pending';
-                    }
-
-                    $invoice->save();
-                }
+                $this->applyToInvoice((int) $payload['distribution_invoice_id'], $settlementType, $settlementAmount, 1);
             }
 
             return $distributionReturn;
@@ -304,7 +287,15 @@ class DistributionReturnController extends Controller
             ], 422);
         }
 
-        $distributionReturn->update($validator->validated());
+        $validated = $validator->validated();
+        DB::transaction(function () use ($distributionReturn, $validated) {
+            $wasActive = $distributionReturn->status !== 'rejected';
+            $distributionReturn->update($validated);
+            $isActive = $distributionReturn->status !== 'rejected';
+            if ($wasActive !== $isActive && $distributionReturn->distribution_invoice_id) {
+                $this->applyToInvoice((int) $distributionReturn->distribution_invoice_id, (string) $distributionReturn->settlement_type, (float) $distributionReturn->settlement_amount, $isActive ? 1 : -1);
+            }
+        });
 
         return response()->json([
             'success' => true,
@@ -329,12 +320,47 @@ class DistributionReturnController extends Controller
             ], 404);
         }
 
-        $distributionReturn->delete();
+        DB::transaction(function () use ($distributionReturn) {
+            if ($distributionReturn->distribution_invoice_id && $distributionReturn->status !== 'rejected') {
+                $this->applyToInvoice((int) $distributionReturn->distribution_invoice_id, (string) $distributionReturn->settlement_type, (float) $distributionReturn->settlement_amount, -1);
+            }
+            $distributionReturn->delete();
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'Distribution return deleted successfully',
         ]);
+    }
+
+    /**
+     * A return changes what the customer owes on the invoice. $direction 1 applies it, -1 undoes it.
+     *  - bill_deduction: the goods come back and the bill goes down (total reduced).
+     *  - cash_refund: the goods come back (total reduced) AND cash goes back (paid reduced), so the
+     *    balance owed stays the same. It used to reduce only the paid amount, which made the customer
+     *    look as if they owed the refunded money.
+     *  - item_exchange: goods for goods; the bill doesn't change.
+     */
+    private function applyToInvoice(int $invoiceId, string $settlementType, float $amount, int $direction): void
+    {
+        $invoice = DistributionInvoice::query()->lockForUpdate()->find($invoiceId);
+        if (!$invoice || $amount <= 0 || !in_array($settlementType, ['bill_deduction', 'cash_refund'], true)) {
+            return;
+        }
+
+        $invoice->total = max(0, round((float) $invoice->total - $direction * $amount, 2));
+        if ($settlementType === 'cash_refund') {
+            $invoice->paid_amount = max(0, round((float) $invoice->paid_amount - $direction * $amount, 2));
+        }
+
+        if ((float) $invoice->total <= 0 || (float) $invoice->paid_amount >= (float) $invoice->total) {
+            $invoice->status = 'paid';
+        } elseif ((float) $invoice->paid_amount > 0) {
+            $invoice->status = 'partial';
+        } else {
+            $invoice->status = 'pending';
+        }
+        $invoice->save();
     }
 
     private function resolveReturnLineEntries(array $payload): array

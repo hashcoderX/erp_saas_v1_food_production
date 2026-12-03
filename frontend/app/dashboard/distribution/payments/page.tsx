@@ -1118,31 +1118,28 @@ function DistributionPaymentsPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm border-b border-gray-200">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 h-auto">
+    <div className="text-stone-900">
+      <header className="mb-5 flex flex-col gap-3 border-b border-stone-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="contents">
+          <div className="contents">
             <div className="flex items-center justify-between sm:justify-start gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center text-white text-lg">
-                  💵
-                </div>
                 <div>
-                  <h1 className="text-base sm:text-lg font-semibold text-gray-900">Distribution Payments</h1>
-                  <p className="text-xs text-gray-500">Register and track collected payments.</p>
+                  <h2 className="text-lg font-semibold text-stone-900">Payments</h2>
+                  <p className="mt-0.5 text-sm text-stone-500">Register and track collected payments.</p>
                 </div>
               </div>
             </div>
-            <div className="flex justify-start sm:justify-end gap-2">
+            <div className="flex flex-wrap gap-2">
               {isWidgetVisible('distribution-payments-nav-action-buttons') && <button
                 type="button"
                 onClick={() => {
                   setPaymentEntryMode('default');
                   setShowPaymentModal(true);
                 }}
-                className="px-4 py-2 bg-green-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-green-700"
+                className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700"
               >
-                Add Payment
+                Add payment
               </button>}
               {isWidgetVisible('distribution-payments-nav-action-buttons') && <button
                 type="button"
@@ -1155,54 +1152,47 @@ function DistributionPaymentsPageContent() {
                   }));
                   setShowPaymentModal(true);
                 }}
-                className="px-4 py-2 bg-amber-600 border border-transparent rounded-md text-sm font-medium text-white hover:bg-amber-700"
+                className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
               >
-                Add Outstanding Payment
+                Collect outstanding (no invoice)
               </button>}
-              {isWidgetVisible('distribution-payments-nav-back-button') && <Link
-                href="/dashboard/distribution"
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Back to Distribution
-              </Link>}
-              {!widgetControlsLocked && isWidgetVisible('distribution-payments-nav-action-buttons') && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-nav-action-buttons', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
-              {!widgetControlsLocked && isWidgetVisible('distribution-payments-nav-back-button') && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-nav-back-button', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+              {!widgetControlsLocked && isWidgetVisible('distribution-payments-nav-action-buttons') && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-nav-action-buttons', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
             </div>
           </div>
         </div>
-      </nav>
+      </header>
 
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
+      <div className="w-full space-y-6">
 
-        {isWidgetVisible('distribution-payments-offline-status-card') && <section className={`rounded-xl border px-4 py-3 ${isOnline ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+        {isWidgetVisible('distribution-payments-offline-status-card') && <section className={`rounded-lg border px-4 py-3 ${isOnline ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
             <p className={isOnline ? 'text-emerald-800' : 'text-amber-800'}>
               {isOnline ? 'Online mode: payments sync directly to server.' : 'Offline mode: new payments are saved locally.'}
             </p>
-            <div className="flex items-center gap-2"><p className="text-xs font-semibold text-gray-700">
+            <div className="flex items-center gap-2"><p className="text-xs font-semibold text-stone-700">
               Pending offline payments: {pendingOfflinePayments.length}
               {syncingOfflinePayments ? ' (syncing...)' : ''}
-            </p>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-offline-status-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}</div>
+            </p>{!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-offline-status-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}</div>
           </div>
         </section>}
 
-        {isWidgetVisible('distribution-payments-route-filter-card') && <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+        {isWidgetVisible('distribution-payments-route-filter-card') && <section className="rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-gray-900">Route Filter</h2>
+            <h2 className="text-sm font-semibold text-stone-900">Route Filter</h2>
             {!isAdmin && assignedRouteId && (
               <span className="text-xs text-green-700 font-medium">Auto route filter enabled</span>
             )}
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-route-filter-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-route-filter-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
           </div>
 
           {isAdmin ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Filter By Route</label>
+                <label className="block text-xs font-medium text-stone-700 mb-1">Filter By Route</label>
                 <select
                   value={selectedRouteFilter}
                   onChange={(e) => setSelectedRouteFilter(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                  className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                 >
                   <option value="">All Routes</option>
                   {routeOptions.map((route) => (
@@ -1216,27 +1206,27 @@ function DistributionPaymentsPageContent() {
                 <button
                   type="button"
                   onClick={() => setSelectedRouteFilter('')}
-                  className="w-full sm:w-auto px-4 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
+                  className="w-full sm:w-auto px-4 py-2 rounded-md border border-stone-300 text-sm text-stone-700 hover:bg-stone-50"
                 >
                   Clear
                 </button>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-stone-500">
               Showing data for your allocated route only.
             </p>
           )}
         </section>}
 
-        {isWidgetVisible('distribution-payments-ledger-filter-card') && <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+        {isWidgetVisible('distribution-payments-ledger-filter-card') && <section className="rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
           <div className="mb-2">
-            <h2 className="text-sm font-semibold text-gray-900">Customer Ledger View</h2>
-            <p className="text-xs text-gray-500">Select a customer to open payment and invoice history ledger.</p>
+            <h2 className="text-sm font-semibold text-stone-900">Customer Ledger View</h2>
+            <p className="text-xs text-stone-500">Select a customer to open payment and invoice history ledger.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Customer</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Customer</label>
               <div className="relative" ref={historyCustomerSearchBoxRef}>
                 <input
                   type="text"
@@ -1249,13 +1239,13 @@ function DistributionPaymentsPageContent() {
                     setHistoryCustomerSelect('');
                   }}
                   placeholder="Type customer name / code"
-                  className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                  className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                   autoComplete="off"
                 />
                 {historyCustomerSearchOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-auto rounded-md border border-stone-200 bg-white">
                     {filteredHistoryCustomerOptions.length === 0 ? (
-                      <p className="px-3 py-2 text-xs text-gray-500">No matching customers</p>
+                      <p className="px-3 py-2 text-xs text-stone-500">No matching customers</p>
                     ) : (
                       filteredHistoryCustomerOptions.map((customer) => (
                         <button
@@ -1266,10 +1256,10 @@ function DistributionPaymentsPageContent() {
                             setHistoryCustomerSearchTerm(formatCustomerOptionLabel(customer));
                             setHistoryCustomerSearchOpen(false);
                           }}
-                          className="block w-full border-b border-gray-100 px-3 py-2 text-left text-sm text-gray-700 last:border-b-0 hover:bg-green-50"
+                          className="block w-full border-b border-stone-100 px-3 py-2 text-left text-sm text-stone-700 last:border-b-0 hover:bg-stone-50"
                         >
-                          <span className="font-medium text-gray-900">{customer.shop_name || `Customer #${customer.id}`}</span>
-                          {customer.customer_code && <span className="ml-1 text-xs text-gray-500">({customer.customer_code})</span>}
+                          <span className="font-medium text-stone-900">{customer.shop_name || `Customer #${customer.id}`}</span>
+                          {customer.customer_code && <span className="ml-1 text-xs text-stone-500">({customer.customer_code})</span>}
                         </button>
                       ))
                     )}
@@ -1282,7 +1272,7 @@ function DistributionPaymentsPageContent() {
                 type="button"
                 onClick={openSelectedCustomerHistory}
                 disabled={!historyCustomerSelect}
-                className="w-full sm:w-auto px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto px-4 py-2 rounded-md bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 View History
               </button>
@@ -1290,66 +1280,66 @@ function DistributionPaymentsPageContent() {
           </div>
         </section>}
 
-        {isWidgetVisible('distribution-payments-debtors-card') && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-          <div className="px-4 sm:px-6 py-3 border-b border-gray-100 flex items-center justify-between">
+        {isWidgetVisible('distribution-payments-debtors-card') && <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 sm:px-6 py-3 border-b border-stone-100 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-gray-900">Outstanding Debtors</h2>
-              <p className="text-xs text-gray-500">Customers with unpaid invoices and current due balances.</p>
+              <h2 className="text-sm font-semibold text-stone-900">Outstanding Debtors</h2>
+              <p className="text-xs text-stone-500">Customers with unpaid invoices and current due balances.</p>
             </div>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-debtors-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-debtors-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-4 sm:px-6 py-3 border-b border-gray-100 bg-gray-50">
-            <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-              <p className="text-[11px] text-gray-500 uppercase">Total Debtors</p>
-              <p className="text-base font-semibold text-gray-900">{outstandingDebtors.length}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-4 sm:px-6 py-3 border-b border-stone-100 bg-stone-50">
+            <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+              <p className="text-[11px] text-stone-500">Total Debtors</p>
+              <p className="text-base font-semibold text-stone-900">{outstandingDebtors.length}</p>
             </div>
-            <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-              <p className="text-[11px] text-gray-500 uppercase">Due Invoices</p>
-              <p className="text-base font-semibold text-gray-900">{dueInvoices.length}</p>
+            <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+              <p className="text-[11px] text-stone-500">Due Invoices</p>
+              <p className="text-base font-semibold text-stone-900">{dueInvoices.length}</p>
             </div>
-            <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-              <p className="text-[11px] text-gray-500 uppercase">Total Outstanding</p>
+            <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+              <p className="text-[11px] text-stone-500">Total Outstanding</p>
               <p className="text-base font-semibold text-red-700">{totalOutstandingAmount.toFixed(2)}</p>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Code</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Due Invoices</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Outstanding</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Last Invoice Date</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Actions</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Customer</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Code</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Due Invoices</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Outstanding</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Last Invoice Date</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">Loading...</td>
+                    <td colSpan={6} className="px-4 py-8 text-center text-stone-500">Loading...</td>
                   </tr>
                 ) : outstandingDebtors.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">No outstanding debtors right now.</td>
+                    <td colSpan={6} className="px-4 py-8 text-center text-stone-500">No outstanding debtors right now.</td>
                   </tr>
                 ) : (
                   pagedOutstandingDebtors.map((row) => (
-                    <tr key={row.customer_id} className="hover:bg-gray-50">
-                      <td className="px-4 py-2 text-sm text-gray-700">{row.customer_name}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{row.customer_code}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700 text-right">{row.due_invoices}</td>
+                    <tr key={row.customer_id} className="hover:bg-stone-50">
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.customer_name}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.customer_code}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700 text-right">{row.due_invoices}</td>
                       <td className="px-4 py-2 text-sm text-right font-semibold text-red-700">{Number(row.total_due).toFixed(2)}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">
+                      <td className="px-4 py-2 text-sm text-stone-700">
                         {row.last_invoice_date ? new Date(row.last_invoice_date).toLocaleDateString() : '-'}
                       </td>
                       <td className="px-4 py-2 text-sm text-right">
                         <button
                           type="button"
                           onClick={() => openCustomerHistory(Number(row.customer_id))}
-                          className="px-3 py-1 text-xs rounded-md border border-green-200 text-green-700 hover:bg-green-50"
+                          className="px-3 py-1 text-xs rounded-md border border-green-200 text-green-700 hover:bg-stone-50"
                         >
                           View History
                         </button>
@@ -1362,7 +1352,7 @@ function DistributionPaymentsPageContent() {
           </div>
 
           {outstandingDebtors.length > 0 && (
-            <div className="px-4 py-3 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-600">
+            <div className="px-4 py-3 border-t border-stone-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-600">
               <div>
                 {(() => {
                   const start = (debtorsPage - 1) * debtorsPageSize + 1;
@@ -1375,18 +1365,18 @@ function DistributionPaymentsPageContent() {
                   type="button"
                   onClick={() => setDebtorsPage((p) => Math.max(1, p - 1))}
                   disabled={debtorsPage === 1}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Previous
                 </button>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-stone-500">
                   Page {debtorsPage} of {debtorsTotalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setDebtorsPage((p) => Math.min(debtorsTotalPages, p + 1))}
                   disabled={debtorsPage === debtorsTotalPages}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Next
                 </button>
@@ -1395,50 +1385,50 @@ function DistributionPaymentsPageContent() {
           )}
         </section>}
 
-        {isWidgetVisible('distribution-payments-records-card') && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-          <div className="px-4 sm:px-6 py-3 border-b border-gray-100 flex items-center justify-between">
+        {isWidgetVisible('distribution-payments-records-card') && <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 sm:px-6 py-3 border-b border-stone-100 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-gray-900">Payment records</h2>
-              <p className="text-xs text-gray-500">Browse all distribution payment entries.</p>
+              <h2 className="text-sm font-semibold text-stone-900">Payment records</h2>
+              <p className="text-xs text-stone-500">Browse all distribution payment entries.</p>
             </div>
-            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-records-card', false)} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">✕</button>}
+            {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('distribution-payments-records-card', false)} className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              {isWidgetVisible('distribution-payments-records-table-headings') && <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              {isWidgetVisible('distribution-payments-records-table-headings') && <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Payment</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Invoice</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Method</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Date</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Amount</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Actions</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Payment</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Customer</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Invoice</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Method</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Date</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Amount</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Status</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Actions</th>
                 </tr>
               </thead>}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-gray-500">Loading...</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-stone-500">Loading...</td>
                   </tr>
                 ) : scopedPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-gray-500">No payments yet.</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-stone-500">No payments yet.</td>
                   </tr>
                 ) : (
                   pagedPayments.map((row) => (
-                    <tr key={row.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-2 text-sm text-gray-700">{row.payment_number}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{row.customer?.shop_name || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{row.invoice?.invoice_number || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700 capitalize">{String(row.payment_method || '-').replace('_', ' ')}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">
+                    <tr key={row.id} className="hover:bg-stone-50">
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.payment_number}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.customer?.shop_name || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">{row.invoice?.invoice_number || '-'}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700 capitalize">{String(row.payment_method || '-').replace('_', ' ')}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">
                         {row.payment_date ? new Date(row.payment_date).toLocaleDateString() : '-'}
                       </td>
-                      <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(row.amount).toFixed(2)}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">
-                        <span className="inline-flex px-2 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-700 capitalize">
+                      <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(row.amount).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-sm text-stone-700">
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-stone-100 text-[11px] font-medium text-stone-700 capitalize">
                           {row.status}
                         </span>
                       </td>
@@ -1448,7 +1438,7 @@ function DistributionPaymentsPageContent() {
                           type="button"
                           onClick={() => openCustomerHistory(Number(row.customer_id || 0))}
                           disabled={!row.customer_id}
-                          className="px-3 py-1 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           History
                         </button>
@@ -1461,7 +1451,7 @@ function DistributionPaymentsPageContent() {
             </table>
           </div>
           {scopedPayments.length > 0 && (
-            <div className="px-4 py-3 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-600">
+            <div className="px-4 py-3 border-t border-stone-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-600">
               <div>
                 {(() => {
                   const start = (currentPage - 1) * pageSize + 1;
@@ -1474,18 +1464,18 @@ function DistributionPaymentsPageContent() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Previous
                 </button>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-stone-500">
                   Page {currentPage} of {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded-md border border-gray-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                  className="px-2.5 py-1 rounded-md border border-stone-300 bg-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-stone-50"
                 >
                   Next
                 </button>
@@ -1493,22 +1483,22 @@ function DistributionPaymentsPageContent() {
             </div>
           )}
         </section>}
-      </main>
+      </div>
 
       {isWidgetVisible('distribution-payments-modal-pane') && showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40">
-          <div className="relative w-full h-[90vh] md:h-auto md:w-11/12 max-w-5xl mx-auto bg-white rounded-t-2xl md:rounded-2xl shadow-2xl border border-gray-200 overflow-hidden md:max-h-[90vh] flex flex-col">
-            <div className="flex items-start justify-between px-4 md:px-6 pt-4 pb-3 border-b border-gray-100 bg-gray-50/70 backdrop-blur-sm">
+          <div className="relative w-full h-[90vh] md:h-auto md:w-11/12 max-w-5xl mx-auto bg-white rounded-t-2xl md:rounded-lg border border-stone-200 overflow-hidden md:max-h-[90vh] flex flex-col">
+            <div className="flex items-start justify-between px-4 md:px-6 pt-4 pb-3 border-b border-stone-100 bg-stone-50">
               {isWidgetVisible('distribution-payments-modal-heading') && <div>
-                <h3 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900">
+                <h3 className="text-base sm:text-lg md:text-xl font-semibold text-stone-900">
                   {paymentEntryMode === 'outstanding' ? 'Record outstanding payment' : 'Record new payment'}
                 </h3>
-                <p className="mt-0.5 text-xs sm:text-sm text-gray-500">Capture cash, check, or bank transfer collections.</p>
+                <p className="mt-0.5 text-xs sm:text-sm text-stone-500">Capture cash, check, or bank transfer collections.</p>
               </div>}
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(false)}
-                className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 hover:text-stone-700 hover:bg-stone-50"
                 aria-label="Close"
               >
                 ✕
@@ -1524,16 +1514,16 @@ function DistributionPaymentsPageContent() {
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Payment Number</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Payment Number</label>
                     <input
                       value={form.payment_number}
                       onChange={(e) => setForm({ ...form, payment_number: e.target.value })}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Customer</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Customer</label>
                     <div className="relative" ref={customerSearchBoxRef}>
                       <input
                         type="text"
@@ -1550,14 +1540,14 @@ function DistributionPaymentsPageContent() {
                           }));
                         }}
                         placeholder="Type customer name / code"
-                        className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                        className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                         autoComplete="off"
                         required
                       />
                       {customerSearchOpen && (
-                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-auto rounded-md border border-stone-200 bg-white">
                           {filteredCustomerOptions.length === 0 ? (
-                            <p className="px-3 py-2 text-xs text-gray-500">No matching customers</p>
+                            <p className="px-3 py-2 text-xs text-stone-500">No matching customers</p>
                           ) : (
                             filteredCustomerOptions.map((customer) => (
                               <button
@@ -1572,10 +1562,10 @@ function DistributionPaymentsPageContent() {
                                   setCustomerSearchTerm(formatCustomerOptionLabel(customer));
                                   setCustomerSearchOpen(false);
                                 }}
-                                className="block w-full border-b border-gray-100 px-3 py-2 text-left text-sm text-gray-700 last:border-b-0 hover:bg-green-50"
+                                className="block w-full border-b border-stone-100 px-3 py-2 text-left text-sm text-stone-700 last:border-b-0 hover:bg-stone-50"
                               >
-                                <span className="font-medium text-gray-900">{customer.shop_name || `Customer #${customer.id}`}</span>
-                                {customer.customer_code && <span className="ml-1 text-xs text-gray-500">({customer.customer_code})</span>}
+                                <span className="font-medium text-stone-900">{customer.shop_name || `Customer #${customer.id}`}</span>
+                                {customer.customer_code && <span className="ml-1 text-xs text-stone-500">({customer.customer_code})</span>}
                               </button>
                             ))
                           )}
@@ -1584,11 +1574,11 @@ function DistributionPaymentsPageContent() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Linked Invoice (optional)</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Linked Invoice (optional)</label>
                     <select
                       value={form.distribution_invoice_id}
                       onChange={(e) => setForm({ ...form, distribution_invoice_id: e.target.value })}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                     >
                       <option value="">
                         {!form.customer_id
@@ -1603,12 +1593,12 @@ function DistributionPaymentsPageContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Payment Date</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Payment Date</label>
                     <input
                       type="date"
                       value={form.payment_date}
                       onChange={(e) => setForm({ ...form, payment_date: e.target.value })}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                       required
                     />
                   </div>
@@ -1616,23 +1606,23 @@ function DistributionPaymentsPageContent() {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Amount</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Amount</label>
                     <input
                       type="number"
                       step="0.01"
                       value={form.amount}
                       onChange={(e) => setForm({ ...form, amount: e.target.value })}
                       placeholder="0.00"
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Payment Method</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Payment Method</label>
                     <select
                       value={form.payment_method}
                       onChange={(e) => setForm({ ...form, payment_method: e.target.value })}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                     >
                       <option value="cash">Cash</option>
                       <option value="check">Check</option>
@@ -1640,26 +1630,26 @@ function DistributionPaymentsPageContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 mb-1">
                       {form.payment_method === 'check' ? 'Cheque No' : 'Reference No'}
                     </label>
                     <input
                       value={form.reference_no}
                       onChange={(e) => setForm({ ...form, reference_no: e.target.value })}
                       placeholder={form.payment_method === 'check' ? 'Enter cheque number' : 'Reference / Cheque no'}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                       required={form.payment_method === 'check'}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 mb-1">
                       Bank Name {form.payment_method === 'check' ? '(required)' : ''}
                     </label>
                     <input
                       value={form.bank_name}
                       onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
                       placeholder="Bank / Branch"
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                       required={form.payment_method === 'check'}
                     />
                   </div>
@@ -1673,11 +1663,11 @@ function DistributionPaymentsPageContent() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-end">
                   <div className="md:col-span-1">
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Status</label>
                     <select
                       value={form.status}
                       onChange={(e) => setForm({ ...form, status: e.target.value })}
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                     >
                       <option value="received">Received</option>
                       <option value="cleared">Cleared</option>
@@ -1686,26 +1676,26 @@ function DistributionPaymentsPageContent() {
                     </select>
                   </div>
                   <div className="md:col-span-1">
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Notes</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Notes</label>
                     <input
                       value={form.notes}
                       onChange={(e) => setForm({ ...form, notes: e.target.value })}
                       placeholder="Additional details"
-                      className="w-full rounded-md border border-gray-300 text-sm text-black px-2 py-2"
+                      className="w-full rounded-md border border-stone-300 text-sm text-stone-900 px-2 py-2"
                     />
                   </div>
                   <div className="md:col-span-1 flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowPaymentModal(false)}
-                      className="w-full md:w-auto px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      className="w-full md:w-auto px-4 py-2 border border-stone-300 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={saving}
-                      className="w-full md:w-auto bg-green-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-green-700 disabled:opacity-50"
+                      className="w-full md:w-auto bg-stone-900 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-stone-700 disabled:opacity-50"
                     >
                       {saving ? 'Saving...' : 'Register Payment'}
                     </button>
@@ -1719,11 +1709,11 @@ function DistributionPaymentsPageContent() {
 
       {showHistoryModal && (
         <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-11/12 md:w-[960px] max-h-[90vh] overflow-hidden flex flex-col border border-gray-200">
-            <div className="flex items-start justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+          <div className="bg-white rounded-lg max-w-5xl w-11/12 md:w-[960px] max-h-[90vh] overflow-hidden flex flex-col border border-stone-200">
+            <div className="flex items-start justify-between px-4 py-3 border-b border-stone-100 bg-stone-50">
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Customer Payment History</h3>
-                <p className="text-xs text-gray-500">
+                <h3 className="text-base font-semibold text-stone-900">Customer Payment History</h3>
+                <p className="text-xs text-stone-500">
                   {selectedHistoryCustomer?.shop_name || `Customer #${historyCustomerId || '-'}`}
                   {selectedHistoryCustomer?.customer_code ? ` (${selectedHistoryCustomer.customer_code})` : ''}
                 </p>
@@ -1731,57 +1721,57 @@ function DistributionPaymentsPageContent() {
               <button
                 type="button"
                 onClick={() => setShowHistoryModal(false)}
-                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 hover:text-stone-700 hover:bg-stone-50"
               >
                 ✕
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-4 py-3 border-b border-gray-100 bg-gray-50">
-              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                <p className="text-[11px] text-gray-500 uppercase">Total Debit</p>
-                <p className="text-base font-semibold text-gray-900">{ledgerTotals.debit.toFixed(2)}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-4 py-3 border-b border-stone-100 bg-stone-50">
+              <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                <p className="text-[11px] text-stone-500">Total Debit</p>
+                <p className="text-base font-semibold text-stone-900">{ledgerTotals.debit.toFixed(2)}</p>
               </div>
-              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                <p className="text-[11px] text-gray-500 uppercase">Total Credit</p>
+              <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                <p className="text-[11px] text-stone-500">Total Credit</p>
                 <p className="text-base font-semibold text-green-700">{ledgerTotals.credit.toFixed(2)}</p>
               </div>
-              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
-                <p className="text-[11px] text-gray-500 uppercase">Closing Balance</p>
-                <p className={`text-base font-semibold ${ledgerTotals.closingBalance > 0 ? 'text-red-700' : 'text-gray-900'}`}>
+              <div className="rounded-lg border border-stone-200 bg-white px-3 py-2">
+                <p className="text-[11px] text-stone-500">Closing Balance</p>
+                <p className={`text-base font-semibold ${ledgerTotals.closingBalance > 0 ? 'text-red-700' : 'text-stone-900'}`}>
                   {Math.abs(ledgerTotals.closingBalance).toFixed(2)} {ledgerTotals.closingBalance > 0 ? 'Dr' : 'Cr'}
                 </p>
               </div>
             </div>
 
             <div className="flex-1 overflow-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-stone-200 text-sm">
+                <thead className="bg-stone-50">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Date</th>
-                    <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Type</th>
-                    <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Reference</th>
-                    <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Details</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Debit</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Credit</th>
-                    <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Balance</th>
+                    <th className="px-4 py-2 text-left text-xs text-stone-500">Date</th>
+                    <th className="px-4 py-2 text-left text-xs text-stone-500">Type</th>
+                    <th className="px-4 py-2 text-left text-xs text-stone-500">Reference</th>
+                    <th className="px-4 py-2 text-left text-xs text-stone-500">Details</th>
+                    <th className="px-4 py-2 text-right text-xs text-stone-500">Debit</th>
+                    <th className="px-4 py-2 text-right text-xs text-stone-500">Credit</th>
+                    <th className="px-4 py-2 text-right text-xs text-stone-500">Balance</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-stone-200">
                   {customerLedger.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-gray-500">No ledger entries for this customer.</td>
+                      <td colSpan={7} className="px-4 py-8 text-center text-stone-500">No ledger entries for this customer.</td>
                     </tr>
                   ) : (
                     customerLedger.map((entry, index) => (
-                      <tr key={`${entry.reference}-${index}`} className="hover:bg-gray-50">
-                        <td className="px-4 py-2 text-gray-700">{entry.date ? new Date(entry.date).toLocaleDateString() : '-'}</td>
-                        <td className="px-4 py-2 text-gray-700">{entry.type}</td>
-                        <td className="px-4 py-2 text-gray-700">{entry.reference}</td>
-                        <td className="px-4 py-2 text-gray-600">{entry.details}</td>
-                        <td className="px-4 py-2 text-right text-gray-800">{entry.debit > 0 ? entry.debit.toFixed(2) : '-'}</td>
+                      <tr key={`${entry.reference}-${index}`} className="hover:bg-stone-50">
+                        <td className="px-4 py-2 text-stone-700">{entry.date ? new Date(entry.date).toLocaleDateString() : '-'}</td>
+                        <td className="px-4 py-2 text-stone-700">{entry.type}</td>
+                        <td className="px-4 py-2 text-stone-700">{entry.reference}</td>
+                        <td className="px-4 py-2 text-stone-600">{entry.details}</td>
+                        <td className="px-4 py-2 text-right text-stone-800">{entry.debit > 0 ? entry.debit.toFixed(2) : '-'}</td>
                         <td className="px-4 py-2 text-right text-green-700">{entry.credit > 0 ? entry.credit.toFixed(2) : '-'}</td>
-                        <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                        <td className="px-4 py-2 text-right font-semibold text-stone-900">
                           {Math.abs(entry.balance).toFixed(2)} {entry.balance > 0 ? 'Dr' : 'Cr'}
                         </td>
                       </tr>
@@ -1791,11 +1781,11 @@ function DistributionPaymentsPageContent() {
               </table>
             </div>
 
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex justify-end">
+            <div className="px-4 py-3 border-t border-stone-100 bg-stone-50 flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowHistoryModal(false)}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100"
+                className="px-4 py-2 border border-stone-300 rounded-md text-sm font-medium text-stone-700 hover:bg-stone-100"
               >
                 Close
               </button>
@@ -1805,18 +1795,18 @@ function DistributionPaymentsPageContent() {
       )}
 
       {outstandingReceiptPreview && (
-        <div className="outstanding-receipt-modal fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6">
-          <div className="outstanding-receipt-shell flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+        <div className="outstanding-receipt-modal fixed inset-0 z-[70] flex items-center justify-center bg-stone-900/50 p-3 sm:p-6">
+          <div className="outstanding-receipt-shell flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-stone-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Outstanding Payment Bill Preview</h3>
-                <p className="text-xs text-slate-500">Print as 80mm receipt, dot matrix slip, or A4 statement.</p>
+                <h3 className="text-base font-bold text-stone-900">Outstanding Payment Bill Preview</h3>
+                <p className="text-xs text-stone-500">Print as 80mm receipt, dot matrix slip, or A4 statement.</p>
               </div>
               <div className="flex items-center gap-2">
                 <select
                   value={receiptPrintLayout}
                   onChange={(event) => setReceiptPrintLayout(event.target.value as '80mm' | 'dotmatrix' | 'a4')}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
                 >
                   <option value="80mm">80mm</option>
                   <option value="dotmatrix">Dot Matrix</option>
@@ -1825,14 +1815,14 @@ function DistributionPaymentsPageContent() {
                 <button
                   type="button"
                   onClick={() => setOutstandingReceiptPreview(null)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700"
+                  className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-700"
                 >
                   Close
                 </button>
                 <button
                   type="button"
                   onClick={printOutstandingReceipt}
-                  className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                  className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
                 >
                   Print
                 </button>
@@ -1841,12 +1831,12 @@ function DistributionPaymentsPageContent() {
 
             <div className="outstanding-receipt-stage flex-1 overflow-auto p-5">
               <article
-                className={`outstanding-receipt-sheet mx-auto bg-white text-slate-900 shadow-lg ${receiptPrintLayout}`}
+                className={`outstanding-receipt-sheet mx-auto bg-white text-stone-900 ${receiptPrintLayout}`}
                 style={{ '--outstanding-receipt-width': receiptPrintLayout === '80mm' ? '80mm' : '210mm' } as CSSProperties}
               >
                 <header className="outstanding-receipt-header text-center">
                   {receiptCompany.logo_url && <img src={receiptCompany.logo_url} alt="Company logo" className="mx-auto mb-2 max-h-16 max-w-[80%] object-contain" />}
-                  <h1 className="text-base font-extrabold">{receiptCompany.name || 'Company'}</h1>
+                  <h1 className="text-base font-semibold">{receiptCompany.name || 'Company'}</h1>
                   {receiptCompany.address && <p>{receiptCompany.address}</p>}
                   {receiptCompany.phone && <p>Tel: {receiptCompany.phone}</p>}
                   {receiptCompany.email && <p>{receiptCompany.email}</p>}
@@ -1923,7 +1913,7 @@ function DistributionPaymentsPageContent() {
         </div>
       )}
 
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{paymentWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-lg bg-white"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{paymentWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
 
       <style jsx global>{`
         .outstanding-receipt-sheet {
@@ -2062,7 +2052,7 @@ function DistributionPaymentsPageContent() {
 
 export default function DistributionPaymentsPage() {
   return (
-    <Suspense fallback={<div className="p-4 text-sm text-gray-600">Loading payments...</div>}>
+    <Suspense fallback={<div className="p-4 text-sm text-stone-600">Loading payments...</div>}>
       <DistributionPaymentsPageContent />
     </Suspense>
   );

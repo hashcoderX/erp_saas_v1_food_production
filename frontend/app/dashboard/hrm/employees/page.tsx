@@ -60,6 +60,7 @@ interface Employee {
   etf_employee_contribution?: number;
   etf_employer_contribution?: number;
   tin?: string;
+  epf_member_number?: string | null;
   tax_applicable?: boolean;
   tax_relief_eligible?: boolean;
   apit_tax_amount?: number;
@@ -284,6 +285,7 @@ export default function Employees() {
   const [etfEmployeeContribution, setEtfEmployeeContribution] = useState('');
   const [etfEmployerContribution, setEtfEmployerContribution] = useState('');
   const [tin, setTin] = useState('');
+  const [epfMemberNumber, setEpfMemberNumber] = useState('');
   const [taxApplicable, setTaxApplicable] = useState<'yes' | 'no'>('no');
   const [taxReliefEligible, setTaxReliefEligible] = useState<'yes' | 'no'>('no');
   const [departmentId, setDepartmentId] = useState('');
@@ -966,6 +968,7 @@ export default function Employees() {
     setEtfEmployeeContribution('');
     setEtfEmployerContribution('');
     setTin('');
+    setEpfMemberNumber('');
     setTaxApplicable('no');
     setTaxReliefEligible('no');
     setDepartmentId('');
@@ -1010,6 +1013,7 @@ export default function Employees() {
       etf_employee_contribution: etfEmployeeContribution ? parseFloat(etfEmployeeContribution) : undefined,
       etf_employer_contribution: etfEmployerContribution ? parseFloat(etfEmployerContribution) : undefined,
       tin: tin || undefined,
+      epf_member_number: epfMemberNumber.trim() || null,
       tax_applicable: taxApplicable === 'yes',
       tax_relief_eligible: taxReliefEligible === 'yes',
       department_id: parseInt(departmentId),
@@ -1104,6 +1108,7 @@ export default function Employees() {
     setEtfEmployeeContribution(employee.etf_employee_contribution ? employee.etf_employee_contribution.toString() : '');
     setEtfEmployerContribution(employee.etf_employer_contribution ? employee.etf_employer_contribution.toString() : '');
     setTin(employee.tin || '');
+    setEpfMemberNumber(employee.epf_member_number || '');
     setTaxApplicable(employee.tax_applicable ? 'yes' : 'no');
     setTaxReliefEligible(employee.tax_relief_eligible ? 'yes' : 'no');
     setDepartmentId(employee.department.id.toString());
@@ -2654,6 +2659,12 @@ export default function Employees() {
                           TIN
                         </label>
                         <input id="emp-tin" type="text" value={tin} onChange={(e) => setTin(e.target.value)} className={formInput} placeholder="Tax identification number" />
+                      </div>
+                      <div>
+                        <label htmlFor="emp-epf-no" className={formLabel}>
+                          EPF member number
+                        </label>
+                        <input id="emp-epf-no" type="text" value={epfMemberNumber} onChange={(e) => setEpfMemberNumber(e.target.value)} className={formInput} placeholder="As registered with EPF" />
                       </div>
                       <div>
                         <label htmlFor="emp-tax" className={formLabel}>

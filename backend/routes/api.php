@@ -60,7 +60,7 @@ Route::get('/user', function (Request $request) {
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
-Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-api'])->group(function () {
+Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-api', 'ledger.context'])->group(function () {
     // W-20: end every session of the signed-in user (all devices). W-19: admins can lift a sign-in lockout.
     Route::post('logout-all', [AuthController::class, 'logoutAll']);
     Route::post('security/unlock-account', [AuthController::class, 'unlockAccount']);
@@ -117,7 +117,7 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
 
     // Management summary reports (hrm, purchasing, production, stock, vehicle-loading, distribution)
     Route::get('reports/summary/{module}', [\App\Http\Controllers\SummaryReportController::class, 'show'])
-        ->where('module', 'hrm|purchasing|production|stock|vehicle-loading|distribution');
+        ->where('module', 'hrm|purchasing|production|stock|vehicle-loading|distribution|orders|outlet-sales|overview');
 
     // Company valuation (permission checks and branch isolation live in the controller)
     Route::get('valuation', [\App\Http\Controllers\ValuationController::class, 'show']);
@@ -258,6 +258,11 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
         Route::get('payroll-settings', [PayrollSettingController::class, 'show']);
         Route::put('payroll-settings', [PayrollSettingController::class, 'update']);
         Route::apiResource('payrolls', PayrollController::class);
+        // EPF / ETF / APIT statutory returns.
+        Route::get('statutory/epf-etf', [\App\Http\Controllers\Api\HR\StatutoryReturnController::class, 'epfEtf']);
+        Route::get('statutory/etf-half-year', [\App\Http\Controllers\Api\HR\StatutoryReturnController::class, 'etfHalfYear']);
+        Route::get('statutory/apit-month', [\App\Http\Controllers\Api\HR\StatutoryReturnController::class, 'apitMonth']);
+        Route::get('statutory/apit-year', [\App\Http\Controllers\Api\HR\StatutoryReturnController::class, 'apitYear']);
         Route::post('payrolls/generate', [PayrollController::class, 'generate']);
         Route::post('payrolls/recalculate', [PayrollController::class, 'recalculate']);
         Route::post('payrolls/payslips/print', [PayrollController::class, 'bulkPayslips']);
@@ -325,7 +330,53 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
     Route::apiResource('purchasing/purchase-orders', \App\Http\Controllers\Api\Purchasing\PurchaseOrderController::class);
     Route::post('purchasing/grn/{grn}/payment', [GRNController::class, 'recordPayment']);
     // GRN payments wait here until the main account approves them; money leaves only on approval.
-    Route::get('accounts/grn-payment-approvals', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'index']);
+    Route::get('accounts/reports/profit-loss', [\App\Http\Controllers\Api\Accounts\ProfitAndLossController::class, 'show']);
+    Route::get('accounts/bank-reconciliation/accounts', [\App\Http\Controllers\Api\Accounts\BankReconciliationController::class, 'accounts']);
+    Route::get('accounts/bank-reconciliation/{account}', [\App\Http\Controllers\Api\Accounts\BankReconciliationController::class, 'workspace'])->whereNumber('account');
+    Route::post('accounts/bank-reconciliation/{account}', [\App\Http\Controllers\Api\Accounts\BankReconciliationController::class, 'complete'])->whereNumber('account');
+    Route::post('accounts/bank-reconciliation/{account}/undo', [\App\Http\Controllers\Api\Accounts\BankReconciliationController::class, 'undo'])->whereNumber('account');
+    Route::get('accounts/reports/production-cost', [\App\Http\Controllers\Api\Accounts\ProductProfitabilityController::class, 'productionCost']);
+    Route::get('accounts/reports/product-margin', [\App\Http\Controllers\Api\Accounts\ProductProfitabilityController::class, 'grossMargin']);
+    Route::get('accounts/reports/aged-receivables', [\App\Http\Controllers\Api\Accounts\AgedBalancesController::class, 'receivables']);
+    Route::get('accounts/reports/aged-payables', [\App\Http\Controllers\Api\Accounts\AgedBalancesController::class, 'payables']);
+    Route::get('accounts/reports/exceptions', [\App\Http\Controllers\Api\Accounts\ExceptionsReportController::class, 'show']);
+    // General ledger
+    Route::get('company-letterhead', [\App\Http\Controllers\CompanyController::class, 'letterhead']);
+    // Internal messages
+    Route::get('messages/users', [\App\Http\Controllers\Api\MessageController::class, 'users']);
+    Route::get('messages/unread', [\App\Http\Controllers\Api\MessageController::class, 'unread']);
+    Route::get('messages/conversations', [\App\Http\Controllers\Api\MessageController::class, 'conversations']);
+    Route::post('messages/conversations', [\App\Http\Controllers\Api\MessageController::class, 'start'])->middleware('throttle:30,1');
+    Route::get('messages/conversations/{id}', [\App\Http\Controllers\Api\MessageController::class, 'show'])->whereNumber('id');
+    Route::post('messages/conversations/{id}', [\App\Http\Controllers\Api\MessageController::class, 'send'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::post('messages/conversations/{id}/read', [\App\Http\Controllers\Api\MessageController::class, 'markRead'])->whereNumber('id');
+    Route::post('messages/conversations/{id}/people', [\App\Http\Controllers\Api\MessageController::class, 'addPeople'])->whereNumber('id');
+    Route::delete('messages/conversations/{id}/people/{userId}', [\App\Http\Controllers\Api\MessageController::class, 'removePerson'])->whereNumber('id')->whereNumber('userId');
+    Route::put('messages/conversations/{id}', [\App\Http\Controllers\Api\MessageController::class, 'rename'])->whereNumber('id');
+    Route::put('messages/{messageId}', [\App\Http\Controllers\Api\MessageController::class, 'edit'])->whereNumber('messageId');
+    Route::delete('messages/{messageId}', [\App\Http\Controllers\Api\MessageController::class, 'destroy'])->whereNumber('messageId');
+
+    // Notifications for the signed-in user's job role
+    Route::get('notifications', [\App\Http\Controllers\Api\NotificationController::class, 'index']);
+    Route::get('notifications/count', [\App\Http\Controllers\Api\NotificationController::class, 'count']);
+    Route::post('notifications/read', [\App\Http\Controllers\Api\NotificationController::class, 'markRead']);
+    Route::post('notifications/read-all', [\App\Http\Controllers\Api\NotificationController::class, 'markAllRead']);
+    Route::post('notifications/dismiss', [\App\Http\Controllers\Api\NotificationController::class, 'dismiss']);
+    Route::post('notifications/restore', [\App\Http\Controllers\Api\NotificationController::class, 'restore']);
+    Route::get('ledger/trial-balance', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'trialBalance']);
+    Route::get('ledger/vat-return', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'vatReturn']);
+    Route::get('ledger/accounts', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'accounts']);
+    Route::post('ledger/accounts', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'storeAccount']);
+    Route::put('ledger/accounts/{id}', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'updateAccount'])->whereNumber('id');
+    Route::get('ledger/accounts/{id}/lines', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'accountLines'])->whereNumber('id');
+    Route::get('ledger/journals', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'journals']);
+    Route::post('ledger/journals', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'storeJournal']);
+    Route::get('ledger/journals/{id}', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'journal'])->whereNumber('id');
+    Route::post('ledger/journals/{id}/reverse', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'reverseJournal'])->whereNumber('id');
+    Route::post('ledger/sync', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'sync']);
+    Route::get('ledger/periods', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'periods']);
+    Route::post('ledger/periods', [\App\Http\Controllers\Api\Accounts\LedgerController::class, 'setPeriod']);
+    Route::get('accounts/grn-payment-approvals',[\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'index']);
     Route::post('accounts/grn-payment-approvals/{grnPayment}/approve', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'approve']);
     Route::post('accounts/grn-payment-approvals/{grnPayment}/reject', [\App\Http\Controllers\Api\Accounts\GrnPaymentApprovalController::class, 'reject']);
     Route::apiResource('purchasing/grn', \App\Http\Controllers\Api\Purchasing\GRNController::class);

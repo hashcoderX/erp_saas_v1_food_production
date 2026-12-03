@@ -1044,63 +1044,54 @@ export default function DistributionReturnsPage() {
   }, [returns]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm border-b border-gray-200">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3 h-auto">
+    <div className="text-stone-900">
+      <header className="mb-5 flex flex-col gap-3 border-b border-stone-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="contents">
+          <div className="contents">
             <div className="flex items-center justify-between sm:justify-start gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gradient-to-r from-green-500 to-teal-500 rounded-lg flex items-center justify-center text-white text-lg">
-                  ↩️
-                </div>
                 <div>
-                  <h1 className="text-base sm:text-lg font-semibold text-gray-900">Distribution Returns</h1>
-                  <p className="text-xs text-gray-500">Record and review returned items.</p>
+                  <h2 className="text-lg font-semibold text-stone-900">Returns</h2>
+                  <p className="mt-0.5 text-sm text-stone-500">Record and review returned items.</p>
                 </div>
               </div>
             </div>
-            <div className="flex justify-start sm:justify-end">
-              {isWidgetVisible('distribution-returns-nav-back-button') && <Link
-                href="/dashboard/distribution"
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Back to Distribution
-              </Link>}
+            <div className="flex flex-wrap gap-2">
             </div>
           </div>
         </div>
-      </nav>
+      </header>
 
       {!loading && isSalesRefWithoutAllocatedRoute ? (
-        <main className="w-full py-8 px-3 sm:px-4 lg:px-6">
-          <section className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
+        <div className="w-full">
+          <section className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-900">
             <h2 className="text-base font-semibold">Returns Hidden For Security</h2>
             <p className="mt-1">
               No allocated route was found for this sales ref account, so returns access is blocked. Please contact admin to assign a route.
             </p>
           </section>
-        </main>
+        </div>
       ) : (
 
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
+      <div className="w-full space-y-6">
 
-        {isWidgetVisible('distribution-returns-offline-status-card') && <section className={`rounded-xl border px-4 py-3 ${isOnline ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+        {isWidgetVisible('distribution-returns-offline-status-card') && <section className={`rounded-lg border px-4 py-3 ${isOnline ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
             <p className={isOnline ? 'text-emerald-800' : 'text-amber-800'}>
               {isOnline ? 'Online mode: returns sync directly to server.' : 'Offline mode: new returns are saved locally.'}
             </p>
-            <div className="flex items-center gap-2"><p className="text-xs font-semibold text-gray-700">
+            <div className="flex items-center gap-2"><p className="text-xs font-semibold text-stone-700">
               Pending offline returns: {pendingOfflineReturns.length}
               {syncingOfflineReturns ? ' (syncing...)' : ''}
             </p></div>
           </div>
         </section>}
 
-        {isWidgetVisible('distribution-returns-actions-card') && <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+        {isWidgetVisible('distribution-returns-actions-card') && <section className="rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
           <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-gray-900">Return actions</h2>
-              <p className="text-xs text-gray-500">Click Add Return to open the return-entry modal.</p>
+              <h2 className="text-sm font-semibold text-stone-900">Return actions</h2>
+              <p className="text-xs text-stone-500">Click Add Return to open the return-entry modal.</p>
             </div>
             <button
               type="button"
@@ -1108,18 +1099,18 @@ export default function DistributionReturnsPage() {
                 resetReturnForm();
                 setShowCreateModal(true);
               }}
-              className="w-full sm:w-auto rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
+              className="w-full sm:w-auto rounded-md bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
             >
               Add Return
             </button>
           </div>
         </section>}
 
-        {isWidgetVisible('distribution-returns-records-card') && <section className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-          <div className="px-4 sm:px-6 py-3 border-b border-gray-100 flex items-center justify-between">
+        {isWidgetVisible('distribution-returns-records-card') && <section className="rounded-lg border border-stone-200 bg-white overflow-hidden">
+          <div className="px-4 sm:px-6 py-3 border-b border-stone-100 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-gray-900">Return records</h2>
-              <p className="text-xs text-gray-500">Browse all distribution returns.</p>
+              <h2 className="text-sm font-semibold text-stone-900">Return records</h2>
+              <p className="text-xs text-stone-500">Browse all distribution returns.</p>
             </div>
             <div className="flex items-center gap-2">
               {selectedReturnIds.length > 0 && (
@@ -1133,19 +1124,19 @@ export default function DistributionReturnsPage() {
               )}
             </div>
           </div>
-          <div className="border-b border-gray-100 px-4 py-3 sm:px-6">
+          <div className="border-b border-stone-100 px-4 py-3 sm:px-6">
             <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
               <input
                 type="text"
                 value={returnsFilterSearch}
                 onChange={(e) => setReturnsFilterSearch(e.target.value)}
                 placeholder="Search return/customer/invoice"
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
               />
               <select
                 value={returnsFilterStatus}
                 onChange={(e) => setReturnsFilterStatus(e.target.value)}
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
               >
                 <option value="all">All status</option>
                 {returnStatusOptions.map((status) => (
@@ -1155,7 +1146,7 @@ export default function DistributionReturnsPage() {
               <select
                 value={returnsFilterCustomerId}
                 onChange={(e) => setReturnsFilterCustomerId(e.target.value)}
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
               >
                 <option value="all">All customers</option>
                 {scopedCustomers.map((customer) => (
@@ -1169,14 +1160,14 @@ export default function DistributionReturnsPage() {
                 type="date"
                 value={returnsFilterDateFrom}
                 onChange={(e) => setReturnsFilterDateFrom(e.target.value)}
-                className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
               />
               <div className="flex items-center gap-2">
                 <input
                   type="date"
                   value={returnsFilterDateTo}
                   onChange={(e) => setReturnsFilterDateTo(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900"
                 />
                 <button
                   type="button"
@@ -1187,7 +1178,7 @@ export default function DistributionReturnsPage() {
                     setReturnsFilterDateFrom('');
                     setReturnsFilterDateTo('');
                   }}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  className="rounded-md border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"
                 >
                   Clear
                 </button>
@@ -1195,52 +1186,52 @@ export default function DistributionReturnsPage() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              {isWidgetVisible('distribution-returns-records-table-headings') && <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-stone-200">
+              {isWidgetVisible('distribution-returns-records-table-headings') && <thead className="bg-stone-50">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">
                     <input
                       type="checkbox"
                       checked={pagedReturns.length > 0 && pagedReturns.every((row) => selectedReturnIds.includes(Number(row.id)))}
                       onChange={toggleSelectAllOnPage}
-                      className="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                      className="h-4 w-4 rounded border-stone-300 text-green-600 focus:ring-green-500"
                     />
                   </th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Return</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Customer</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Invoice</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Date</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Qty</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Amount</th>
-                  <th className="px-4 py-2 text-left text-xs text-gray-500 uppercase">Status</th>
-                  <th className="px-4 py-2 text-right text-xs text-gray-500 uppercase">Actions</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Return</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Customer</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Invoice</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Date</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Qty</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Amount</th>
+                  <th className="px-4 py-2 text-left text-xs text-stone-500">Status</th>
+                  <th className="px-4 py-2 text-right text-xs text-stone-500">Actions</th>
                 </tr>
               </thead>}
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-stone-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-gray-500">Loading...</td>
+                    <td colSpan={9} className="px-4 py-8 text-center text-stone-500">Loading...</td>
                   </tr>
                 ) : filteredReturns.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-gray-500">No returns match the filters.</td>
+                    <td colSpan={9} className="px-4 py-8 text-center text-stone-500">No returns match the filters.</td>
                   </tr>
                 ) : (
                   pagedReturns.map((row) => {
                     const linkedInvoice = row.invoice || invoices.find((inv) => Number(inv.id) === Number(row.distribution_invoice_id));
                     return (
-                      <tr key={row.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-2 text-sm text-gray-700">
+                      <tr key={row.id} className="hover:bg-stone-50">
+                        <td className="px-4 py-2 text-sm text-stone-700">
                           <input
                             type="checkbox"
                             checked={selectedReturnIds.includes(Number(row.id))}
                             onChange={() => toggleReturnSelection(Number(row.id))}
-                            className="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                            className="h-4 w-4 rounded border-stone-300 text-green-600 focus:ring-green-500"
                           />
                         </td>
-                        <td className="px-4 py-2 text-sm text-gray-700">{row.return_number}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700">{row.customer?.shop_name || '-'}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700">
+                        <td className="px-4 py-2 text-sm text-stone-700">{row.return_number}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700">{row.customer?.shop_name || '-'}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700">
                           {linkedInvoice ? (
                             <button
                               type="button"
@@ -1253,17 +1244,17 @@ export default function DistributionReturnsPage() {
                             '—'
                           )}
                         </td>
-                        <td className="px-4 py-2 text-sm text-gray-700">{new Date(row.return_date).toLocaleDateString()}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(row.total_quantity).toFixed(2)}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700 text-right">{Number(row.total_amount).toFixed(2)}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700">{row.status}</td>
-                        <td className="px-4 py-2 text-sm text-gray-700 text-right">
+                        <td className="px-4 py-2 text-sm text-stone-700">{new Date(row.return_date).toLocaleDateString()}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(row.total_quantity).toFixed(2)}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(row.total_amount).toFixed(2)}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700">{row.status}</td>
+                        <td className="px-4 py-2 text-sm text-stone-700 text-right">
                           {isWidgetVisible('distribution-returns-records-row-actions') && (
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setViewReturn(row)}
-                                className="px-3 py-1 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                                className="px-3 py-1 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50"
                               >
                                 View
                               </button>
@@ -1286,7 +1277,7 @@ export default function DistributionReturnsPage() {
             </table>
           </div>
           {!loading && filteredReturns.length > 0 && (
-            <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-gray-600 sm:px-6">
+            <div className="flex items-center justify-between border-t border-stone-100 px-4 py-3 text-xs text-stone-600 sm:px-6">
               <p>
                 Showing {(returnsCurrentPage - 1) * returnsPageSize + 1}
                 {' '}-{' '}
@@ -1299,18 +1290,18 @@ export default function DistributionReturnsPage() {
                   type="button"
                   onClick={() => setReturnsCurrentPage((prev) => Math.max(1, prev - 1))}
                   disabled={returnsCurrentPage <= 1}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-stone-500">
                   Page {returnsCurrentPage} of {returnsTotalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setReturnsCurrentPage((prev) => Math.min(returnsTotalPages, prev + 1))}
                   disabled={returnsCurrentPage >= returnsTotalPages}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-stone-300 bg-white px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -1318,22 +1309,22 @@ export default function DistributionReturnsPage() {
             </div>
           )}
         </section>}
-      </main>
+      </div>
       )}
 
       {isWidgetVisible('distribution-returns-create-modal-pane') && showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-3">
-          <div className="h-[100dvh] w-full overflow-y-auto rounded-none border-0 bg-white shadow-xl sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl sm:border sm:border-slate-200">
-            <div className="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 py-4 sm:px-5">
+          <div className="h-[100dvh] w-full overflow-y-auto rounded-none border-0 bg-white sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-lg sm:border sm:border-stone-200">
+            <div className="sticky top-0 z-10 border-b border-stone-200 bg-white px-4 py-4 sm:px-5">
               <div className="flex items-start justify-between gap-3">
               {isWidgetVisible('distribution-returns-create-modal-heading') && <div>
-                <h3 className="text-lg font-semibold text-slate-900">Add Return</h3>
-                <p className="text-xs text-slate-600">Link a return to a customer, choose return type, and add one or more items.</p>
+                <h3 className="text-lg font-semibold text-stone-900">Add Return</h3>
+                <p className="text-xs text-stone-600">Link a return to a customer, choose return type, and add one or more items.</p>
               </div>}
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 hover:bg-stone-50"
               >
                 Close
               </button>
@@ -1346,33 +1337,33 @@ export default function DistributionReturnsPage() {
                       ? 'Exchange'
                       : 'Damage'}
                 </span>
-                <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 font-semibold text-cyan-700">
+                <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 font-semibold text-stone-700">
                   Items: {returnLineItems.length}
                 </span>
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700">
+                <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 font-semibold text-stone-700">
                   Qty: {returnLineItems.reduce((sum, line) => sum + Number(line.quantity || 0), 0).toFixed(2)}
                 </span>
               </div>
             </div>
 
             <form onSubmit={createReturn} className="space-y-4 p-3 sm:p-5">
-              <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
                 <div className="mb-3">
-                  <h4 className="text-sm font-semibold text-slate-900">Return Header</h4>
-                  <p className="text-xs text-slate-500">Basic return details and customer linkage.</p>
+                  <h4 className="text-sm font-semibold text-stone-900">Return Header</h4>
+                  <p className="text-xs text-stone-500">Basic return details and customer linkage.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 sm:gap-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Return Number</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Return Number</label>
                   <input
                     value={form.return_number}
                     onChange={(e) => setForm({ ...form, return_number: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                     required
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Customer</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Customer</label>
                   <div ref={customerPickerRef} className="relative">
                     <input
                       type="text"
@@ -1424,13 +1415,13 @@ export default function DistributionReturnsPage() {
                         }
                       }}
                       placeholder="Type customer name or code"
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                       required
                     />
                     <input type="hidden" value={form.customer_id} required />
 
                     {showCustomerPicker && customerSuggestions.length > 0 && (
-                      <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                      <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-stone-200 bg-white">
                         {customerSuggestions.map((customer, index) => {
                           const isHighlighted = index === highlightedCustomerIndex;
                           return (
@@ -1447,10 +1438,10 @@ export default function DistributionReturnsPage() {
                                 setShowCustomerPicker(false);
                                 setHighlightedCustomerIndex(-1);
                               }}
-                              className={`block w-full px-3 py-2 text-left text-sm ${isHighlighted ? 'bg-emerald-50 text-emerald-900' : 'text-gray-800 hover:bg-gray-50'}`}
+                              className={`block w-full px-3 py-2 text-left text-sm ${isHighlighted ? 'bg-emerald-50 text-emerald-900' : 'text-stone-800 hover:bg-stone-50'}`}
                             >
                               <span className="font-medium">{customer.shop_name}</span>
-                              {customer.customer_code && <span className="ml-1 text-xs text-gray-500">({customer.customer_code})</span>}
+                              {customer.customer_code && <span className="ml-1 text-xs text-stone-500">({customer.customer_code})</span>}
                             </button>
                           );
                         })}
@@ -1458,25 +1449,25 @@ export default function DistributionReturnsPage() {
                     )}
 
                     {showCustomerPicker && customerSuggestions.length === 0 && customerPickerSearch.trim() && (
-                      <div className="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500 shadow-lg">
+                      <div className="absolute z-20 mt-1 w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-500">
                         No customers found in your allocated routes.
                       </div>
                     )}
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Linked Invoice (optional)</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Linked Invoice (optional)</label>
                   <select
                     value={form.distribution_invoice_id}
                     onChange={(e) => setForm({ ...form, distribution_invoice_id: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                   >
                     <option value="">Select Invoice</option>
                     {linkedInvoiceOptions.map((invoice) => (
                       <option key={invoice.id} value={invoice.id}>{invoice.invoice_number}</option>
                     ))}
                   </select>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-stone-500">
                     {effectiveReturnLoadId
                       ? linkedLoadItemsLoading
                         ? 'Loading allocated load details...'
@@ -1485,23 +1476,23 @@ export default function DistributionReturnsPage() {
                   </p>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Return Date</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Return Date</label>
                   <input
                     type="date"
                     value={form.return_date}
                     onChange={(e) => setForm({ ...form, return_date: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                     required
                   />
                 </div>
               </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-3 sm:p-4">
                 <div className="mb-3 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-900">Return Items</h4>
-                    <p className="text-xs text-slate-500">Add one or more items to this return bill.</p>
+                    <h4 className="text-sm font-semibold text-stone-900">Return Items</h4>
+                    <p className="text-xs text-stone-500">Add one or more items to this return bill.</p>
                   </div>
                   <button
                     type="button"
@@ -1511,7 +1502,7 @@ export default function DistributionReturnsPage() {
                         { lineId: `line-${Date.now()}-${prev.length}`, inventory_item_id: '', item_search: '', quantity: '', amount: '', return_type: 'damage' },
                       ])
                     }
-                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                    className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
                     + Add Item
                   </button>
@@ -1519,11 +1510,11 @@ export default function DistributionReturnsPage() {
 
                 <div className="space-y-2.5">
                   {returnLineItems.map((line, index) => (
-                    <div key={line.lineId} className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 md:grid-cols-12 md:items-end">
+                    <div key={line.lineId} className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2.5 md:grid-cols-12 md:items-end">
                       <div className="md:col-span-5">
                         <div className="mb-1 flex items-center gap-2">
-                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-cyan-100 text-[10px] font-bold text-cyan-700">{index + 1}</span>
-                          <label className="block text-xs font-medium text-slate-700">Item</label>
+                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-stone-100 text-[10px] font-bold text-stone-700">{index + 1}</span>
+                          <label className="block text-xs font-medium text-stone-700">Item</label>
                         </div>
                         <div className="relative">
                           <input
@@ -1593,14 +1584,14 @@ export default function DistributionReturnsPage() {
                                 setHighlightedItemIndex(-1);
                               }
                             }}
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                             placeholder="Select Item"
                             required={index === 0}
                           />
                           <input type="hidden" value={line.inventory_item_id} required={index === 0} />
 
                           {activeItemPickerLineId === line.lineId && getReturnItemSuggestions(line).length > 0 && (
-                            <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                            <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-stone-200 bg-white">
                               {getReturnItemSuggestions(line).map((item, suggestionIndex) => {
                                 const isHighlighted = highlightedItemIndex === suggestionIndex;
                                 return (
@@ -1624,14 +1615,14 @@ export default function DistributionReturnsPage() {
                                       setActiveItemPickerLineId(null);
                                       setHighlightedItemIndex(-1);
                                     }}
-                                    className={`block w-full px-3 py-2 text-left text-sm ${isHighlighted ? 'bg-emerald-50 text-emerald-900' : 'text-gray-800 hover:bg-gray-50'}`}
+                                    className={`block w-full px-3 py-2 text-left text-sm ${isHighlighted ? 'bg-emerald-50 text-emerald-900' : 'text-stone-800 hover:bg-stone-50'}`}
                                   >
                                     <div className="font-medium">{getInventoryLabel(item)}</div>
                                     {(() => {
                                       const loadEntry = linkedLoadItemByCode.get(getInventoryCode(item).toLowerCase());
                                       if (!loadEntry) return null;
                                       return (
-                                        <div className="mt-0.5 text-[11px] text-slate-500">
+                                        <div className="mt-0.5 text-[11px] text-stone-500">
                                           Load Available: {Number(loadEntry.qty || 0).toFixed(2)}
                                         </div>
                                       );
@@ -1643,14 +1634,14 @@ export default function DistributionReturnsPage() {
                           )}
 
                           {activeItemPickerLineId === line.lineId && getReturnItemSuggestions(line).length === 0 && line.item_search.trim() && (
-                            <div className="absolute z-20 mt-1 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500 shadow-lg">
+                            <div className="absolute z-20 mt-1 w-full rounded-md border border-stone-200 bg-white px-3 py-2 text-xs text-stone-500">
                               No items found.
                             </div>
                           )}
                         </div>
                       </div>
                       <div className="md:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-slate-700">Qty</label>
+                        <label className="mb-1 block text-xs font-medium text-stone-700">Qty</label>
                         <input
                           type="number"
                           min="0"
@@ -1661,13 +1652,13 @@ export default function DistributionReturnsPage() {
                               prev.map((row) => (row.lineId === line.lineId ? { ...row, quantity: e.target.value } : row))
                             )
                           }
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                           placeholder="0.00"
                           required={index === 0}
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-slate-700">Amount</label>
+                        <label className="mb-1 block text-xs font-medium text-stone-700">Amount</label>
                         <input
                           type="number"
                           min="0"
@@ -1678,13 +1669,13 @@ export default function DistributionReturnsPage() {
                               prev.map((row) => (row.lineId === line.lineId ? { ...row, amount: e.target.value } : row))
                             )
                           }
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                           placeholder="0.00"
                           required={index === 0}
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-slate-700">Return Type</label>
+                        <label className="mb-1 block text-xs font-medium text-stone-700">Return Type</label>
                         <select
                           value={line.return_type}
                           onChange={(e) =>
@@ -1696,7 +1687,7 @@ export default function DistributionReturnsPage() {
                               )
                             )
                           }
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-cyan-400 focus:outline-none focus:ring-4 focus:ring-cyan-100"
+                          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                         >
                           <option value="damage">Damage</option>
                           <option value="exchange">Exchange</option>
@@ -1711,7 +1702,7 @@ export default function DistributionReturnsPage() {
                             )
                           }
                           disabled={returnLineItems.length === 1}
-                          className="w-full rounded-xl border border-rose-200 bg-rose-50 px-2 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="w-full rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           Remove
                         </button>
@@ -1723,31 +1714,31 @@ export default function DistributionReturnsPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Total Quantity</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Total Quantity</label>
                   <input
                     type="number"
                     step="0.01"
                     value={returnLineItems.reduce((sum, line) => sum + Number(line.quantity || 0), 0).toFixed(2)}
-                    className="w-full rounded-xl border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-800 px-3 py-2"
+                    className="w-full rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-800 px-3 py-2"
                     readOnly
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Total Amount</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Total Amount</label>
                   <input
                     type="number"
                     step="0.01"
                     value={returnLineItems.reduce((sum, line) => sum + Number(line.amount || 0), 0).toFixed(2)}
-                    className="w-full rounded-xl border border-cyan-200 bg-cyan-50 text-sm font-semibold text-cyan-800 px-3 py-2"
+                    className="w-full rounded-lg border border-stone-200 bg-stone-50 text-sm font-semibold text-stone-800 px-3 py-2"
                     readOnly
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Status</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Status</label>
                   <select
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                   >
                     <option value="pending">Pending</option>
                     <option value="approved">Approved</option>
@@ -1758,35 +1749,35 @@ export default function DistributionReturnsPage() {
 
               <div className="grid grid-cols-1 items-end gap-3 sm:gap-4 md:grid-cols-3">
                 <div className="md:col-span-1">
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Reason</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Reason</label>
                   <input
                     value={form.reason}
                     onChange={(e) => setForm({ ...form, reason: e.target.value })}
                     placeholder="Reason for return"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                   />
                 </div>
                 <div className="md:col-span-1">
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Notes</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-700">Notes</label>
                   <input
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
                     placeholder="Additional details"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200"
                   />
                 </div>
                 {isWidgetVisible('distribution-returns-create-modal-action-buttons') && <div className="md:col-span-1 flex flex-col-reverse justify-end gap-2 sm:flex-row">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto"
+                    className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 sm:w-auto"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 sm:w-auto"
+                    className="w-full rounded-lg bg-stone-900 hover:bg-stone-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
                   >
                     {saving ? 'Saving...' : 'Record Return'}
                   </button>
@@ -1799,11 +1790,11 @@ export default function DistributionReturnsPage() {
 
       {viewReturn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-11/12 md:w-[640px] max-h-[90vh] overflow-hidden flex flex-col border border-gray-200">
-            <div className="flex items-start justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+          <div className="bg-white rounded-lg max-w-2xl w-11/12 md:w-[640px] max-h-[90vh] overflow-hidden flex flex-col border border-stone-200">
+            <div className="flex items-start justify-between px-4 py-3 border-b border-stone-100 bg-stone-50">
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Return {viewReturn.return_number}</h3>
-                <p className="text-xs text-gray-500">
+                <h3 className="text-base font-semibold text-stone-900">Return {viewReturn.return_number}</h3>
+                <p className="text-xs text-stone-500">
                   {viewReturn.customer?.shop_name || 'Unknown customer'}
                   {viewReturn.customer?.customer_code ? ` (${viewReturn.customer.customer_code})` : ''}
                 </p>
@@ -1811,21 +1802,21 @@ export default function DistributionReturnsPage() {
               <button
                 type="button"
                 onClick={() => setViewReturn(null)}
-                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 hover:text-stone-700 hover:bg-stone-50"
               >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm text-gray-700">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm text-stone-700">
               <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
                 <div>
-                  <div className="text-gray-500">Return Date</div>
+                  <div className="text-stone-500">Return Date</div>
                   <div className="font-medium">{new Date(viewReturn.return_date).toLocaleDateString()}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-gray-500">Status</div>
-                  <div className="inline-flex px-2 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-700">
+                  <div className="text-stone-500">Status</div>
+                  <div className="inline-flex px-2 py-0.5 rounded-full bg-stone-100 text-[11px] font-medium text-stone-700">
                     {viewReturn.status}
                   </div>
                 </div>
@@ -1833,11 +1824,11 @@ export default function DistributionReturnsPage() {
 
               <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm mt-1">
                 <div>
-                  <div className="text-gray-500">Linked Invoice</div>
+                  <div className="text-stone-500">Linked Invoice</div>
                   <div className="font-medium">{viewReturn.invoice?.invoice_number || '—'}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-gray-500">Total Qty / Amount</div>
+                  <div className="text-stone-500">Total Qty / Amount</div>
                   <div className="font-medium">
                     {Number(viewReturn.total_quantity || 0).toFixed(2)} / {Number(viewReturn.total_amount || 0).toFixed(2)}
                   </div>
@@ -1898,16 +1889,16 @@ export default function DistributionReturnsPage() {
 
                 return (
                   <div className="space-y-3 mt-2">
-                    <div className="border border-gray-200 rounded-lg overflow-hidden">
-                      <div className="bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-600">Returned Item{hasParsedReturnItems ? 's' : ''}</div>
+                    <div className="border border-stone-200 rounded-lg overflow-hidden">
+                      <div className="bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-600">Returned Item{hasParsedReturnItems ? 's' : ''}</div>
                       <div className="px-3 py-2 text-xs sm:text-sm">
                         {hasParsedReturnItems ? (
                           <div className="space-y-2">
                             {parsedReturnedItems.map((entry, idx) => (
-                              <div key={`returned-item-${idx}`} className="rounded-md border border-gray-100 bg-gray-50/40 px-2 py-1.5">
-                                <div className="font-medium text-gray-800">{entry.item}</div>
+                              <div key={`returned-item-${idx}`} className="rounded-md border border-stone-100 bg-stone-50 px-2 py-1.5">
+                                <div className="font-medium text-stone-800">{entry.item}</div>
                                 {(entry.qty || entry.amount) && (
-                                  <div className="mt-0.5 text-[11px] text-gray-600">
+                                  <div className="mt-0.5 text-[11px] text-stone-600">
                                     {entry.qty ? `Qty: ${entry.qty}` : ''}
                                     {entry.qty && entry.amount ? ' | ' : ''}
                                     {entry.amount ? `Amount: ${entry.amount}` : ''}
@@ -1919,33 +1910,33 @@ export default function DistributionReturnsPage() {
                         ) : returned ? (
                           <>
                             <div className="flex justify-between">
-                              <div className="font-medium text-gray-800">{returned.name}</div>
-                              <div className="text-gray-500">{returned.code}</div>
+                              <div className="font-medium text-stone-800">{returned.name}</div>
+                              <div className="text-stone-500">{returned.code}</div>
                             </div>
-                            <div className="mt-0.5 text-gray-600 text-xs">
+                            <div className="mt-0.5 text-stone-600 text-xs">
                               Unit: {returned.unit || '—'} | Qty: {Number(viewReturn.total_quantity || 0).toFixed(2)}
                             </div>
                           </>
                         ) : (
-                          <div className="text-xs text-gray-500">Not linked to a specific inventory item.</div>
+                          <div className="text-xs text-stone-500">Not linked to a specific inventory item.</div>
                         )}
                       </div>
                     </div>
 
-                    <div className="border border-gray-200 rounded-lg overflow-hidden">
-                      <div className="bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-600">Settlement</div>
+                    <div className="border border-stone-200 rounded-lg overflow-hidden">
+                      <div className="bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-600">Settlement</div>
                       <div className="px-3 py-2 text-xs sm:text-sm space-y-1">
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Type</span>
-                          <span className="font-medium text-gray-900">{settlementLabel}</span>
+                          <span className="text-stone-600">Type</span>
+                          <span className="font-medium text-stone-900">{settlementLabel}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Amount</span>
-                          <span className="font-medium text-gray-900">{settlementAmount.toFixed(2)}</span>
+                          <span className="text-stone-600">Amount</span>
+                          <span className="font-medium text-stone-900">{settlementAmount.toFixed(2)}</span>
                         </div>
                         {exchange && (
-                          <div className="pt-1 mt-1 border-t border-dashed border-gray-200">
-                            <div className="text-[11px] text-gray-500 mb-0.5">Exchange Item</div>
+                          <div className="pt-1 mt-1 border-t border-dashed border-stone-200">
+                            <div className="text-[11px] text-stone-500 mb-0.5">Exchange Item</div>
                             <div className="flex justify-between text-xs">
                               <span>
                                 {exchange.code} - {exchange.name}
@@ -1964,14 +1955,14 @@ export default function DistributionReturnsPage() {
                 <div className="mt-2 space-y-1">
                   {viewReturn.reason && (
                     <div>
-                      <div className="text-xs font-semibold text-gray-600 mb-0.5">Reason</div>
-                      <div className="text-xs sm:text-sm text-gray-700">{viewReturn.reason}</div>
+                      <div className="text-xs font-semibold text-stone-600 mb-0.5">Reason</div>
+                      <div className="text-xs sm:text-sm text-stone-700">{viewReturn.reason}</div>
                     </div>
                   )}
                   {viewReturn.notes && (
                     <div>
-                      <div className="text-xs font-semibold text-gray-600 mb-0.5">Notes</div>
-                      <pre className="text-[11px] sm:text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md p-2 whitespace-pre-wrap max-h-32 overflow-y-auto">
+                      <div className="text-xs font-semibold text-stone-600 mb-0.5">Notes</div>
+                      <pre className="text-[11px] sm:text-xs text-stone-700 bg-stone-50 border border-stone-200 rounded-md p-2 whitespace-pre-wrap max-h-32 overflow-y-auto">
                         {viewReturn.notes}
                       </pre>
                     </div>
@@ -1980,12 +1971,12 @@ export default function DistributionReturnsPage() {
               )}
             </div>
 
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-              <div className="text-[11px] text-gray-500">Return ID: {viewReturn.id}</div>
+            <div className="px-4 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between">
+              <div className="text-[11px] text-stone-500">Return ID: {viewReturn.id}</div>
               <button
                 type="button"
                 onClick={() => setViewReturn(null)}
-                className="px-3 py-1.5 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100"
+                className="px-3 py-1.5 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-100"
               >
                 Close
               </button>
@@ -1996,10 +1987,10 @@ export default function DistributionReturnsPage() {
 
       {deleteConfirmReturn && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3">
-          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-4 shadow-2xl">
-            <h3 className="text-base font-semibold text-gray-900">Delete Return</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              Delete return <span className="font-semibold text-gray-900">{deleteConfirmReturn.return_number || `#${deleteConfirmReturn.id}`}</span>?
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-4">
+            <h3 className="text-base font-semibold text-stone-900">Delete Return</h3>
+            <p className="mt-2 text-sm text-stone-600">
+              Delete return <span className="font-semibold text-stone-900">{deleteConfirmReturn.return_number || `#${deleteConfirmReturn.id}`}</span>?
               This action cannot be undone.
             </p>
             <div className="mt-4 flex justify-end gap-2">
@@ -2007,7 +1998,7 @@ export default function DistributionReturnsPage() {
                 type="button"
                 onClick={() => setDeleteConfirmReturn(null)}
                 disabled={deletingReturnId === Number(deleteConfirmReturn.id)}
-                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -2026,10 +2017,10 @@ export default function DistributionReturnsPage() {
 
       {showBulkDeleteConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3">
-          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-4 shadow-2xl">
-            <h3 className="text-base font-semibold text-gray-900">Delete Selected Returns</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              Delete <span className="font-semibold text-gray-900">{selectedReturnIds.length}</span> selected return record(s)?
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-4">
+            <h3 className="text-base font-semibold text-stone-900">Delete Selected Returns</h3>
+            <p className="mt-2 text-sm text-stone-600">
+              Delete <span className="font-semibold text-stone-900">{selectedReturnIds.length}</span> selected return record(s)?
               This action cannot be undone.
             </p>
             <div className="mt-4 flex justify-end gap-2">
@@ -2037,7 +2028,7 @@ export default function DistributionReturnsPage() {
                 type="button"
                 onClick={() => setShowBulkDeleteConfirm(false)}
                 disabled={bulkDeleting}
-                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -2055,11 +2046,11 @@ export default function DistributionReturnsPage() {
       )}
       {viewInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-11/12 md:w-[640px] max-h-[90vh] overflow-hidden flex flex-col border border-gray-200">
-            <div className="flex items-start justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+          <div className="bg-white rounded-lg max-w-2xl w-11/12 md:w-[640px] max-h-[90vh] overflow-hidden flex flex-col border border-stone-200">
+            <div className="flex items-start justify-between px-4 py-3 border-b border-stone-100 bg-stone-50">
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Invoice {viewInvoice.invoice_number}</h3>
-                <p className="text-xs text-gray-500">
+                <h3 className="text-base font-semibold text-stone-900">Invoice {viewInvoice.invoice_number}</h3>
+                <p className="text-xs text-stone-500">
                   {viewInvoice.customer?.shop_name || 'Unknown customer'}
                   {viewInvoice.customer?.customer_code ? ` (${viewInvoice.customer.customer_code})` : ''}
                 </p>
@@ -2067,29 +2058,29 @@ export default function DistributionReturnsPage() {
               <button
                 type="button"
                 onClick={() => setViewInvoice(null)}
-                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                className="ml-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-500 hover:text-stone-700 hover:bg-stone-50"
               >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm text-gray-700">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-sm text-stone-700">
               <div className="grid grid-cols-2 gap-2 text-xs sm:text-sm">
                 <div>
-                  <div className="text-gray-500">Invoice Date</div>
+                  <div className="text-stone-500">Invoice Date</div>
                   <div className="font-medium">{new Date(viewInvoice.invoice_date).toLocaleDateString()}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-gray-500">Status</div>
-                  <div className="inline-flex px-2 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-700">
+                  <div className="text-stone-500">Status</div>
+                  <div className="inline-flex px-2 py-0.5 rounded-full bg-stone-100 text-[11px] font-medium text-stone-700">
                     {viewInvoice.status}
                   </div>
                 </div>
               </div>
 
-              <div className="border border-gray-200 rounded-lg overflow-hidden mt-1">
-                <div className="bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-600">Items</div>
-                <div className="divide-y divide-gray-100">
+              <div className="border border-stone-200 rounded-lg overflow-hidden mt-1">
+                <div className="bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-600">Items</div>
+                <div className="divide-y divide-stone-100">
                   {(Array.isArray(viewInvoice.items) ? viewInvoice.items : []).map((item: any) => {
                     const qty = Number(item.quantity) || 0;
                     const unitPrice = Number(item.unit_price) || 0;
@@ -2097,20 +2088,20 @@ export default function DistributionReturnsPage() {
                     return (
                       <div key={item.id} className="px-3 py-2 text-xs sm:text-sm">
                         <div className="flex justify-between">
-                          <div className="font-medium text-gray-800">{item.item_name}</div>
-                          <div className="text-gray-500">{item.item_code}</div>
+                          <div className="font-medium text-stone-800">{item.item_name}</div>
+                          <div className="text-stone-500">{item.item_code}</div>
                         </div>
-                        <div className="mt-0.5 flex justify-between text-gray-600">
+                        <div className="mt-0.5 flex justify-between text-stone-600">
                           <span>
                             {qty.toFixed(2)} x {unitPrice.toFixed(2)}
                           </span>
-                          <span className="font-semibold text-gray-900">{lineTotal.toFixed(2)}</span>
+                          <span className="font-semibold text-stone-900">{lineTotal.toFixed(2)}</span>
                         </div>
                       </div>
                     );
                   })}
                   {(!viewInvoice.items || viewInvoice.items.length === 0) && (
-                    <div className="px-3 py-2 text-xs text-gray-500">No items recorded on this invoice.</div>
+                    <div className="px-3 py-2 text-xs text-stone-500">No items recorded on this invoice.</div>
                   )}
                 </div>
               </div>
@@ -2128,17 +2119,17 @@ export default function DistributionReturnsPage() {
 
                 return (
                   <div className="mt-1 space-y-1 text-xs sm:text-sm">
-                    <div className="flex justify-between text-gray-700">
+                    <div className="flex justify-between text-stone-700">
                       <span>Subtotal</span>
                       <span>{subtotalVal.toFixed(2)}</span>
                     </div>
                     {discountVal > 0 && (
-                      <div className="flex justify-between text-gray-700">
+                      <div className="flex justify-between text-stone-700">
                         <span>Discount</span>
                         <span>-{discountVal.toFixed(2)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-gray-900 font-semibold border-t border-dashed border-gray-200 pt-1 mt-1">
+                    <div className="flex justify-between text-stone-900 font-semibold border-t border-dashed border-stone-200 pt-1 mt-1">
                       <span>Total</span>
                       <span>{totalVal.toFixed(2)}</span>
                     </div>
@@ -2148,22 +2139,22 @@ export default function DistributionReturnsPage() {
 
               {viewInvoice.notes && (
                 <div className="mt-2">
-                  <div className="text-xs font-semibold text-gray-600 mb-1">Notes</div>
-                  <pre className="text-[11px] sm:text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
+                  <div className="text-xs font-semibold text-stone-600 mb-1">Notes</div>
+                  <pre className="text-[11px] sm:text-xs text-stone-700 bg-stone-50 border border-stone-200 rounded-md p-2 whitespace-pre-wrap max-h-40 overflow-y-auto">
                     {viewInvoice.notes}
                   </pre>
                 </div>
               )}
             </div>
 
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
-              <div className="text-[11px] text-gray-500">
+            <div className="px-4 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between">
+              <div className="text-[11px] text-stone-500">
                 Invoice ID: {viewInvoice.id}
               </div>
               <button
                 type="button"
                 onClick={() => setViewInvoice(null)}
-                className="px-3 py-1.5 text-xs rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100"
+                className="px-3 py-1.5 text-xs rounded-md border border-stone-300 text-stone-700 hover:bg-stone-100"
               >
                 Close
               </button>
@@ -2171,7 +2162,7 @@ export default function DistributionReturnsPage() {
           </div>
         </div>
       )}
-      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4"><div className="w-full max-w-lg rounded-xl bg-white shadow-2xl"><div className="border-b border-slate-200 px-5 py-4"><h3 className="text-base font-semibold text-slate-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-slate-300 p-2 text-sm text-slate-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">{returnWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2"><span className="text-sm text-slate-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
+      {showSuperAdminConfirmModal && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-stone-900/50 p-4"><div className="w-full max-w-lg rounded-lg bg-white"><div className="border-b border-stone-200 px-5 py-4"><h3 className="text-base font-semibold text-stone-900">{superAdminModalMode === 'unlock' ? 'Unlock Widget Controls' : superAdminModalMode === 'restore' ? 'Restore Hidden Widgets' : 'Fix Widget Visibility'}</h3></div><div className="space-y-4 px-5 py-4"><div className="grid gap-3 md:grid-cols-2"><input type="email" value={superAdminEmail} onChange={(e) => setSuperAdminEmail(e.target.value)} placeholder="Super Admin Email" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /><input type="password" value={superAdminPassword} onChange={(e) => setSuperAdminPassword(e.target.value)} placeholder="Super Admin Password" className="rounded-lg border border-stone-300 p-2 text-sm text-stone-900" /></div>{superAdminModalMode === 'restore' && restoreWidgetListVisible && <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-stone-200 p-3">{returnWidgetItems.filter((item) => widgetVisibility[item.id] === false).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-stone-200 px-3 py-2"><span className="text-sm text-stone-700">{item.name}</span><button type="button" onClick={() => restoreHiddenWidgetOneByOne(item.id)} disabled={restoreWidgetLoadingKey === item.id} className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60">{restoreWidgetLoadingKey === item.id ? 'Restoring...' : 'Restore'}</button></div>)}</div>}</div><div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 px-5 py-4"><button type="button" onClick={rollbackPendingWidgetChanges} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Cancel</button>{superAdminModalMode === 'restore' && <button type="button" onClick={showRestoreWidgetList} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50" disabled={superAdminConfirmLoading}>Show Hidden Widgets</button>}<button type="button" onClick={superAdminModalMode === 'unlock' ? unlockWidgetControls : applyWidgetVisibilityChanges} className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" disabled={superAdminConfirmLoading}>{superAdminConfirmLoading ? 'Processing...' : superAdminModalMode === 'unlock' ? 'Unlock Widgets' : superAdminModalMode === 'restore' ? 'Confirm Restore' : 'Confirm and Fix'}</button></div></div></div>}
     </div>
   );
 }

@@ -18,10 +18,19 @@ class DistributionCustomer extends Model
         'route_id',
         'outstanding',
         'status',
+        'latitude',
+        'longitude',
+        'location_accuracy',
+        'location_source',
+        'location_captured_at',
     ];
 
     protected $casts = [
         'outstanding' => 'decimal:2',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'location_accuracy' => 'float',
+        'location_captured_at' => 'datetime',
     ];
 
     public function invoices(): HasMany

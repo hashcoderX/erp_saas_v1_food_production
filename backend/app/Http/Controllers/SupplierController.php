@@ -55,6 +55,8 @@ class SupplierController extends Controller
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'company' => 'nullable|string|max:255',
+            'vat_registered' => 'nullable|boolean',
+            'vat_number' => 'nullable|string|max:30',
             'status' => 'nullable|in:active,inactive',
             'outstanding_balance' => 'nullable|numeric|min:0',
         ]);
@@ -75,6 +77,8 @@ class SupplierController extends Controller
                 'phone' => $request->phone,
                 'address' => $request->address,
                 'company' => $request->company,
+                'vat_registered' => $request->boolean('vat_registered'),
+                'vat_number' => $request->vat_number,
                 'status' => $request->status ?? 'active',
                 'outstanding_balance' => $request->outstanding_balance ?? 0,
             ]);
@@ -128,6 +132,8 @@ class SupplierController extends Controller
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'company' => 'nullable|string|max:255',
+            'vat_registered' => 'nullable|boolean',
+            'vat_number' => 'nullable|string|max:30',
             'status' => 'nullable|in:active,inactive',
             'outstanding_balance' => 'nullable|numeric|min:0',
         ]);
@@ -142,6 +148,10 @@ class SupplierController extends Controller
 
         try {
             $supplier = Supplier::findOrFail($id);
+            if ($request->has('vat_registered') && $request->boolean('vat_registered') !== (bool) $supplier->vat_registered) {
+                // Their GRNs are posted again with (or without) input VAT.
+                \Illuminate\Support\Facades\DB::table('gl_sync_state')->where('source_type', 'grn')->delete();
+            }
 
             $supplier->update([
                 'name' => $request->name,
@@ -150,6 +160,8 @@ class SupplierController extends Controller
                 'phone' => $request->phone,
                 'address' => $request->address,
                 'company' => $request->company,
+                'vat_registered' => $request->has('vat_registered') ? $request->boolean('vat_registered') : $supplier->vat_registered,
+                'vat_number' => $request->has('vat_number') ? $request->vat_number : $supplier->vat_number,
                 'status' => $request->status ?? $supplier->status,
                 'outstanding_balance' => $request->outstanding_balance ?? $supplier->outstanding_balance,
             ]);

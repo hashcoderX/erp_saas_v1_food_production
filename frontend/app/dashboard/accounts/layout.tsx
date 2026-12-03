@@ -8,6 +8,8 @@ const tabs = [
   { name: 'Main accounts', href: '/dashboard/accounts/main-account' },
   { name: 'Cash book', href: '/dashboard/accounts/cash-book' },
   { name: 'Cheques', href: '/dashboard/accounts/cheque-registry' },
+  { name: 'Bank reconciliation', href: '/dashboard/accounts/bank-reconciliation' },
+  { name: 'General ledger', href: '/dashboard/accounts/ledger' },
   { name: 'GRN payments', href: '/dashboard/accounts/grn-payments' },
   { name: 'Advances', href: '/dashboard/accounts/advance-payments' },
   { name: 'Petty cash', href: '/dashboard/accounts/petty-cash' },

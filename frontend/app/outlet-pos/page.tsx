@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import axios from '@/lib/http';
 import { OUTLET_EMBED_MESSAGE } from './useOutletEmbeddedBridge';
+import { setPosTouchMode, usePosTouchMode } from './usePosTouchMode';
 
 type EmbeddedFrame = {
   path: string;
@@ -166,6 +167,7 @@ function OutletPosDashboardContent() {
     transferToMainAccount: true,
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const touchMode = usePosTouchMode();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [embeddedPath, setEmbeddedPath] = useState<string>('');
   // Visited pages stay mounted (hidden) so switching back never reloads the frame.
@@ -1082,7 +1084,21 @@ function OutletPosDashboardContent() {
             ) : null}
           </div>
 
-          <div className="absolute bottom-4 left-0 right-0 px-3">
+          <div className="absolute bottom-4 left-0 right-0 space-y-2 px-3">
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={touchMode}
+                onClick={() => setPosTouchMode(!touchMode)}
+                className="flex w-full items-center justify-between rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                <span>Touch screen mode</span>
+                <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${touchMode ? 'bg-emerald-600' : 'bg-stone-300'}`}>
+                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${touchMode ? 'left-[18px]' : 'left-0.5'}`} />
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
@@ -1110,6 +1126,20 @@ function OutletPosDashboardContent() {
                     <h1 className="text-lg font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">Outlet POS Dashboard</h1>
                     <p className="text-xs text-gray-600">{outletName} ({outletCode})</p>
                   </div>
+                </div>
+                <div role="group" aria-label="Screen mode" className="inline-flex overflow-hidden rounded-md border border-stone-300 bg-white text-sm">
+                  {([['off', 'Normal'], ['on', 'Touch']] as const).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={(mode === 'on') === touchMode}
+                      onClick={() => setPosTouchMode(mode === 'on')}
+                      title={mode === 'on' ? 'Large buttons and tap-to-add products for touch screens' : 'Compact layout for mouse and keyboard'}
+                      className={`px-3 py-2 font-medium ${(mode === 'on') === touchMode ? 'bg-stone-900 text-white' : 'text-stone-700 hover:bg-stone-50'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
                 <button
                   onClick={handleLogout}

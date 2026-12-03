@@ -270,6 +270,7 @@ class EmployeeController extends Controller
             'etf_employee_contribution' => $validated['etf_employee_contribution'] ?? null,
             'etf_employer_contribution' => $validated['etf_employer_contribution'] ?? null,
             'tin' => $validated['tin'] ?? null,
+            'epf_member_number' => $validated['epf_member_number'] ?? null,
             'tax_applicable' => $taxApplicable,
             'tax_relief_eligible' => isset($validated['tax_relief_eligible']) ? (bool) $validated['tax_relief_eligible'] : false,
             'apit_tax_amount' => $apit['amount'],
@@ -357,6 +358,7 @@ class EmployeeController extends Controller
             'etf_employee_contribution' => 'nullable|numeric|min:0|max:100',
             'etf_employer_contribution' => 'nullable|numeric|min:0|max:100',
             'tin' => 'nullable|string|max:100',
+            'epf_member_number' => 'nullable|string|max:30',
             'tax_applicable' => 'nullable|boolean',
             'tax_relief_eligible' => 'nullable|boolean',
             'department_id' => 'sometimes|required|exists:departments,id',
@@ -431,6 +433,7 @@ class EmployeeController extends Controller
             'etf_employee_contribution' => $validated['etf_employee_contribution'] ?? $employee->etf_employee_contribution,
             'etf_employer_contribution' => $validated['etf_employer_contribution'] ?? $employee->etf_employer_contribution,
             'tin' => $validated['tin'] ?? $employee->tin,
+            'epf_member_number' => array_key_exists('epf_member_number', $validated) ? $validated['epf_member_number'] : $employee->epf_member_number,
             'tax_applicable' => $resolvedTaxApplicable,
             'tax_relief_eligible' => array_key_exists('tax_relief_eligible', $validated)
                 ? (bool) $validated['tax_relief_eligible']

@@ -23,6 +23,40 @@ class CompanyController extends Controller
         return response()->json($companies);
     }
 
+    /**
+     * Company details for report letterheads (any signed-in user): name, address, contacts, tax numbers
+     * and the logo as embedded image data, so PDFs made in the browser can include it.
+     */
+    public function letterhead()
+    {
+        $c = Company::query()->orderBy('id')->first();
+        if (!$c) {
+            return response()->json(['data' => null]);
+        }
+        $logo = null;
+        if ($c->logo_path) {
+            $relative = ltrim((string) $c->logo_path, '/');
+            foreach ([storage_path('app/public/' . $relative), public_path('storage/' . $relative)] as $path) {
+                if (is_file($path) && filesize($path) <= 2 * 1024 * 1024) {
+                    $logo = 'data:' . (mime_content_type($path) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($path));
+                    break;
+                }
+            }
+        }
+
+        return response()->json(['data' => [
+            'name' => $c->name,
+            'address' => $c->address,
+            'phone' => $c->phone,
+            'telephone' => $c->telephone,
+            'email' => $c->email,
+            'website' => $c->website,
+            'tin' => $c->tax_identification_number,
+            'vat_number' => $c->vat_registered ? $c->vat_number : null,
+            'logo' => $logo,
+        ]]);
+    }
+
     public function show(Company $company)
     {
         return response()->json($company->load(['bankAccounts', 'chequeAccounts']));
@@ -40,6 +74,14 @@ class CompanyController extends Controller
             'website' => 'nullable|url',
             'country' => 'nullable|string|max:100',
             'currency' => 'nullable|string|max:10',
+            'epf_registration_number' => 'nullable|string|max:40',
+            'etf_registration_number' => 'nullable|string|max:40',
+            'tax_identification_number' => 'nullable|string|max:40',
+            'vat_registered' => 'nullable|boolean',
+            'vat_number' => 'nullable|string|max:30',
+            'vat_registered_from' => 'nullable|date',
+            'vat_rate' => 'nullable|numeric|min:0|max:100',
+            'vat_filing_period' => 'nullable|in:monthly,quarterly',
             'current_cash_balance' => 'nullable|numeric|min:0',
             'current_bank_balance' => 'nullable|numeric|min:0',
             'bank_name' => 'nullable|string|max:255',
@@ -82,6 +124,14 @@ class CompanyController extends Controller
             'website',
             'country',
             'currency',
+            'epf_registration_number',
+            'etf_registration_number',
+            'tax_identification_number',
+            'vat_registered',
+            'vat_number',
+            'vat_registered_from',
+            'vat_rate',
+            'vat_filing_period',
             'current_cash_balance',
             'current_bank_balance',
             'bank_name',
@@ -141,6 +191,14 @@ class CompanyController extends Controller
             'website' => 'nullable|url',
             'country' => 'nullable|string|max:100',
             'currency' => 'nullable|string|max:10',
+            'epf_registration_number' => 'nullable|string|max:40',
+            'etf_registration_number' => 'nullable|string|max:40',
+            'tax_identification_number' => 'nullable|string|max:40',
+            'vat_registered' => 'nullable|boolean',
+            'vat_number' => 'nullable|string|max:30',
+            'vat_registered_from' => 'nullable|date',
+            'vat_rate' => 'nullable|numeric|min:0|max:100',
+            'vat_filing_period' => 'nullable|in:monthly,quarterly',
             'current_cash_balance' => 'nullable|numeric|min:0',
             'current_bank_balance' => 'nullable|numeric|min:0',
             'bank_name' => 'nullable|string|max:255',
@@ -188,6 +246,14 @@ class CompanyController extends Controller
             'website',
             'country',
             'currency',
+            'epf_registration_number',
+            'etf_registration_number',
+            'tax_identification_number',
+            'vat_registered',
+            'vat_number',
+            'vat_registered_from',
+            'vat_rate',
+            'vat_filing_period',
             'current_cash_balance',
             'current_bank_balance',
             'bank_name',
@@ -219,6 +285,12 @@ class CompanyController extends Controller
             $payload['logo_path'] = $request->file('logo')->store('company-logos', 'public');
         }
 
+        $vatKeys = ['vat_registered', 'vat_number', 'vat_registered_from', 'vat_rate', 'vat_filing_period'];
+        $vatBefore = $company->only($vatKeys);
+        if (!empty($payload['vat_registered']) && empty($payload['vat_number'] ?? $company->vat_number)) {
+            return response()->json(['message' => 'Enter the VAT registration number.', 'errors' => ['vat_number' => ['Required when the company is VAT registered.']]], 422);
+        }
+
         DB::transaction(function () use ($company, $payload, $bankAccounts, $chequeAccounts, $manageBank, $manageCheque) {
             $company->update($payload);
 
@@ -248,6 +320,14 @@ class CompanyController extends Controller
             }
             }
         });
+
+        $company->refresh();
+        if ($company->only($vatKeys) != $vatBefore) {
+            \App\Support\VatSettings::forget();
+            \App\Support\Audit::record('vat_settings_changed', $company, 'VAT settings changed for ' . $company->name, $vatBefore, $company->only($vatKeys));
+            // Sales, returns and purchases are posted again with the new VAT treatment.
+            DB::table('gl_sync_state')->whereIn('source_type', ['invoice', 'return', 'outlet_sale', 'grn'])->delete();
+        }
 
         return response()->json($company->fresh()->load(['bankAccounts', 'chequeAccounts']));
     }
