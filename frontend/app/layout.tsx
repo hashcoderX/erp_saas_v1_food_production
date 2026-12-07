@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
+import TenantBridge from "./components/TenantBridge";
 
 // Single app-wide font. Self-hosted by Next.js, so it also works offline (POS).
 const dmSans = DM_Sans({
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   title: "BMS - Business Management System",
   description: "Modern Business Management System with HRM",
   manifest: "/manifest.webmanifest",
-  applicationName: "Ceylone ERP",
+  applicationName: "Ceylon ERP",
   icons: {
     shortcut: [{ url: "/favicon.ico" }],
     icon: [
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Ceylone ERP",
+    title: "Ceylon ERP",
   },
   formatDetection: {
     telephone: false,
@@ -51,6 +52,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={dmSans.variable}>
       <body className={`${dmSans.className} antialiased`} suppressHydrationWarning>
+        <TenantBridge />
         {children}
       </body>
     </html>

@@ -35,9 +35,14 @@ return [
         ],
     ],
 
-    'openai' => [
-        'key' => env('OPENAI_API_KEY'),
-        'model' => env('OPENAI_MODEL', 'gpt-4.1-mini'),
+    // AI assistant (Dashboard › Assistant). The key stays on the server; the browser never sees it.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        'max_tokens' => (int) env('ANTHROPIC_MAX_TOKENS', 4096),
+        'timeout' => (float) env('ANTHROPIC_TIMEOUT', 60),
+        // The business's local time, for "today" in assistant lookups (the app itself runs on UTC).
+        'timezone' => env('ASSISTANT_TIMEZONE', 'Asia/Colombo'),
     ],
 
     'traccar' => [

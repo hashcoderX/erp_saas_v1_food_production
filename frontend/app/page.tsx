@@ -12,6 +12,7 @@ import {
   writeOfflineSession,
 } from '@/lib/offlineSession';
 import { isAxiosError } from '@/lib/http';
+import { savePosSession } from '@/lib/posApi';
 
 function HomeContent() {
   const [email, setEmail] = useState('');
@@ -68,11 +69,10 @@ function HomeContent() {
 
         const isOutletUser = roleNames.some((role) => role.includes('outlet_user'));
         // Only same-site paths: "//other-site" would be an open redirect.
+        // Outlet logins and cashiers work in the outlet POS, which keeps its own session.
         const rawNext = params.get('next');
         const nextPath = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\') ? rawNext : null;
-        const preferredPath = isOutletUser
-          ? (nextPath ? nextPath : '/outlet-pos')
-          : (nextPath && nextPath.startsWith('/dashboard') ? nextPath : '/dashboard');
+        const preferredPath = isOutletUser ? '/outlet-pos' : nextPath && nextPath.startsWith('/dashboard') ? nextPath : '/dashboard';
 
         writeOfflineSession({
           token: nextToken,
@@ -91,6 +91,7 @@ function HomeContent() {
         });
 
         if (isOutletUser) {
+          savePosSession(nextToken);
           router.push(preferredPath);
           return;
         }
@@ -109,11 +110,12 @@ function HomeContent() {
         const offlineSession = await canUseOfflineSession(email, password);
         if (offlineSession) {
           localStorage.setItem('token', offlineSession.token);
+          if (offlineSession.isOutletUser) savePosSession(offlineSession.token);
           showNotice(
             'Offline Login',
             `Internet is not available. Signed in offline with your last verified session (works for up to ${OFFLINE_MAX_HOURS} hours after your last online sign-in).`,
           );
-          router.push(offlineSession.preferredPath || '/dashboard');
+          router.push(offlineSession.isOutletUser ? '/outlet-pos' : offlineSession.preferredPath || '/dashboard');
           return;
         }
       }
@@ -182,9 +184,9 @@ function HomeContent() {
             <div className="login-blob absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-emerald-400/25 blur-3xl" style={{ animationDelay: '-9s' }} aria-hidden="true" />
             <div className="relative my-auto w-full">
               <div className="flex items-center gap-3">
-                <img src="/icon-192.png" alt="Ceylone ERP" className="h-12 w-12 rounded-xl bg-white/90 p-1 shadow-lg" />
+                <img src="/icon-192.png" alt="Ceylon ERP" className="h-12 w-12 rounded-xl bg-white/90 p-1 shadow-lg" />
                 <div>
-                  <p className="text-lg font-bold leading-tight">Ceylone ERP</p>
+                  <p className="text-lg font-bold leading-tight">Ceylon ERP</p>
                   <p className="text-xs uppercase tracking-[0.2em] text-cyan-200">Business Management System</p>
                 </div>
               </div>
@@ -225,8 +227,8 @@ function HomeContent() {
           <section className="bg-white/80 p-6 sm:p-10 xl:p-14">
             <div className="mx-auto w-full max-w-md">
               <div className="mb-8 flex items-center gap-3 lg:hidden">
-                <img src="/icon-192.png" alt="Ceylone ERP" className="h-11 w-11 rounded-xl shadow" />
-                <p className="text-lg font-bold text-slate-900">Ceylone ERP</p>
+                <img src="/icon-192.png" alt="Ceylon ERP" className="h-11 w-11 rounded-xl shadow" />
+                <p className="text-lg font-bold text-slate-900">Ceylon ERP</p>
               </div>
 
               <p className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">

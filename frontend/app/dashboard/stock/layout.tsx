@@ -4,14 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import axios from '@/lib/http';
+import { supplierDirectoryEnabled } from '@/lib/flags';
 
 const tabs = [
   { name: 'Overview', href: '/dashboard/stock', exact: true },
   { name: 'Goods in', href: '/dashboard/stock/goods-in' },
   { name: 'Inventory', href: '/dashboard/stock/inventory' },
   { name: 'Suppliers', href: '/dashboard/stock/suppliers' },
+  ...(supplierDirectoryEnabled ? [{ name: 'Supplier directory', href: '/dashboard/stock/supplier-directory' }] : []),
   { name: 'Stock levels', href: '/dashboard/stock/levels' },
   { name: 'Transfers', href: '/dashboard/stock/transfers' },
+  { name: 'Outlet returns', href: '/dashboard/stock/outlet-returns' },
   { name: 'Reports', href: '/dashboard/stock/reports' },
 ];
 
@@ -19,6 +22,8 @@ export default function StockLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   // Deliveries waiting for the store keeper, shown on the Goods in tab.
   const [waiting, setWaiting] = useState(0);
+  // Returns from outlets not yet counted in, shown on the Outlet returns tab.
+  const [returning, setReturning] = useState(0);
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (!token) return;
@@ -26,6 +31,10 @@ export default function StockLayout({ children }: { children: React.ReactNode })
     axios
       .get('/api/stock/goods-in', { headers: { Authorization: `Bearer ${token}` }, params: { status: 'pending' } })
       .then((res) => active && setWaiting(Number(res.data?.counts?.pending || 0)))
+      .catch(() => {});
+    axios
+      .get('/api/stock/outlet-returns', { headers: { Authorization: `Bearer ${token}` }, params: { status: 'pending' } })
+      .then((res) => active && setReturning(Number(res.data?.counts?.pending || 0)))
       .catch(() => {});
     return () => {
       active = false;
@@ -54,6 +63,9 @@ export default function StockLayout({ children }: { children: React.ReactNode })
                   }`}
                 >
                   {tab.name}
+                  {tab.href === '/dashboard/stock/outlet-returns' && returning > 0 && (
+                    <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs font-medium tabular-nums text-amber-800">{returning}</span>
+                  )}
                   {tab.href === '/dashboard/stock/goods-in' && waiting > 0 && (
                     <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs font-medium tabular-nums text-amber-800">{waiting}</span>
                   )}

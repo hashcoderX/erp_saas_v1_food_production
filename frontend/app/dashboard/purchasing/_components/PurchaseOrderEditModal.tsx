@@ -10,6 +10,8 @@ type StockItem = { id: number; name: string; code?: string; unit?: string; unit_
 export type EditableOrder = {
   id: number;
   order_number: string;
+  /** What the order buys; its lines can only be items of this type. */
+  purchase_type?: 'raw_material' | 'finished_good' | null;
   supplier?: { id: number; name?: string } | null;
   order_date: string;
   expected_delivery_date?: string | null;
@@ -99,7 +101,7 @@ export default function PurchaseOrderEditModal({
       try {
         const [s, i] = await Promise.all([
           axios.get('/api/stock/suppliers', { headers, params: { per_page: 500 } }),
-          axios.get('/api/stock/inventory', { headers, params: { per_page: 1000 } }),
+          axios.get('/api/stock/inventory', { headers, params: { per_page: 1000, type: order.purchase_type || 'raw_material' } }),
         ]);
         setSuppliers(s.data?.data?.data || s.data?.data || []);
         setStock(i.data?.data?.data || i.data?.data || []);
@@ -107,7 +109,7 @@ export default function PurchaseOrderEditModal({
         console.error('Failed to load suppliers or stock items:', e);
       }
     })();
-  }, [headers]);
+  }, [headers, order.purchase_type]);
 
   const supplierOptions = useMemo(() => {
     const list = suppliers.filter((s) => s.status !== 'inactive' || String(s.id) === supplierId);
@@ -196,6 +198,9 @@ export default function PurchaseOrderEditModal({
             <h3 id="po-edit-title" className="text-xl font-semibold tabular-nums">
               {order.order_number}
             </h3>
+            <p className="mt-0.5 text-xs text-stone-500">
+              {order.purchase_type === 'finished_good' ? 'Finished products' : 'Raw materials'} · only items of this kind can be added
+            </p>
           </div>
           <button type="button" onClick={onClose} disabled={saving} className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Close">
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

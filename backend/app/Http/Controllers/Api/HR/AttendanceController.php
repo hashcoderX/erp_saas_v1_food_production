@@ -186,8 +186,22 @@ class AttendanceController extends Controller
                 'status' => 'required|in:present,absent,late,half_day',
                 'date' => 'nullable|date',
                 'in_time' => 'nullable|date_format:H:i',
+                'out_time' => 'nullable|date_format:H:i|after:in_time',
                 'notes' => 'nullable|string',
             ]);
+
+            // An absent employee has no times.
+            if ($validated['status'] === 'absent') {
+                $validated['in_time'] = null;
+                $validated['out_time'] = null;
+            }
+            if (!empty($validated['out_time']) && empty($validated['in_time'])) {
+                return response()->json([
+                    'error' => 'Validation failed',
+                    'message' => 'Set the in time before the out time.',
+                    'errors' => ['out_time' => ['Set the in time before the out time.']],
+                ], 422);
+            }
 
             $employee = Employee::findOrFail($validated['employee_id']);
             $date = $validated['date'] ?? Carbon::today()->toDateString();
@@ -229,16 +243,15 @@ class AttendanceController extends Controller
                 'status' => $validated['status'],
                 'notes' => $validated['notes'] ?? null,
                 'in_time' => $validated['in_time'] ?? null,
+                'out_time' => !empty($validated['out_time']) ? $validated['out_time'] . ':00' : null,
                 'work_hours' => null,
             ];
 
-            // Calculate work hours if both in_time and out_time are provided
-            // Note: out_time is not set in markBasic, only in markOut
-            if ($validated['in_time'] && false) { // Always false since we don't set out_time in markBasic
+            // Work hours when both times are given.
+            if (!empty($validated['in_time']) && !empty($validated['out_time'])) {
                 $inTime = Carbon::createFromFormat('H:i', $validated['in_time']);
                 $outTime = Carbon::createFromFormat('H:i', $validated['out_time']);
-                $workHours = $outTime->diffInMinutes($inTime) / 60;
-                $data['work_hours'] = round($workHours, 2);
+                $data['work_hours'] = round($inTime->diffInMinutes($outTime, true) / 60, 2);
             }
 
             $attendance = Attendance::create($data);

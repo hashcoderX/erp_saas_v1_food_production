@@ -1130,7 +1130,7 @@ export default function Inventory() {
                     </th>}
                     {isWidgetVisible('stock-inventory-column-price') && <th className="px-6 py-3 text-left text-xs font-semibold text-stone-500">
                       <div className="flex items-center gap-2">
-                        <span>Price</span>
+                        <span>{activeTab === 'raw_material' ? 'Price' : 'Sell price / cost'}</span>
                         {!widgetControlsLocked && <button type="button" onClick={() => stageWidgetVisibilityChange('stock-inventory-column-price', false)} className="rounded border border-stone-300 bg-white px-1 py-0 text-[10px] font-semibold text-stone-700 hover:bg-stone-100">✕</button>}
                       </div>
                     </th>}
@@ -1272,9 +1272,37 @@ export default function Inventory() {
                             <div className="text-xs text-amber-600 mt-1">Not synced from packaging yet</div>
                           )}
                         </td>}
-                        {isWidgetVisible('stock-inventory-column-price') && <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-800">
-                          LKR {displayPrice.toFixed(2)}
-                        </td>}
+                        {isWidgetVisible('stock-inventory-column-price') && (activeTab === 'raw_material' ? (
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-stone-800">
+                            LKR {displayPrice.toFixed(2)}
+                          </td>
+                        ) : (() => {
+                          // Finished goods: the selling price (what outlets and the POS charge) and the cost under it.
+                          const sell = toSafeNumber(item.sell_price);
+                          const cost = toSafeNumber(item.purchase_price) || toSafeNumber(item.unit_price);
+                          const margin = sell > 0 && cost > 0 ? ((sell - cost) / sell) * 100 : null;
+                          return (
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {sell > 0 ? (
+                                <div className="text-sm font-semibold text-stone-900">
+                                  <span className="mr-1 text-xs font-medium text-stone-500">Sell</span>LKR {sell.toFixed(2)}
+                                </div>
+                              ) : (
+                                <div className="text-sm font-semibold text-amber-700" title="Outlets can't sell this item until it has a selling price">
+                                  No sell price
+                                </div>
+                              )}
+                              <div className="text-xs text-stone-500">
+                                Cost LKR {cost.toFixed(2)}
+                                {margin !== null && (
+                                  <span className={margin < 0 ? 'ml-1 text-rose-700' : 'ml-1 text-emerald-700'}>
+                                    · {margin < 0 ? 'below cost' : `${margin.toFixed(1)}% margin`}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })())}
                         {isWidgetVisible('stock-inventory-column-status') && <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${stockStatus.color}`}>
                             {stockStatus.status}

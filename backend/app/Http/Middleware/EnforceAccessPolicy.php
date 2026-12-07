@@ -88,6 +88,12 @@ class EnforceAccessPolicy
             return $next($request);
         }
 
+        // Outlet POS logins (an outlet's own login and its cashiers) work in the outlet POS only. They can't
+        // read or change outlets, cashier logins or POS links, which are managed from the ERP.
+        if (preg_match('#^outlets(/|$)#', $path) && \App\Support\UserAccess::isOutletUser($user)) {
+            return $this->deny('Outlet POS logins cannot manage outlets. Ask an administrator.');
+        }
+
         foreach (self::ADMIN_ONLY as [$m, $p]) {
             if (preg_match($m, $method) && preg_match($p, $path)) {
                 return $this->deny('Only an administrator can do this.');
@@ -146,7 +152,7 @@ class EnforceAccessPolicy
     }
 
     /** Locked = the admin hid the module for this user and locked their widget controls. */
-    private function moduleLocked(User $user, string $module): bool
+    public function moduleLocked(User $user, string $module): bool
     {
         $rows = DashboardWidgetPermission::query()
             ->where('user_id', $user->id)
@@ -159,7 +165,7 @@ class EnforceAccessPolicy
     }
 
     /** Same rule the rest of the system uses: a login without an employee record, or an admin role. */
-    private function isAdmin(User $user): bool
+    public function isAdmin(User $user): bool
     {
         // A login without an employee record is the Super Admin, except outlet POS logins.
         if (\App\Support\UserAccess::hasNoEmployeeAdminAccess($user)) {

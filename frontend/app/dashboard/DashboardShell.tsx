@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import axios from '@/lib/http';
 import { NOTIFICATIONS_CHANGED_EVENT } from '@/lib/notifications';
 import { MESSAGES_CHANGED_EVENT } from '@/lib/messages';
+import { endSession } from '@/lib/signOut';
+import { cachedSubscription, isPageLocked, loadSubscription, lockedPages, subscriptionNotice, type SubscriptionInfo } from '@/lib/subscription';
 
 type SidebarItem = {
   label: string;
@@ -247,6 +249,26 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [companyName, setCompanyName] = useState('');
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  // Modules this company's plan includes (Ceylon ERP as a service). Everything is on without a subscription.
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    // Last known answer first (no menu flicker), then the fresh one from the server.
+    void Promise.resolve(cachedSubscription()).then((cached) => {
+      if (active && cached) setSubscription((current) => current ?? cached);
+    });
+    void loadSubscription(token).then((info) => {
+      if (active && info) setSubscription(info);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const locked = useMemo(() => lockedPages(subscription), [subscription]);
+  const notice = useMemo(() => subscriptionNotice(subscription), [subscription]);
 
   useEffect(() => {
     let active = true;
@@ -476,10 +498,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const visibleSidebarItems = useMemo(
     () =>
       sidebarItems.filter((item) => {
+        if (isPageLocked(item.activeBase || item.href, locked)) return false;
         if (!item.widgetKey) return true;
         return widgetVisibility[item.widgetKey] !== false;
       }),
-    [widgetVisibility]
+    [widgetVisibility, locked]
   );
 
   const closeSidebarLink = async (item: SidebarItem) => {
@@ -543,6 +566,10 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       setClosingWidgetKeys((prev) => ({ ...prev, [widgetKey]: false }));
     }
   };
+
+  useEffect(() => {
+    if (isPageLocked(pathname, locked)) router.replace('/dashboard');
+  }, [pathname, router, locked]);
 
   useEffect(() => {
     const activeItem = sidebarItems.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
@@ -741,6 +768,25 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              endSession();
+              router.push('/');
+            }}
+            title={sidebarCollapsed ? 'Sign out' : undefined}
+            aria-label="Sign out"
+            className={`mt-2 flex w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-sm font-semibold text-slate-300 transition hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+          >
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 ring-1 ring-inset ring-white/10">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+                <path d="M10 17l-5-5 5-5" />
+                <path d="M5 12h11" />
+              </svg>
+            </span>
+            {!sidebarCollapsed && <span>Sign out</span>}
+          </button>
         </div>
       </aside>
 
@@ -760,6 +806,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               <span className="text-sm font-semibold text-slate-800">{currentSectionLabel}</span>
             </div>
             <div className="flex items-center gap-2">
+            {!isPageLocked('/dashboard/messages', locked) && (
             <Link
               href="/dashboard/messages"
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
@@ -773,6 +820,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 </span>
               )}
             </Link>
+            )}
             <Link
               href="/dashboard/notifications"
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
@@ -796,6 +844,21 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+
+        {notice && (
+          <div
+            role={notice.tone === 'stop' ? 'alert' : 'status'}
+            className={`border-b px-3 py-2 text-sm sm:px-4 lg:px-6 ${
+              notice.tone === 'stop'
+                ? 'border-red-200 bg-red-50 text-red-800'
+                : notice.tone === 'warn'
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-sky-200 bg-sky-50 text-sky-900'
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
 
         <div>{children}</div>
       </div>

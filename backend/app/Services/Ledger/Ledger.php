@@ -283,7 +283,9 @@ class Ledger
     public function syncPending(): array
     {
         $report = ['posted' => 0, 'corrected' => 0, 'removed' => 0, 'errors' => []];
-        $lock = DB::getDriverName() === 'mysql' ? (int) (DB::selectOne("SELECT GET_LOCK('gl_sync', 0) AS l")->l ?? 0) : 1;
+        // MySQL locks are server-wide, so the name includes the database: each company's sync locks only itself.
+        $lockName = 'gl_sync:' . DB::getDatabaseName();
+        $lock = DB::getDriverName() === 'mysql' ? (int) (DB::selectOne('SELECT GET_LOCK(?, 0) AS l', [$lockName])->l ?? 0) : 1;
         if (!$lock) {
             return $report + ['skipped' => 'another sync is running'];
         }
@@ -339,7 +341,7 @@ class Ledger
             }
         } finally {
             if (DB::getDriverName() === 'mysql') {
-                DB::select("SELECT RELEASE_LOCK('gl_sync')");
+                DB::select('SELECT RELEASE_LOCK(?)', [$lockName]);
             }
         }
 

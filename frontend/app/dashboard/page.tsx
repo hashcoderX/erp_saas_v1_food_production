@@ -280,14 +280,10 @@ export default function Dashboard() {
           roleBlob.includes('administrator') ||
           roleBlob.includes('admin');
 
-        const isOutletUser = roleNames.some((role) => role.includes('outlet_user'));
+        // Outlet users were sent to the outlet POS from here; it was removed to be rebuilt, so they stay on the dashboard.
         const salesRefUser = roleNames.some(
           (role) => role.includes('sales ref') || role.includes('sales representative') || role.includes('sales_ref')
         );
-        if (!adminUser && isOutletUser) {
-          router.push('/outlet-pos');
-          return;
-        }
 
         setUserRoles(Array.from(new Set(roleNames)));
         setUserPermissions(Array.from(new Set(permissionNames.filter(Boolean))));

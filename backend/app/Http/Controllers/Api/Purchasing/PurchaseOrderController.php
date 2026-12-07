@@ -29,6 +29,7 @@ class PurchaseOrderController extends Controller
     {
         $validated = $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
+            'purchase_type' => 'nullable|in:' . implode(',', PurchaseOrder::TYPES),
             'order_date' => 'required|date',
             'expected_delivery_date' => 'nullable|date',
             'notes' => 'nullable|string',
@@ -55,70 +56,17 @@ class PurchaseOrderController extends Controller
             }
         }
 
+        $type = $validated['purchase_type'] ?? 'raw_material';
+        if ($errors = $this->wrongTypeErrors($validated['items'], $type)) {
+            return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
+        }
+
         $resolvedItems = [];
         $supplierName = optional(\App\Models\Supplier::find($validated['supplier_id']))->name;
 
         $totalAmount = 0;
         foreach ($validated['items'] as $item) {
-            $inventoryItemId = $item['inventory_item_id'] ?? null;
-
-            if ($inventoryItemId) {
-                $inventoryItem = InventoryItem::findOrFail($inventoryItemId);
-            } else {
-                $typedName = trim((string) ($item['item_name'] ?? ''));
-                $typedCode = strtoupper(trim((string) ($item['item_code'] ?? '')));
-                $typedUnit = trim((string) ($item['item_unit'] ?? '')) ?: 'pieces';
-                $typedPrice = (float) ($item['unit_price'] ?? 0);
-
-                $inventoryItem = null;
-                if (!empty($typedCode)) {
-                    $inventoryItem = InventoryItem::where('code', $typedCode)->first();
-                }
-
-                if (!$inventoryItem) {
-                    $inventoryItem = InventoryItem::where('name', $typedName)
-                        ->where('type', 'raw_material')
-                        ->first();
-                }
-
-                if (!$inventoryItem) {
-                    $newCode = $typedCode;
-                    if (empty($newCode)) {
-                        $newCode = 'PO-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $typedName), 0, 8));
-                        if (empty(trim($newCode, '-'))) {
-                            $newCode = 'PO-ITEM';
-                        }
-                    }
-
-                    if (InventoryItem::where('code', $newCode)->exists()) {
-                        $suffix = 1;
-                        $baseCode = $newCode;
-                        while (InventoryItem::where('code', $newCode)->exists()) {
-                            $newCode = $baseCode . '-' . $suffix;
-                            $suffix++;
-                        }
-                    }
-
-                    $inventoryItem = InventoryItem::create([
-                        'name' => $typedName,
-                        'code' => $newCode,
-                        'description' => 'Auto-created from purchase order item entry.',
-                        'type' => 'raw_material',
-                        'category' => 'Purchased Items',
-                        'unit' => $typedUnit,
-                        'current_stock' => 0,
-                        'minimum_stock' => 0,
-                        'maximum_stock' => null,
-                        'unit_price' => $typedPrice,
-                        'purchase_price' => $typedPrice,
-                        'sell_price' => null,
-                        'supplier_name' => $supplierName,
-                        'supplier_id' => $validated['supplier_id'],
-                        'location' => 'Main Store',
-                        'status' => 'active',
-                    ]);
-                }
-            }
+            $inventoryItem = $this->resolveInventoryItem($item, (int) $validated['supplier_id'], $supplierName, $type);
 
             $lineUnitPrice = isset($item['unit_price']) && $item['unit_price'] !== null
                 ? (float) $item['unit_price']
@@ -140,10 +88,11 @@ class PurchaseOrderController extends Controller
 
         $purchaseOrder = PurchaseOrder::create([
             'supplier_id' => $validated['supplier_id'],
+            'purchase_type' => $type,
             'order_date' => $validated['order_date'],
-            'expected_delivery_date' => $validated['expected_delivery_date'],
+            'expected_delivery_date' => $validated['expected_delivery_date'] ?? null,
             'total_amount' => $totalAmount,
-            'notes' => $validated['notes'],
+            'notes' => $validated['notes'] ?? null,
         ]);
 
         // Create order items
@@ -174,6 +123,7 @@ class PurchaseOrderController extends Controller
     {
         $validated = $request->validate([
             'supplier_id' => 'sometimes|required|exists:suppliers,id',
+            'purchase_type' => 'sometimes|required|in:' . implode(',', PurchaseOrder::TYPES),
             'order_date' => 'sometimes|required|date',
             'expected_delivery_date' => 'nullable|date',
             'status' => 'sometimes|required|in:pending,approved,received,cancelled',
@@ -187,6 +137,20 @@ class PurchaseOrderController extends Controller
             'items.*.unit_price' => 'nullable|numeric|min:0',
             'items.*.quantity' => 'required_with:items|numeric|min:0.01',
         ]);
+
+        if ($purchaseOrder->isDirectPurchase()) {
+            return response()->json([
+                'message' => "{$purchaseOrder->order_number} was made for goods received without a purchase order. Change it by editing its GRN.",
+                'errors' => ['purchase_order' => ['Direct purchases are changed through their GRN.']],
+            ], 422);
+        }
+
+        // Every line must be of the order's type, including lines kept as they are when only the type changes.
+        $type = $validated['purchase_type'] ?? ($purchaseOrder->purchase_type ?: 'raw_material');
+        $lines = $validated['items'] ?? $purchaseOrder->items()->get(['inventory_item_id'])->map(fn ($i) => ['inventory_item_id' => $i->inventory_item_id])->all();
+        if ($errors = $this->wrongTypeErrors($lines, $type)) {
+            return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
+        }
 
         $header = collect($validated)->except('items')->all();
         if (!array_key_exists('items', $validated)) {
@@ -248,7 +212,7 @@ class PurchaseOrderController extends Controller
             return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($purchaseOrder, $header, $validated, $existing, $keptIds, $supplierId, $supplierName) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($purchaseOrder, $header, $validated, $existing, $keptIds, $supplierId, $supplierName, $type) {
             // Lines taken off the order (none of them were received; checked above).
             $removed = $existing->keys()->diff($keptIds)->values()->all();
             if ($removed) {
@@ -257,7 +221,7 @@ class PurchaseOrderController extends Controller
 
             $total = 0.0;
             foreach ($validated['items'] as $line) {
-                $inventoryItem = $this->resolveInventoryItem($line, $supplierId, $supplierName);
+                $inventoryItem = $this->resolveInventoryItem($line, $supplierId, $supplierName, $type);
                 $price = isset($line['unit_price']) && $line['unit_price'] !== null ? (float) $line['unit_price'] : (float) $inventoryItem->unit_price;
                 if ($price <= 0) {
                     $price = (float) $inventoryItem->unit_price;
@@ -286,8 +250,31 @@ class PurchaseOrderController extends Controller
         return response()->json($purchaseOrder->fresh()->load(['supplier', 'items.inventoryItem']));
     }
 
-    /** Find the stock item for a PO line, or create it when a new item name was typed. */
-    private function resolveInventoryItem(array $item, int $supplierId, ?string $supplierName): InventoryItem
+    /**
+     * Lines whose stock item is not of the order's type (a finished product on a raw-material order, or the
+     * other way round), keyed like validation errors. Lines with a new typed name become that type, so pass.
+     */
+    public function wrongTypeErrors(array $lines, string $type): array
+    {
+        $errors = [];
+        foreach ($lines as $index => $line) {
+            $item = null;
+            if (!empty($line['inventory_item_id'])) {
+                $item = InventoryItem::find($line['inventory_item_id']);
+            } elseif (($code = strtoupper(trim((string) ($line['item_code'] ?? '')))) !== '') {
+                $item = InventoryItem::where('code', $code)->first();
+            }
+            if ($item && $item->type !== $type) {
+                $is = $item->type === 'finished_good' ? 'a finished product' : 'a raw material';
+                $errors["items.{$index}.inventory_item_id"] = ["{$item->name} is {$is}, but this order is for " . PurchaseOrder::TYPE_LABELS[$type] . '. Put it on a separate order.'];
+            }
+        }
+
+        return $errors;
+    }
+
+    /** Find the stock item for a PO line, or create it (of the order's type) when a new item name was typed. */
+    public function resolveInventoryItem(array $item, int $supplierId, ?string $supplierName, string $type = 'raw_material'): InventoryItem
     {
         if (!empty($item['inventory_item_id'])) {
             return InventoryItem::findOrFail($item['inventory_item_id']);
@@ -299,7 +286,7 @@ class PurchaseOrderController extends Controller
         $typedPrice = (float) ($item['unit_price'] ?? 0);
 
         $inventoryItem = $typedCode !== '' ? InventoryItem::where('code', $typedCode)->first() : null;
-        $inventoryItem ??= InventoryItem::where('name', $typedName)->where('type', 'raw_material')->first();
+        $inventoryItem ??= InventoryItem::where('name', $typedName)->where('type', $type)->first();
         if ($inventoryItem) {
             return $inventoryItem;
         }
@@ -321,8 +308,8 @@ class PurchaseOrderController extends Controller
             'name' => $typedName,
             'code' => $newCode,
             'description' => 'Auto-created from purchase order item entry.',
-            'type' => 'raw_material',
-            'category' => 'Purchased Items',
+            'type' => $type,
+            'category' => $type === 'finished_good' ? 'Purchased Products' : 'Purchased Items',
             'unit' => $typedUnit,
             'current_stock' => 0,
             'minimum_stock' => 0,
@@ -355,6 +342,16 @@ class PurchaseOrderController extends Controller
 
     public function destroy(PurchaseOrder $purchaseOrder): JsonResponse
     {
+        // Deleting the order would take its GRNs with it, without taking their goods out of stock or
+        // their amounts off the supplier's balance. Delete the GRNs first.
+        $grns = \App\Models\GoodsReceivedNote::where('purchase_order_id', $purchaseOrder->id)->pluck('grn_number');
+        if ($grns->isNotEmpty()) {
+            return response()->json([
+                'message' => "{$purchaseOrder->order_number} has goods received on " . $grns->implode(', ') . ', so it can\'t be deleted. Delete the GRN first.',
+                'errors' => ['purchase_order' => ['The order has GRNs.']],
+            ], 422);
+        }
+
         $purchaseOrder->delete();
 
         return response()->json(['message' => 'Purchase order deleted successfully']);

@@ -1,6 +1,8 @@
-# Ceylone ERP — Production Deployment Guide
+# Ceylon ERP — Production Deployment Guide
 
-For the person installing Ceylone ERP on a live server. Follow the sections in order. Each step says what to do and how to check it worked.
+For the person installing Ceylon ERP on a live server. Follow the sections in order. Each step says what to do and how to check it worked.
+
+This guide covers one company on its own server. To run Ceylon ERP as a service on ceylonerp.com (many companies, one database each, sign-up and weekly billing), also follow [website & tenant control.md](website%20%26%20tenant%20control.md): it adds the platform database, wildcard DNS and certificate, PayHere and the super admin dashboard.
 
 ---
 
@@ -32,7 +34,7 @@ Not included yet: two-factor sign-in and password expiry. The Security settings 
 1. **Remove old backups from the Git history.** The backup files are no longer tracked, but earlier commits still contain them. Anyone with access to the repository can read those commits, so:
    - Make a fresh private repository from a clean copy, or rewrite the history with `git filter-repo --path-glob '*.sql' --invert-paths`, and coordinate with everyone who has a copy.
    - Treat those dumps as exposed: **change every user's password** after go-live (step 6 below).
-2. **Store backups outside the web root and outside Git.** For example `/var/backups/ceylone/`, encrypted, with an off-site copy.
+2. **Store backups outside the web root and outside Git.** For example `/var/backups/ceylon/`, encrypted, with an off-site copy.
 
 ---
 
@@ -53,7 +55,7 @@ Not included yet: two-factor sign-in and password expiry. The Security settings 
 ## 4. Install the backend (API)
 
 ```bash
-cd /var/www/ceylone/backend
+cd /var/www/ceylon/backend
 composer install --no-dev --optimize-autoloader
 cp .env.production.example .env        # then fill in every <...> value
 php artisan key:generate                # first install only
@@ -69,7 +71,7 @@ Point the web server's document root at `backend/public`. The `storage/` and `bo
 **Scheduler (required for the general ledger).** The ledger posts new and changed documents every five minutes (`ledger:sync`), as well as whenever a ledger screen is opened. Add one cron line for the web server user:
 
 ```bash
-* * * * * cd /var/www/ceylone/backend && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /var/www/ceylon/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 On Windows, create a Task Scheduler task that runs `php artisan schedule:run` in the backend folder every minute.
@@ -83,7 +85,7 @@ On Windows, create a Task Scheduler task that runs `php artisan schedule:run` in
 ## 5. Install the frontend (web app)
 
 ```bash
-cd /var/www/ceylone/frontend
+cd /var/www/ceylon/frontend
 echo "NEXT_PUBLIC_API_URL=https://<api-domain>" > .env.production
 npm ci
 npm run build
@@ -93,7 +95,7 @@ npm start                              # or run under pm2 / systemd on port 3000
 Put the web server in front of port 3000 with HTTPS on `https://<erp-domain>`. The same domain must be listed in the backend's `CORS_ALLOWED_ORIGINS`.
 
 **Check:**
-- The sign-in page shows "Ceylone ERP".
+- The sign-in page shows "Ceylon ERP".
 - Signing in works.
 - The browser console shows no CORS errors.
 
@@ -116,7 +118,7 @@ Put the web server in front of port 3000 with HTTPS on `https://<erp-domain>`. T
 
 | Task | How often | How |
 |---|---|---|
-| Database backup | Daily, plus before every update | `mysqldump --single-transaction <db> \| gzip \| gpg -c > /var/backups/ceylone/db-$(date +%F).sql.gz.gpg`, with a copy off-site |
+| Database backup | Daily, plus before every update | `mysqldump --single-transaction <db> \| gzip \| gpg -c > /var/backups/ceylon/db-$(date +%F).sql.gz.gpg`, with a copy off-site |
 | Uploaded files backup | Daily | `backend/storage/app` (employee photos, documents, logos, attachments) |
 | Restore test | Monthly | Restore into a separate database and sign in |
 | Logs | Kept 90 days | `backend/storage/logs/laravel-*.log`. Watch for "Failed sign-in" warnings. |
@@ -171,4 +173,4 @@ php artisan config:cache
 - [ ] `php artisan test` run with 34 passed (with the config cache cleared)
 - [ ] Users trained on their own screens
 
-*Ceylone ERP · SoftCode LK (Pvt) Ltd · 070 293 2000*
+*Ceylon ERP · SoftCode LK (Pvt) Ltd · 070 293 2000*

@@ -18,7 +18,7 @@ class GRNController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = GoodsReceivedNote::with(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem', 'payments.requester:id,name', 'payments.decider:id,name'])
+        $query = GoodsReceivedNote::with(['purchaseOrder.supplier', 'purchaseOrder.items.inventoryItem', 'grnItems.purchaseOrderItem.inventoryItem', 'payments.requester:id,name', 'payments.decider:id,name'])
             ->withSum(['payments as pending_payment_amount' => fn ($q) => $q->where('status', 'pending')], 'amount');
 
         $grns = $query->get();
@@ -31,8 +31,136 @@ class GRNController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate($this->headerRules() + [
             'purchase_order_id' => 'required|exists:purchase_orders,id',
+            'items' => 'required|array',
+            'items.*.purchase_order_item_id' => 'required|exists:purchase_order_items,id',
+            'items.*.received_quantity' => 'required|numeric|min:0',
+            'items.*.accepted_quantity' => 'nullable|numeric|min:0',
+            'items.*.rejected_quantity' => 'nullable|numeric|min:0',
+            'items.*.purchase_price' => 'nullable|numeric|min:0',
+            'items.*.sell_price' => 'nullable|numeric|min:0',
+            'items.*.expiry_date' => 'nullable|date',
+            'items.*.remarks' => 'nullable|string',
+            'items.*.quality_status' => 'nullable|in:pending,accepted,rejected,partial',
+        ]);
+
+        return $this->createGrn($validated, $request->user()?->id);
+    }
+
+    /**
+     * Receive goods that came without a purchase order (a cash buy, a walk-in supplier, an urgent top-up).
+     *
+     * A purchase order marked as a direct purchase is made behind the GRN in the same save, with each line
+     * ordered at exactly what was accepted. Everything after that (the store accepting the goods, payments
+     * and their approval, the supplier balance, the ledger and reports) works as it does for ordered goods.
+     */
+    public function storeDirect(Request $request): JsonResponse
+    {
+        $validated = $request->validate($this->headerRules() + [
+            'supplier_id' => 'required|exists:suppliers,id',
+            'purchase_type' => 'nullable|in:' . implode(',', PurchaseOrder::TYPES),
+            'items' => 'required|array|min:1',
+            'items.*.inventory_item_id' => 'nullable|exists:inventory_items,id',
+            'items.*.item_name' => 'nullable|string|max:255',
+            'items.*.item_code' => 'nullable|string|max:100',
+            'items.*.item_unit' => 'nullable|string|max:50',
+            'items.*.received_quantity' => 'required|numeric|min:0.01',
+            'items.*.rejected_quantity' => 'nullable|numeric|min:0',
+            'items.*.purchase_price' => 'required|numeric|min:0',
+            'items.*.sell_price' => 'nullable|numeric|min:0',
+            'items.*.expiry_date' => 'nullable|date',
+            'items.*.remarks' => 'nullable|string',
+            'items.*.quality_status' => 'nullable|in:pending,accepted,rejected,partial',
+        ]);
+
+        $type = $validated['purchase_type'] ?? 'raw_material';
+        $errors = [];
+        $seen = [];
+        foreach ($validated['items'] as $index => $line) {
+            $name = trim((string) ($line['item_name'] ?? ''));
+            if (empty($line['inventory_item_id']) && $name === '') {
+                $errors["items.{$index}.item_name"] = ['Pick an item or type a new item name.'];
+                continue;
+            }
+            if ((float) ($line['rejected_quantity'] ?? 0) - (float) $line['received_quantity'] > 0.00001) {
+                $errors["items.{$index}.rejected_quantity"] = ['More was rejected than was received.'];
+            }
+            $key = !empty($line['inventory_item_id']) ? 'id:' . (int) $line['inventory_item_id'] : 'name:' . strtolower($name);
+            if (isset($seen[$key])) {
+                $errors["items.{$index}.inventory_item_id"] = ['This item is already on the GRN. Change the quantity on the first line instead.'];
+            }
+            $seen[$key] = true;
+        }
+        $orders = app(PurchaseOrderController::class);
+        $errors += $orders->wrongTypeErrors($validated['items'], $type);
+        if ($errors) {
+            return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
+        }
+
+        $supplierId = (int) $validated['supplier_id'];
+        $supplierName = optional(\App\Models\Supplier::find($supplierId))->name;
+
+        DB::beginTransaction();
+        try {
+            $order = PurchaseOrder::create([
+                'supplier_id' => $supplierId,
+                'purchase_type' => $type,
+                'source' => PurchaseOrder::SOURCE_DIRECT_GRN,
+                'order_date' => $validated['received_date'],
+                'expected_delivery_date' => $validated['received_date'],
+                'status' => 'approved',
+                'total_amount' => 0,
+                'notes' => 'Direct purchase: goods received without a purchase order.',
+            ]);
+
+            $lines = [];
+            foreach ($validated['items'] as $line) {
+                $item = $orders->resolveInventoryItem($line + ['unit_price' => $line['purchase_price']], $supplierId, $supplierName, $type);
+                $received = (float) $line['received_quantity'];
+                $rejected = min((float) ($line['rejected_quantity'] ?? 0), $received);
+                $accepted = round($received - $rejected, 2);
+                $price = (float) $line['purchase_price'];
+                $orderLine = $order->items()->create([
+                    'inventory_item_id' => $item->id,
+                    'quantity' => $accepted,
+                    'unit_price' => $price,
+                    'total_price' => round($accepted * $price, 2),
+                    'received_quantity' => 0,
+                ]);
+                $lines[] = [
+                    'purchase_order_item_id' => $orderLine->id,
+                    'received_quantity' => $received,
+                    'accepted_quantity' => $accepted,
+                    'rejected_quantity' => $rejected,
+                    'purchase_price' => $price,
+                    'sell_price' => $line['sell_price'] ?? null,
+                    'expiry_date' => $line['expiry_date'] ?? null,
+                    'remarks' => $line['remarks'] ?? null,
+                    'quality_status' => $line['quality_status'] ?? 'pending',
+                ];
+            }
+
+            $header = collect($validated)->except(['supplier_id', 'purchase_type', 'items'])->all();
+            $response = $this->createGrn($header + ['purchase_order_id' => $order->id, 'items' => $lines], $request->user()?->id);
+            if ($response->getStatusCode() >= 400) {
+                DB::rollBack();
+
+                return $response;
+            }
+            DB::commit();
+
+            return $response;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /** Rules shared by a GRN against an order and a direct one: dates, notes, discount and payment. */
+    private function headerRules(): array
+    {
+        return [
             'received_date' => 'required|date',
             'notes' => 'nullable|string',
             'discount_amount' => 'nullable|numeric|min:0',
@@ -47,18 +175,12 @@ class GRNController extends Controller
             'payment_breakdown.*.company_id' => 'nullable|integer|exists:companies,id',
             'payment_breakdown.*.bank_account_id' => 'nullable|integer|exists:company_bank_accounts,id',
             'payment_breakdown.*.reference' => 'nullable|string|max:255',
-            'items' => 'required|array',
-            'items.*.purchase_order_item_id' => 'required|exists:purchase_order_items,id',
-            'items.*.received_quantity' => 'required|numeric|min:0',
-            'items.*.accepted_quantity' => 'nullable|numeric|min:0',
-            'items.*.rejected_quantity' => 'nullable|numeric|min:0',
-            'items.*.purchase_price' => 'nullable|numeric|min:0',
-            'items.*.sell_price' => 'nullable|numeric|min:0',
-            'items.*.expiry_date' => 'nullable|date',
-            'items.*.remarks' => 'nullable|string',
-            'items.*.quality_status' => 'nullable|in:pending,accepted,rejected,partial',
-        ]);
+        ];
+    }
 
+    /** Save a validated GRN against its purchase order: lines, payments and the supplier balance. */
+    private function createGrn(array $validated, ?int $userId): JsonResponse
+    {
         /** @var PurchaseOrder $purchaseOrder */
         $purchaseOrder = PurchaseOrder::with('items')->findOrFail($validated['purchase_order_id']);
         $allowedPoItemIds = $purchaseOrder->items->pluck('id')->all();
@@ -162,7 +284,7 @@ class GRNController extends Controller
             }
         }
 
-        $grn = DB::transaction(function () use ($validated, $amounts, $normalizedPaidAmount, $paymentStatus, $paymentTiming, $paymentType, $paymentCompanyId, $paymentReference, $paymentBreakdown, $request) {
+        $grn = DB::transaction(function () use ($validated, $amounts, $normalizedPaidAmount, $paymentStatus, $paymentTiming, $paymentType, $paymentCompanyId, $paymentReference, $paymentBreakdown, $userId) {
             $grn = GoodsReceivedNote::create([
                 'purchase_order_id' => $validated['purchase_order_id'],
                 'received_date' => $validated['received_date'],
@@ -215,7 +337,7 @@ class GRNController extends Controller
                     'amount' => $normalizedPaidAmount,
                     'company_id' => $paymentCompanyId,
                     'reference' => $paymentReference,
-                ], $request->user()?->id);
+                ], $userId);
             }
 
             $pendingAmount = $this->calculatePendingAmount((float) $amounts['net_amount'], 0);
@@ -225,7 +347,7 @@ class GRNController extends Controller
             return $grn;
         });
 
-        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])), 201);
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'purchaseOrder.items.inventoryItem', 'grnItems.purchaseOrderItem.inventoryItem'])), 201);
     }
 
     /**
@@ -233,7 +355,7 @@ class GRNController extends Controller
      */
     public function show(GoodsReceivedNote $grn): JsonResponse
     {
-        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])));
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'purchaseOrder.items.inventoryItem', 'grnItems.purchaseOrderItem.inventoryItem'])));
     }
 
     /**
@@ -443,12 +565,23 @@ class GRNController extends Controller
                 $grn->update(['store_status' => 'pending']);
             }
 
+            // A direct purchase's order is only what was accepted, so it follows the edited GRN.
+            if (PurchaseOrder::whereKey($grn->purchase_order_id)->where('source', PurchaseOrder::SOURCE_DIRECT_GRN)->exists()) {
+                foreach ($newGrnItems as $poItemId => $line) {
+                    $price = (float) ($line->purchase_price ?? 0);
+                    PurchaseOrderItem::whereKey($poItemId)->update(array_filter([
+                        'quantity' => (float) $line->accepted_quantity,
+                        'unit_price' => $price > 0 ? $price : null,
+                    ], fn ($v) => $v !== null));
+                }
+            }
+
             $this->syncPurchaseOrderStatusAndTotals((int) $grn->purchase_order_id);
 
             $grn = $grn->fresh();
         });
 
-        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])));
+        return response()->json($this->withPayments($grn->load(['purchaseOrder.supplier', 'purchaseOrder.items.inventoryItem', 'grnItems.purchaseOrderItem.inventoryItem'])));
     }
 
     public function recordPayment(Request $request, GoodsReceivedNote $grn): JsonResponse
@@ -522,7 +655,7 @@ class GRNController extends Controller
         return response()->json([
             'message' => "Payment {$payment->payment_number} of LKR " . number_format((float) $payment->amount, 2) . ' was sent to the main account for approval. The money goes out when it is approved.',
             'payment' => $payment,
-            'grn' => $this->withPayments($grn->fresh()->load(['purchaseOrder.supplier', 'grnItems.purchaseOrderItem.inventoryItem'])),
+            'grn' => $this->withPayments($grn->fresh()->load(['purchaseOrder.supplier', 'purchaseOrder.items.inventoryItem', 'grnItems.purchaseOrderItem.inventoryItem'])),
         ], 201);
     }
 
@@ -584,7 +717,15 @@ class GRNController extends Controller
             $this->syncSupplierOutstandingByPurchaseOrder((int) $grn->purchase_order_id, $pendingAmount, 0);
             $this->syncPurchaseOrderStatusAndTotals((int) $grn->purchase_order_id);
 
+            $orderId = (int) $grn->purchase_order_id;
             $grn->delete();
+
+            // A direct purchase's order existed only for this GRN, so it goes with it.
+            $order = PurchaseOrder::find($orderId);
+            if ($order && $order->isDirectPurchase() && !GoodsReceivedNote::where('purchase_order_id', $orderId)->exists()) {
+                $order->items()->delete();
+                $order->delete();
+            }
         });
 
         return response()->json(['message' => 'GRN deleted successfully']);
@@ -605,7 +746,8 @@ class GRNController extends Controller
         }
 
         $resolvedUnit = $resolvedPurchase > 0 ? $resolvedPurchase : ($existingUnit > 0 ? $existingUnit : $poUnit);
-        $resolvedSell = $grnSell !== null ? $grnSell : $existingSell;
+        // A selling price left empty or at 0 on the GRN keeps the item's current price; it never wipes it.
+        $resolvedSell = $grnSell !== null && $grnSell > 0 ? $grnSell : $existingSell;
 
         $updatePayload = [
             'unit_price' => $resolvedUnit,

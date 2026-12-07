@@ -4,6 +4,7 @@ import PageSkeleton from '@/app/components/PageSkeleton';
 import { useState, useEffect, useMemo } from 'react';
 import axios, { isAxiosError } from '@/lib/http';
 import GrnViewModal, { type GrnView } from './GrnViewModal';
+import StockItemPicker, { type PickerStockItem } from './StockItemPicker';
 import PurchaseOrderViewModal from '../_components/PurchaseOrderViewModal';
 import PurchaseOrderEditModal from '../_components/PurchaseOrderEditModal';
 import { useRouter } from 'next/navigation';
@@ -22,7 +23,22 @@ interface PurchaseOrderItem {
   unit_price: number;
   total_price: number;
   received_quantity: number;
+  /** Direct GRN only: a stock item typed in new (created when the GRN is saved). */
+  new_unit?: string;
 }
+
+interface DirectSupplier {
+  id: number;
+  name: string;
+  status?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  contact_person?: string;
+  outstanding_balance?: number | string;
+}
+
+type PurchaseKind = 'raw_material' | 'finished_good';
 
 interface GrnItemForm {
   purchase_order_item_id: number;
@@ -55,6 +71,9 @@ interface PurchaseOrder {
   total_amount: number;
   notes: string | null;
   items: PurchaseOrderItem[];
+  purchase_type?: PurchaseKind | null;
+  /** 'direct_grn' when the order was made for goods received without a purchase order. */
+  source?: string | null;
 }
 
 interface GrnItem {
@@ -187,6 +206,13 @@ export default function GRNPage() {
   const router = useRouter();
   const [token, setToken] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
+  // Receiving goods without a purchase order.
+  const [directMode, setDirectMode] = useState(false);
+  const [directSupplierId, setDirectSupplierId] = useState('');
+  const [directType, setDirectType] = useState<PurchaseKind>('raw_material');
+  const [directSuppliers, setDirectSuppliers] = useState<DirectSupplier[]>([]);
+  const [directStock, setDirectStock] = useState<PickerStockItem[]>([]);
+  const [directStockLoading, setDirectStockLoading] = useState(false);
   const [selectedGrn, setSelectedGrn] = useState<GRN | null>(null);
   const [showGrnForm, setShowGrnForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -558,6 +584,161 @@ export default function GRNPage() {
     setShowGrnForm(true);
   };
 
+  const today = () => new Date().toISOString().split('T')[0];
+
+  const loadDirectStock = async () => {
+    setDirectStockLoading(true);
+    try {
+      const r = await axios.get('/api/stock/inventory', { headers: { Authorization: `Bearer ${token}` }, params: { per_page: 5000 } });
+      const list: PickerStockItem[] = r.data?.data?.data || r.data?.data || [];
+      setDirectStock(list.filter((i) => i.status !== 'inactive').sort((a, b) => a.name.localeCompare(b.name)));
+    } catch (error) {
+      console.error('Error loading stock items:', error);
+      setDirectStock([]);
+    } finally {
+      setDirectStockLoading(false);
+    }
+  };
+
+  const directSupplierOf = (supplierId: string): PurchaseOrder['supplier'] => {
+    const s = directSuppliers.find((x) => String(x.id) === supplierId);
+    return {
+      id: Number(s?.id || 0),
+      name: s?.name || '',
+      email: s?.email || '',
+      phone: s?.phone || '',
+      address: s?.address || '',
+      contact_person: s?.contact_person || '',
+      outstanding_balance: Number(s?.outstanding_balance || 0),
+    };
+  };
+
+  /** Receive goods that came without a purchase order. */
+  const openDirectGrn = async () => {
+    setDirectMode(true);
+    setDirectSupplierId('');
+    setDirectType('raw_material');
+    setSelectedOrder({
+      id: 0,
+      order_number: 'Direct purchase',
+      supplier: directSupplierOf(''),
+      order_date: today(),
+      expected_delivery_date: null,
+      status: 'pending',
+      total_amount: 0,
+      notes: null,
+      items: [],
+      purchase_type: 'raw_material',
+      source: 'direct_grn',
+    });
+    setGrnFormData({
+      received_date: today(),
+      notes: '',
+      discount_amount: 0,
+      payment_timing: 'post_payment',
+      payment_type: 'cash',
+      paid_amount: 0,
+      payment_reference: '',
+      items: [],
+    });
+    setUseMultiplePayments(false);
+    setPaymentLines([{ payment_type: 'cash', amount: 0, company_id: Number(paymentCompanyId || 0) || null, bank_account_id: null, reference: '' }]);
+    setGrnOpenRows([]);
+    setShowGrnForm(true);
+    loadDirectStock();
+    try {
+      const r = await axios.get('/api/stock/suppliers', { headers: { Authorization: `Bearer ${token}` }, params: { per_page: 500 } });
+      const list: DirectSupplier[] = r.data?.data?.data || r.data?.data || [];
+      setDirectSuppliers(list.filter((x) => x.status !== 'inactive').sort((a, b) => a.name.localeCompare(b.name)));
+    } catch (error) {
+      console.error('Error loading suppliers:', error);
+      setDirectSuppliers([]);
+    }
+  };
+
+  const pickDirectSupplier = (supplierId: string) => {
+    setDirectSupplierId(supplierId);
+    setSelectedOrder((prev) => (prev ? { ...prev, supplier: directSupplierOf(supplierId) } : prev));
+  };
+
+  /** Raw materials and finished products go on separate GRNs, so changing the kind clears the lines. */
+  const changeDirectType = (type: PurchaseKind) => {
+    if (type === directType) return;
+    setDirectType(type);
+    setSelectedOrder((prev) => (prev ? { ...prev, purchase_type: type, items: [] } : prev));
+    setGrnFormData((prev) => ({ ...prev, items: [] }));
+    setGrnOpenRows([]);
+  };
+
+  const askChangeDirectType = (type: PurchaseKind) => {
+    if (type === directType) return;
+    if (grnFormData.items.length > 0) {
+      openConfirm('Change the kind of goods?', 'Raw materials and finished products go on separate GRNs, so the items added so far will be cleared.', () => changeDirectType(type));
+    } else {
+      changeDirectType(type);
+    }
+  };
+
+  const addDirectLine = (stockItem: PickerStockItem | null, typedName = '') => {
+    if (!selectedOrder) return;
+    const name = stockItem?.name ?? typedName.trim();
+    if (!name) return;
+    const taken = selectedOrder.items.some((line) =>
+      stockItem ? line.inventory_item.id === stockItem.id : line.inventory_item.id === 0 && line.inventory_item.name.toLowerCase() === name.toLowerCase()
+    );
+    if (taken) {
+      showNotice('Already added', `${name} is already on this GRN. Change its quantity instead.`, 'info');
+      return;
+    }
+    const buy = Number(stockItem?.purchase_price || stockItem?.unit_price || 0);
+    const sell = Number(stockItem?.sell_price || 0);
+    const id = Math.min(0, ...selectedOrder.items.map((line) => line.id)) - 1;
+    const line: PurchaseOrderItem = {
+      id,
+      inventory_item: {
+        id: stockItem?.id ?? 0,
+        name,
+        type: directType,
+        purchase_price: buy,
+        sell_price: sell,
+        expiry_date: stockItem?.expiry_date || '',
+      },
+      quantity: 0,
+      unit_price: buy,
+      total_price: 0,
+      received_quantity: 0,
+      new_unit: stockItem ? undefined : 'pieces',
+    };
+    setSelectedOrder({ ...selectedOrder, items: [...selectedOrder.items, line] });
+    setGrnFormData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          purchase_order_item_id: id,
+          received_quantity: 1,
+          accepted_quantity: 1,
+          rejected_quantity: 0,
+          purchase_price: buy,
+          sell_price: sell,
+          expiry_date: stockItem?.expiry_date ? String(stockItem.expiry_date).slice(0, 10) : '',
+          remarks: '',
+          quality_status: 'pending',
+        },
+      ],
+    }));
+  };
+
+  const setDirectNewUnit = (index: number, unit: string) => {
+    setSelectedOrder((prev) => (prev ? { ...prev, items: prev.items.map((line, i) => (i === index ? { ...line, new_unit: unit } : line)) } : prev));
+  };
+
+  const removeDirectLine = (index: number) => {
+    setSelectedOrder((prev) => (prev ? { ...prev, items: prev.items.filter((_, i) => i !== index) } : prev));
+    setGrnFormData((prev) => ({ ...prev, items: prev.items.filter((_, i) => i !== index) }));
+    setGrnOpenRows([]);
+  };
+
   const openEditPurchaseOrder = (order: PurchaseOrder) => {
     setEditingPurchaseOrder(order);
     setShowPoEditModal(true);
@@ -586,7 +767,14 @@ export default function GRNPage() {
 
   const editGRN = (grn: GRN) => {
     setSelectedGrn(grn);
-    setSelectedOrder(grn.purchase_order);
+    // The GRN's order may come without its lines: use the full order if it's loaded, otherwise
+    // rebuild the lines from the GRN's own lines (each carries its order line).
+    const fullOrder = purchaseOrders.find((o) => o.id === grn.purchase_order?.id);
+    const orderLines: PurchaseOrderItem[] =
+      fullOrder?.items ??
+      grn.purchase_order?.items ??
+      grn.grn_items.map((g) => g.purchase_order_item).filter((line): line is PurchaseOrderItem => !!line);
+    setSelectedOrder({ ...(fullOrder ?? grn.purchase_order), items: orderLines });
     setIsEditing(true);
 
     // Initialize GRN form with existing data
@@ -642,9 +830,9 @@ export default function GRNPage() {
     setShowGrnForm(true);
   };
 
-  const submitGRN = async (grnData: GrnPayload) => {
+  const submitGRN = async (grnData: GrnPayload, url = '/api/purchasing/grn') => {
     try {
-      const response = await axios.post('/api/purchasing/grn', grnData, {
+      const response = await axios.post(url, grnData, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -660,6 +848,7 @@ export default function GRNPage() {
       setShowGrnForm(false);
       setSelectedOrder(null);
       setIsEditing(false);
+      setDirectMode(false);
       setCurrentPage(1); // Reset to first page
       // Refresh both lists
       fetchPurchaseOrders();
@@ -776,7 +965,7 @@ export default function GRNPage() {
       if (acceptedQty <= 0) return sum;
 
       const fallbackPrice = Number(
-        selectedOrder.items.find((orderItem) => orderItem.id === item.purchase_order_item_id)?.unit_price || 0
+        (selectedOrder.items ?? []).find((orderItem) => orderItem.id === item.purchase_order_item_id)?.unit_price || 0
       );
       const purchasePrice = Number(item.purchase_price ?? fallbackPrice);
       return sum + acceptedQty * Math.max(purchasePrice, 0);
@@ -851,6 +1040,22 @@ export default function GRNPage() {
   const handleGrnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
+
+    if (directMode) {
+      if (!directSupplierId) {
+        showNotice('Validation', 'Choose the supplier the goods came from.', 'info');
+        return;
+      }
+      if (grnFormData.items.length === 0) {
+        showNotice('Validation', 'Add at least one item that was received.', 'info');
+        return;
+      }
+      const bad = grnFormData.items.findIndex((it) => Number(it.received_quantity || 0) <= 0);
+      if (bad >= 0) {
+        showNotice('Validation', `${selectedOrder.items[bad]?.inventory_item.name || 'An item'}: enter how many were received.`, 'info');
+        return;
+      }
+    }
 
     const singleOnTimePaidAmount = Math.min(Math.max(Number(grnFormData.paid_amount || 0), 0), Number(grnNetAmount || 0));
     const normalizedLineTotal = Math.min(Math.max(Number(totalPaymentLinesAmount || 0), 0), Number(grnNetAmount || 0));
@@ -989,7 +1194,34 @@ export default function GRNPage() {
       })),
     };
 
-    if (isEditing) {
+    if (directMode) {
+      const header: GrnPayload = { ...submitData };
+      delete header.purchase_order_id;
+      await submitGRN(
+        {
+          ...header,
+          supplier_id: Number(directSupplierId),
+          purchase_type: directType,
+          items: grnFormData.items.map((item, index) => {
+            const line = selectedOrder.items[index];
+            const known = Number(line?.inventory_item.id || 0) > 0;
+            return {
+              ...(known
+                ? { inventory_item_id: line.inventory_item.id }
+                : { item_name: line?.inventory_item.name, item_unit: line?.new_unit?.trim() || 'pieces' }),
+              received_quantity: item.received_quantity,
+              rejected_quantity: item.rejected_quantity,
+              purchase_price: Number(item.purchase_price || 0),
+              sell_price: item.sell_price,
+              expiry_date: item.expiry_date || null,
+              remarks: item.remarks,
+              quality_status: item.quality_status,
+            };
+          }),
+        },
+        '/api/purchasing/grn/direct'
+      );
+    } else if (isEditing) {
       await updateGRN(submitData);
     } else {
       await submitGRN(submitData);
@@ -1124,9 +1356,17 @@ export default function GRNPage() {
             <div>
               <h2 className="text-lg font-semibold text-stone-900">Goods received</h2>
               <p className="mt-0.5 text-sm text-stone-500">
-                Receive deliveries against purchase orders and review past GRNs.
+                Receive deliveries against purchase orders, or without one, and review past GRNs.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={openDirectGrn}
+              title="For goods bought without a purchase order, such as a cash buy or an urgent top-up"
+              className="inline-flex items-center gap-1.5 rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700"
+            >
+              <span aria-hidden="true">+</span> Receive without PO
+            </button>
           </div>
           {!widgetControlsLocked && <div className="mt-3"><button type="button" onClick={() => stageWidgetVisibilityChange('purchasing-grn-hero-card', false)} className="rounded-md px-1.5 py-0.5 text-sm text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Hide" title="Hide">×</button></div>}
         </div>}
@@ -1185,12 +1425,21 @@ export default function GRNPage() {
                 <p className="mb-4 text-stone-600">
                   There are no approved or pending purchase orders that can receive goods.
                 </p>
-                <button
-                  onClick={() => router.push('/dashboard/purchasing/purchase-orders')}
-                  className="inline-flex items-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700"
-                >
-                  Create Purchase Order
-                </button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    onClick={() => router.push('/dashboard/purchasing/purchase-orders')}
+                    className="inline-flex items-center rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700"
+                  >
+                    Create Purchase Order
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openDirectGrn}
+                    className="inline-flex items-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50"
+                  >
+                    Receive without PO
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -1629,7 +1878,14 @@ export default function GRNPage() {
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-900">
-                            {grn.purchase_order.order_number}
+                            {grn.purchase_order.source === 'direct_grn' ? (
+                              <span title={`Received without a purchase order (${grn.purchase_order.order_number})`}>
+                                <span className="mr-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Direct</span>
+                                <span className="text-stone-500">{grn.purchase_order.order_number}</span>
+                              </span>
+                            ) : (
+                              grn.purchase_order.order_number
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-6 py-4 text-sm text-stone-900">
                             {grn.purchase_order.supplier.name}
@@ -1958,7 +2214,9 @@ export default function GRNPage() {
           setSelectedGrn(null);
           setSelectedOrder(null);
           setGrnOpenRows([]);
+          setDirectMode(false);
         };
+        const direct = directMode || selectedOrder.source === 'direct_grn';
         const fmt = (n: unknown) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const q = (n: unknown) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
         const day = (v?: string | null) =>
@@ -1976,7 +2234,7 @@ export default function GRNPage() {
           }),
           { received: 0, accepted: 0, rejected: 0 }
         );
-        const ordered = selectedOrder.items.reduce((s, row) => s + Number(row.quantity || 0), 0);
+        const ordered = (selectedOrder.items ?? []).reduce((s, row) => s + Number(row.quantity || 0), 0);
         const noPrice = grnFormData.items.filter((it) => Number(it.accepted_quantity || 0) > 0 && Number(it.purchase_price || 0) <= 0).length;
         const toggleRow = (i: number) => setGrnOpenRows((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
         const qualityTone: Record<string, string> = {
@@ -1993,13 +2251,24 @@ export default function GRNPage() {
               <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-6 py-4">
                 <div className="min-w-0">
                   <h3 id="grn-form-title" className="text-lg font-semibold">
-                    {isEditing ? 'Edit goods received note' : 'Receive goods'}
+                    {isEditing ? 'Edit goods received note' : directMode ? 'Receive goods without a purchase order' : 'Receive goods'}
                   </h3>
-                  <p className="text-sm text-stone-500">
-                    <span className="font-medium text-stone-800">{selectedOrder.order_number}</span> · {selectedOrder.supplier?.name || 'Supplier'} · ordered{' '}
-                    {day(selectedOrder.order_date)}
-                    {selectedOrder.expected_delivery_date ? ` · due ${day(selectedOrder.expected_delivery_date)}` : ''}
-                  </p>
+                  {directMode ? (
+                    <p className="text-sm text-stone-500">
+                      For goods bought without an order, such as a cash buy or an urgent top-up. A direct-purchase order is recorded with the GRN.
+                    </p>
+                  ) : direct ? (
+                    <p className="text-sm text-stone-500">
+                      <span className="mr-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Direct purchase</span>
+                      {selectedOrder.supplier?.name || 'Supplier'} · {selectedOrder.order_number}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-stone-500">
+                      <span className="font-medium text-stone-800">{selectedOrder.order_number}</span> · {selectedOrder.supplier?.name || 'Supplier'} · ordered{' '}
+                      {day(selectedOrder.order_date)}
+                      {selectedOrder.expected_delivery_date ? ` · due ${day(selectedOrder.expected_delivery_date)}` : ''}
+                    </p>
+                  )}
                 </div>
                 <button type="button" onClick={closeGrn} className="rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Close">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -2013,9 +2282,51 @@ export default function GRNPage() {
                 <section className="grid gap-4 border-b border-stone-200 px-6 py-5 md:grid-cols-[170px_minmax(0,1fr)] md:gap-8">
                   <div>
                     <h4 className="text-sm font-semibold">1. Delivery</h4>
-                    <p className="mt-1 text-xs text-stone-500">When the goods arrived.</p>
+                    <p className="mt-1 text-xs text-stone-500">{directMode ? 'Who delivered, what kind of goods, and when.' : 'When the goods arrived.'}</p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+                    {directMode && (
+                      <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <div>
+                          <label htmlFor="grn-direct-supplier" className={label}>
+                            Supplier <span className="text-rose-600">*</span>
+                          </label>
+                          <select id="grn-direct-supplier" value={directSupplierId} onChange={(e) => pickDirectSupplier(e.target.value)} className={field} required>
+                            <option value="">Choose the supplier…</option>
+                            {directSuppliers.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </select>
+                          {directSupplierId && Number(selectedOrder.supplier?.outstanding_balance || 0) > 0 && (
+                            <p className="mt-1 text-xs text-stone-500">Currently owed: LKR {fmt(selectedOrder.supplier?.outstanding_balance)}</p>
+                          )}
+                        </div>
+                        <div>
+                          <span className={label}>Goods</span>
+                          <div className="inline-flex rounded-md border border-stone-300 p-0.5" role="radiogroup" aria-label="Kind of goods">
+                            {(
+                              [
+                                ['raw_material', 'Raw materials'],
+                                ['finished_good', 'Finished products'],
+                              ] as const
+                            ).map(([v, t]) => (
+                              <button
+                                key={v}
+                                type="button"
+                                role="radio"
+                                aria-checked={directType === v}
+                                onClick={() => askChangeDirectType(v)}
+                                className={`rounded px-3 py-1.5 text-sm ${directType === v ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'}`}
+                              >
+                                {t}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <label htmlFor="grn-date" className={label}>
                         Received on <span className="text-rose-600">*</span>
@@ -2048,13 +2359,24 @@ export default function GRNPage() {
                 <section className="border-b border-stone-200 px-6 py-5">
                   <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <h4 className="text-sm font-semibold">2. Check the items</h4>
+                      <h4 className="text-sm font-semibold">{directMode ? '2. What was received' : '2. Check the items'}</h4>
                       <p className="mt-1 text-xs text-stone-500">
-                        Quantities start as ordered. Change <b>Received</b> if less arrived, and enter <b>Rejected</b> for anything you send back. Accepted goods go into stock.
+                        {directMode ? (
+                          <>Add each item from the supplier&apos;s invoice with its quantity and buy price. Enter <b>Rejected</b> for anything you send back. Accepted goods go into stock when the store accepts the GRN.</>
+                        ) : direct ? (
+                          <>Change <b>Received</b> or <b>Rejected</b> to correct the GRN. Accepted goods go into stock.</>
+                        ) : (
+                          <>Quantities start as ordered. Change <b>Received</b> if less arrived, and enter <b>Rejected</b> for anything you send back. Accepted goods go into stock.</>
+                        )}
                       </p>
                     </div>
                     <p className="text-xs text-stone-600">
-                      Ordered <b className="tabular-nums">{q(ordered)}</b> · received <b className="tabular-nums">{q(totals.received)}</b> · accepted{' '}
+                      {!direct && (
+                        <>
+                          Ordered <b className="tabular-nums">{q(ordered)}</b> ·{' '}
+                        </>
+                      )}
+                      received <b className="tabular-nums">{q(totals.received)}</b> · accepted{' '}
                       <b className="tabular-nums text-emerald-700">{q(totals.accepted)}</b>
                       {totals.rejected > 0 && (
                         <>
@@ -2066,14 +2388,19 @@ export default function GRNPage() {
                   </div>
 
                   <div className="overflow-x-auto rounded-md border border-stone-200">
-                    <table className="w-full min-w-[920px] text-sm">
+                    <table className="w-full min-w-[1040px] text-sm">
                       <thead className="border-b border-stone-200 bg-stone-50 text-left text-xs font-medium text-stone-500">
                         <tr>
                           <th className="px-3 py-2">Item</th>
                           <th className="w-24 px-3 py-2 text-right">Received</th>
                           <th className="w-24 px-3 py-2 text-right">Rejected</th>
                           <th className="w-24 px-3 py-2 text-right">Accepted</th>
-                          <th className="w-32 px-3 py-2 text-right">Cost each (LKR)</th>
+                          <th className="w-32 px-3 py-2 text-right" title="What you pay the supplier for one">
+                            Buy price (LKR)
+                          </th>
+                          <th className="w-32 px-3 py-2 text-right" title="What the outlets and POS charge for one. Saving the GRN updates the item's selling price.">
+                            Sell price (LKR)
+                          </th>
                           <th className="w-36 px-3 py-2">Expiry</th>
                           <th className="w-28 px-3 py-2 text-right">Amount</th>
                           <th className="w-10 px-2 py-2">
@@ -2082,20 +2409,56 @@ export default function GRNPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100">
-                        {selectedOrder.items.map((orderItem, index) => {
+                        {(selectedOrder.items ?? []).map((orderItem, index) => {
                           const row = grnFormData.items[index];
                           const open = grnOpenRows.includes(index);
                           const accepted = Number(row?.accepted_quantity || 0);
                           const price = Number(row?.purchase_price || 0);
+                          const sell = Number(row?.sell_price || 0);
+                          const margin = sell > 0 && price > 0 ? ((sell - price) / sell) * 100 : null;
                           const status = row?.quality_status || 'pending';
                           const short = Number(row?.received_quantity || 0) < Number(orderItem.quantity || 0);
                           return [
                             <tr key={`r-${orderItem.id}`} className="align-top">
                               <td className="px-3 py-2.5">
-                                <p className="font-medium text-stone-900">{orderItem.inventory_item?.name || 'Removed item'}</p>
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="font-medium text-stone-900">{orderItem.inventory_item?.name || 'Removed item'}</p>
+                                  {directMode && (
+                                    <button
+                                      type="button"
+                                      onClick={() => removeDirectLine(index)}
+                                      className="rounded px-1 text-stone-400 hover:bg-rose-50 hover:text-rose-700"
+                                      aria-label={`Remove ${orderItem.inventory_item?.name}`}
+                                      title="Remove this item"
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </div>
                                 <p className="text-xs text-stone-500">
-                                  Ordered {q(orderItem.quantity)}
-                                  {short && <span className="ml-1 text-amber-700">· short {q(Number(orderItem.quantity || 0) - Number(row?.received_quantity || 0))}</span>}
+                                  {direct ? (
+                                    orderItem.new_unit !== undefined ? (
+                                      directMode ? (
+                                        <span className="mt-1 inline-flex items-center gap-1.5">
+                                          <span className="text-emerald-700">New item · unit</span>
+                                          <input
+                                            value={orderItem.new_unit}
+                                            onChange={(e) => setDirectNewUnit(index, e.target.value)}
+                                            aria-label={`Unit for ${orderItem.inventory_item?.name}`}
+                                            placeholder="kg, packs…"
+                                            className="w-24 rounded border border-stone-300 px-1.5 py-0.5 text-xs text-stone-900"
+                                          />
+                                        </span>
+                                      ) : (
+                                        <span className="text-emerald-700">New item · {orderItem.new_unit}</span>
+                                      )
+                                    ) : null
+                                  ) : (
+                                    <>
+                                      Ordered {q(orderItem.quantity)}
+                                      {short && <span className="ml-1 text-amber-700">· short {q(Number(orderItem.quantity || 0) - Number(row?.received_quantity || 0))}</span>}
+                                    </>
+                                  )}
                                   {status !== 'pending' && <span className={`ml-1 capitalize ${qualityTone[status]}`}>· {status}</span>}
                                 </p>
                               </td>
@@ -2128,13 +2491,37 @@ export default function GRNPage() {
                               <td className="px-3 py-2">
                                 <input
                                   type="number"
-                                  aria-label={`Cost each, ${orderItem.inventory_item?.name}`}
+                                  aria-label={`Buy price, ${orderItem.inventory_item?.name}`}
                                   value={row?.purchase_price || 0}
                                   onChange={(e) => updateGrnItem(index, 'purchase_price', parseFloat(e.target.value) || 0)}
                                   className={`${cell} text-right tabular-nums ${accepted > 0 && price <= 0 ? 'border-amber-300 bg-amber-50' : ''}`}
                                   min="0"
                                   step="0.01"
                                 />
+                              </td>
+                              <td className="px-3 py-2">
+                                <input
+                                  type="number"
+                                  aria-label={`Sell price, ${orderItem.inventory_item?.name}`}
+                                  value={row?.sell_price || 0}
+                                  onChange={(e) => updateGrnItem(index, 'sell_price', parseFloat(e.target.value) || 0)}
+                                  className={`${cell} text-right tabular-nums ${sell > 0 && price > 0 && sell < price ? 'border-rose-300 text-rose-700' : ''}`}
+                                  min="0"
+                                  step="0.01"
+                                />
+                                <p
+                                  className={`mt-1 text-right text-[11px] tabular-nums ${
+                                    sell <= 0 ? 'text-stone-400' : margin !== null && margin < 0 ? 'text-rose-700' : 'text-stone-500'
+                                  }`}
+                                >
+                                  {sell <= 0
+                                    ? 'Keeps current price'
+                                    : margin === null
+                                      ? ' '
+                                      : margin < 0
+                                        ? `Below cost by ${fmt(price - sell)}`
+                                        : `Margin ${margin.toFixed(1)}% · +${fmt(sell - price)}`}
+                                </p>
                               </td>
                               <td className="px-3 py-2">
                                 <input
@@ -2151,10 +2538,10 @@ export default function GRNPage() {
                                   type="button"
                                   onClick={() => toggleRow(index)}
                                   aria-expanded={open}
-                                  aria-label={open ? 'Hide more details' : 'More details: selling price, quality, remarks'}
-                                  title="Selling price, quality and remarks"
+                                  aria-label={open ? 'Hide more details' : 'More details: quality check and remarks'}
+                                  title="Quality check and remarks"
                                   className={`rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 ${
-                                    row?.remarks || Number(row?.sell_price || 0) > 0 || status !== 'pending' ? 'text-stone-700' : ''
+                                    row?.remarks || status !== 'pending' ? 'text-stone-700' : ''
                                   }`}
                                 >
                                   <svg className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -2165,19 +2552,8 @@ export default function GRNPage() {
                             </tr>,
                             open && (
                               <tr key={`d-${orderItem.id}`} className="bg-stone-50">
-                                <td colSpan={8} className="px-3 py-3">
-                                  <div className="grid gap-3 sm:grid-cols-[160px_160px_minmax(0,1fr)]">
-                                    <div>
-                                      <label className={label}>Selling price (LKR)</label>
-                                      <input
-                                        type="number"
-                                        value={row?.sell_price || 0}
-                                        onChange={(e) => updateGrnItem(index, 'sell_price', parseFloat(e.target.value) || 0)}
-                                        className={`${cell} text-right tabular-nums`}
-                                        min="0"
-                                        step="0.01"
-                                      />
-                                    </div>
+                                <td colSpan={9} className="px-3 py-3">
+                                  <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
                                     <div>
                                       <label className={label}>Quality check</label>
                                       <select value={status} onChange={(e) => updateGrnItem(index, 'quality_status', e.target.value)} className={cell}>
@@ -2203,11 +2579,18 @@ export default function GRNPage() {
                             ),
                           ];
                         })}
+                        {directMode && (selectedOrder.items ?? []).length === 0 && (
+                          <tr>
+                            <td colSpan={9} className="px-3 py-6 text-center text-sm text-stone-500">
+                              No items yet. Search for what was received below.
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                       <tfoot className="border-t border-stone-200 bg-stone-50">
                         <tr>
-                          <td colSpan={6} className="px-3 py-2.5 text-right text-sm text-stone-600">
-                            Value of accepted goods
+                          <td colSpan={7} className="px-3 py-2.5 text-right text-sm text-stone-600">
+                            Value of accepted goods (at buy price)
                           </td>
                           <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{fmt(grnTotalAmount)}</td>
                           <td />
@@ -2215,9 +2598,25 @@ export default function GRNPage() {
                       </tfoot>
                     </table>
                   </div>
+                  {directMode && (
+                    <div className="mt-3">
+                      <span className="mb-1 block text-xs font-medium text-stone-600">Add an item</span>
+                      <StockItemPicker
+                        items={directStock}
+                        loading={directStockLoading}
+                        kind={directType}
+                        supplierId={Number(directSupplierId || 0)}
+                        supplierName={selectedOrder.supplier?.name || ''}
+                        takenIds={(selectedOrder.items ?? []).map((line) => line.inventory_item.id).filter((id) => id > 0)}
+                        onPick={(item) => addDirectLine(item)}
+                        onCreate={(name) => addDirectLine(null, name)}
+                        onSwitchKind={askChangeDirectType}
+                      />
+                    </div>
+                  )}
                   {noPrice > 0 && (
                     <p className="mt-2 text-xs text-amber-800">
-                      {noPrice} accepted item{noPrice === 1 ? ' has' : 's have'} no cost yet, so {noPrice === 1 ? 'its' : 'their'} value is 0. Enter the cost from the supplier&apos;s invoice.
+                      {noPrice} accepted item{noPrice === 1 ? ' has' : 's have'} no buy price yet, so {noPrice === 1 ? 'its' : 'their'} value is 0. Enter the buy price from the supplier&apos;s invoice.
                     </p>
                   )}
                 </section>

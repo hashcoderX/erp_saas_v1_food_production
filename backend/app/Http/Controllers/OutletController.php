@@ -16,7 +16,10 @@ class OutletController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Outlet::with('user:id,name,email');
+        $query = Outlet::with('user:id,name,email')->withCount([
+            'cashiers',
+            'cashiers as active_cashiers_count' => fn ($q) => $q->where('status', 'active'),
+        ]);
 
         if ($request->has('search') && !empty($request->search)) {
             $search = $request->search;
@@ -56,7 +59,7 @@ class OutletController extends Controller
             'outlet_user_name' => 'required|string|max:255',
             'outlet_user_email' => 'required|email|max:255|unique:users,email',
             'outlet_user_password' => \App\Support\SecurityPolicy::passwordRules(),
-        ]);
+        ] + Outlet::businessRules(), [], Outlet::businessAttributes());
 
         if ($validator->fails()) {
             return response()->json([
@@ -67,7 +70,9 @@ class OutletController extends Controller
         }
 
         try {
-            $outlet = DB::transaction(function () use ($request) {
+            $business = Outlet::businessFrom($validator->validated());
+
+            $outlet = DB::transaction(function () use ($request, $business) {
                 $user = User::create([
                     'name' => $request->outlet_user_name,
                     'email' => $request->outlet_user_email,
@@ -99,7 +104,7 @@ class OutletController extends Controller
                     'address' => $request->address,
                     'status' => $request->status ?? 'active',
                     'user_id' => $user->id,
-                ]);
+                ] + $business);
             });
 
             return response()->json([
@@ -144,7 +149,7 @@ class OutletController extends Controller
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'status' => 'nullable|in:active,inactive',
-        ]);
+        ] + Outlet::businessRules(), [], Outlet::businessAttributes());
 
         if ($validator->fails()) {
             return response()->json([
@@ -165,7 +170,7 @@ class OutletController extends Controller
                 'phone' => $request->phone,
                 'address' => $request->address,
                 'status' => $request->status ?? $outlet->status,
-            ]);
+            ] + Outlet::businessFrom($validator->validated()));
 
             return response()->json([
                 'success' => true,
@@ -215,11 +220,11 @@ class OutletController extends Controller
         try {
             $outlet = Outlet::findOrFail($id);
 
-            $stockLines = DB::table('stock_transfers')
+            $stockLines = \App\Models\StockTransfer::onlyReceived(DB::table('stock_transfers'))
                 ->join('inventory_items', 'stock_transfers.inventory_item_id', '=', 'inventory_items.id')
                 ->where('stock_transfers.outlet_id', $outlet->id)
                 ->groupBy('stock_transfers.inventory_item_id', 'inventory_items.name', 'inventory_items.code', 'inventory_items.unit')
-                ->selectRaw('stock_transfers.inventory_item_id, inventory_items.name, inventory_items.code, inventory_items.unit, SUM(stock_transfers.quantity) as available_quantity')
+                ->selectRaw('stock_transfers.inventory_item_id, inventory_items.name, inventory_items.code, inventory_items.unit, SUM(' . \App\Models\StockTransfer::receivedQuantitySql() . ') as available_quantity, SUM(COALESCE(stock_transfers.unit_price, 0) * ' . \App\Models\StockTransfer::receivedQuantitySql() . ') as supplied_value')
                 ->orderBy('inventory_items.name')
                 ->get();
 
@@ -230,8 +235,14 @@ class OutletController extends Controller
                         'id' => $outlet->id,
                         'name' => $outlet->name,
                         'code' => $outlet->code,
+                        'business_model' => $outlet->business_model,
+                        'franchise_discount' => $outlet->franchise_discount,
+                        'payment_terms' => $outlet->payment_terms,
+                        'credit_days' => $outlet->credit_days,
                     ],
                     'stocks' => $stockLines,
+                    // For a franchise outlet: what it has been charged for everything supplied so far.
+                    'supplied_value' => round((float) $stockLines->sum('supplied_value'), 2),
                 ],
                 'message' => 'Outlet stock report retrieved successfully',
             ]);
@@ -247,5 +258,20 @@ class OutletController extends Controller
                 'error' => \App\Support\SafeError::message($e),
             ], 500);
         }
+    }
+
+    /**
+     * A new POS link for the outlet; the old one stops working. Staff already signed in stay signed in,
+     * because the link only says which outlet the POS is for; their own logins are what let them in.
+     */
+    public function newPosLink(Outlet $outlet): JsonResponse
+    {
+        $outlet->forceFill(['pos_access_key' => Outlet::newPosAccessKey()])->save();
+        \App\Support\Audit::record('outlet_pos_link_changed', $outlet, "New POS link for outlet {$outlet->name}");
+
+        return response()->json([
+            'data' => ['pos_access_key' => $outlet->pos_access_key],
+            'message' => 'New POS link made. The old link no longer works.',
+        ]);
     }
 }

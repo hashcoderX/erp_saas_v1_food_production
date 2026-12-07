@@ -1,4 +1,4 @@
-# Ceylone ERP — Security Weakness Assessment
+# Ceylon ERP — Security Weakness Assessment
 
 | | |
 |---|---|
@@ -7,7 +7,7 @@
 | **Date** | 1 December 2026 |
 | **Prepared by** | SoftCode LK (Pvt) Ltd · 070 293 2000 |
 | **Scope** | Backend API (Laravel), frontend web app and POS (Next.js), dependencies, configuration, business rules |
-| **Related** | [ceylone-erp-project-report.md](ceylone-erp-project-report.md) · [production-deployment.md](production-deployment.md) |
+| **Related** | [ceylon-erp-project-report.md](ceylon-erp-project-report.md) · [production-deployment.md](production-deployment.md) |
 
 ---
 
@@ -733,4 +733,4 @@ For reference. Each item is covered by an automated test in `SecurityHardeningTe
 
 ---
 
-*Ceylone ERP · SoftCode LK (Pvt) Ltd · 070 293 2000. This assessment reflects the code as reviewed on 1 December 2026. Re-test after each fix and before each major release.*
+*Ceylon ERP · SoftCode LK (Pvt) Ltd · 070 293 2000. This assessment reflects the code as reviewed on 1 December 2026. Re-test after each fix and before each major release.*

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\InventoryItem;
+use App\Models\Outlet;
 use App\Models\StockTransfer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class StockTransferController extends Controller
 
         $transfers = StockTransfer::with([
             'inventoryItem:id,name,code,unit',
-            'outlet:id,name,code',
+            'outlet:id,name,code,business_model,franchise_discount,payment_terms,credit_days',
             'transferredByUser:id,name,email',
         ])
             ->orderByDesc('transferred_at')
@@ -77,6 +78,7 @@ class StockTransferController extends Controller
                     ]];
 
                 $result = [];
+                $outlet = Outlet::findOrFail($request->outlet_id);
 
                 foreach ($lines as $index => $line) {
                     $item = InventoryItem::where('id', $line['inventory_item_id'])->lockForUpdate()->firstOrFail();
@@ -92,15 +94,25 @@ class StockTransferController extends Controller
                     $item->current_stock = $currentStock - $quantity;
                     $item->save();
 
-                    $result[] = StockTransfer::create([
+                    // Prices are kept on the line as they were today. A franchise outlet is charged the selling
+                    // price less its discount; a company-owned outlet is only valued at the selling price.
+                    $sellPrice = (float) $item->sell_price > 0 ? (float) $item->sell_price : (float) $item->unit_price;
+                    $unitPrice = $outlet->supplyPrice($sellPrice);
+
+                    $result[] = StockTransfer::create(array_merge(StockTransfer::tracksReceiving() ? ['status' => StockTransfer::PENDING] : [], [
                         'transfer_reference' => $transferReference,
                         'inventory_item_id' => $item->id,
                         'outlet_id' => $request->outlet_id,
                         'quantity' => $quantity,
+                        'business_model' => $outlet->business_model,
+                        'sell_price' => $sellPrice,
+                        'discount_percent' => $outlet->supplyDiscount(),
+                        'unit_price' => $unitPrice,
+                        'line_total' => round($unitPrice * $quantity, 2),
                         'notes' => $request->notes,
                         'transferred_by' => $request->user()?->id,
                         'transferred_at' => now(),
-                    ]);
+                    ]));
                 }
 
                 return $result;
@@ -109,7 +121,7 @@ class StockTransferController extends Controller
             $loadedTransfers = collect($createdTransfers)->map(function ($transfer) {
                 return $transfer->load([
                     'inventoryItem:id,name,code,unit',
-                    'outlet:id,name,code',
+                    'outlet:id,name,code,business_model,franchise_discount,payment_terms,credit_days',
                     'transferredByUser:id,name,email',
                 ]);
             })->values();
@@ -140,7 +152,7 @@ class StockTransferController extends Controller
     {
         $lines = StockTransfer::with([
             'inventoryItem:id,name,code,unit',
-            'outlet:id,name,code',
+            'outlet:id,name,code,business_model,franchise_discount,payment_terms,credit_days',
             'transferredByUser:id,name,email',
         ])
             ->where('transfer_reference', $reference)
@@ -155,6 +167,8 @@ class StockTransferController extends Controller
         }
 
         $first = $lines->first();
+        $isFranchise = $first->business_model === 'franchise';
+        $creditDays = $isFranchise && $first->outlet?->payment_terms === 'credit' ? (int) $first->outlet->credit_days : null;
 
         return response()->json([
             'success' => true,
@@ -166,6 +180,13 @@ class StockTransferController extends Controller
                 'transferred_by_user' => $first->transferredByUser,
                 'total_lines' => $lines->count(),
                 'total_quantity' => (float) $lines->sum('quantity'),
+                'business_model' => $first->business_model ?? 'company_owned',
+                'discount_percent' => (float) $first->discount_percent,
+                // Franchise: the amount the outlet owes for this transfer. Company-owned: the stock's value at selling price.
+                'total_amount' => round((float) $lines->sum('line_total'), 2),
+                'total_at_sell_price' => round((float) $lines->sum(fn ($l) => (float) $l->sell_price * (float) $l->quantity), 2),
+                'payment_terms' => $isFranchise ? $first->outlet?->payment_terms : null,
+                'due_date' => $creditDays ? $first->transferred_at?->copy()->addDays($creditDays)->toDateString() : null,
                 'lines' => $lines,
             ],
             'message' => 'Transfer details retrieved successfully',

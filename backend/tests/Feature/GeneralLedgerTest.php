@@ -120,4 +120,28 @@ class GeneralLedgerTest extends TestCase
         $this->assertSame(4300.0, $this->balance('petty_cash'));
         $this->assertSame(-5000.0, $this->balance('main_cash')); // top-up taken from main cash
     }
+
+    public function test_outlet_expenses_post_for_company_outlets_and_a_void_reverses_them(): void
+    {
+        (require base_path('database/migrations/2026_12_07_220000_create_outlet_expenses.php'))->up();
+        $row = fn (array $x) => DB::table('outlet_expenses')->insertGetId($x + [
+            'outlet_id' => 1, 'category' => 'rent', 'amount' => 45000, 'expense_date' => '2026-11-05', 'period' => '2026-11',
+            'paid_from' => 'bank', 'business_model' => 'company_owned', 'status' => 'recorded', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $rent = $row(['reference' => 'EXP-1']);
+        $light = $row(['reference' => 'EXP-2', 'category' => 'electricity', 'amount' => 3200, 'paid_from' => 'drawer']);
+        $franchise = $row(['reference' => 'EXP-3', 'business_model' => 'franchise']);
+
+        $this->assertSame('posted', $this->ledger()->sync('outlet_expense', $rent));
+        $this->assertSame('posted', $this->ledger()->sync('outlet_expense', $light));
+        $this->assertSame('unchanged', $this->ledger()->sync('outlet_expense', $franchise)); // a franchise pays its own costs
+        $this->assertSame(48200.0, $this->balance('outlet_expenses'));
+        $this->assertSame(-45000.0, $this->balance('bank_unspecified'));
+        $this->assertSame(-3200.0, $this->balance('outlet_drawers'));
+
+        DB::table('outlet_expenses')->where('id', $light)->update(['status' => 'void']);
+        $this->assertSame('removed', $this->ledger()->sync('outlet_expense', $light));
+        $this->assertSame(45000.0, $this->balance('outlet_expenses'));
+        $this->assertSame(0.0, $this->balance('outlet_drawers'));
+    }
 }

@@ -121,6 +121,10 @@ type WidgetVisibilityChange = {
 
 type SuperAdminModalMode = 'apply' | 'restore' | 'unlock';
 
+/** Usual shift used to pre-fill attendance times (8:00 AM – 5:00 PM). */
+const DEFAULT_IN_TIME = '08:00';
+const DEFAULT_OUT_TIME = '17:00';
+
 export default function AttendancePage() {
   type NoticeTone = 'success' | 'error' | 'info';
   const todayDate = new Date().toISOString().split('T')[0];
@@ -142,11 +146,12 @@ export default function AttendancePage() {
   const [showMarkModal, setShowMarkModal] = useState(false);
   const [markingEmployee, setMarkingEmployee] = useState<Employee | null>(null);
   const [markStatus, setMarkStatus] = useState<'present' | 'absent' | 'late' | 'half_day'>('present');
-  const [markInTime, setMarkInTime] = useState('');
+  const [markInTime, setMarkInTime] = useState(DEFAULT_IN_TIME);
+  const [markOutTime, setMarkOutTime] = useState(DEFAULT_OUT_TIME);
   const [markNotes, setMarkNotes] = useState('');
   const [showMarkOutModal, setShowMarkOutModal] = useState(false);
   const [markingOutAttendance, setMarkingOutAttendance] = useState<AttendanceRecord | null>(null);
-  const [markOutTimeInput, setMarkOutTimeInput] = useState('');
+  const [markOutTimeInput, setMarkOutTimeInput] = useState(DEFAULT_OUT_TIME);
   const [markOutNotes, setMarkOutNotes] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingAttendance, setEditingAttendance] = useState<AttendanceRecord | null>(null);
@@ -627,32 +632,44 @@ export default function AttendancePage() {
   const openMarkModal = (employee: Employee, status: 'present' | 'absent' | 'late' | 'half_day' = 'present') => {
     setMarkingEmployee(employee);
     setMarkStatus(status);
+    setMarkInTime(DEFAULT_IN_TIME);
+    setMarkOutTime(DEFAULT_OUT_TIME);
     setShowMarkModal(true);
   };
 
   const resetMarkForm = () => {
     setMarkingEmployee(null);
     setMarkStatus('present');
-    setMarkInTime('');
+    setMarkInTime(DEFAULT_IN_TIME);
+    setMarkOutTime(DEFAULT_OUT_TIME);
     setMarkNotes('');
   };
 
   const handleMarkSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!markingEmployee) return;
+    const absent = markStatus === 'absent';
+    if (!absent && markOutTime && !markInTime) {
+      openNoticeModal('error', 'Mark Attendance', 'Please set the in time before the out time.');
+      return;
+    }
+    if (!absent && markInTime && markOutTime && markOutTime <= markInTime) {
+      openNoticeModal('error', 'Mark Attendance', 'The out time must be after the in time.');
+      return;
+    }
     markAttendance(
       markingEmployee.id,
       markStatus,
       selectedAttendanceDate,
-      markInTime || undefined,
-      undefined,
+      absent ? undefined : markInTime || undefined,
+      absent ? undefined : markOutTime || undefined,
       markNotes || undefined
     );
   };
 
   const openMarkOutModal = (attendance: AttendanceRecord) => {
     setMarkingOutAttendance(attendance);
-    setMarkOutTimeInput('');
+    setMarkOutTimeInput(DEFAULT_OUT_TIME);
     setMarkOutNotes('');
     setShowMarkOutModal(true);
   };
@@ -2337,17 +2354,35 @@ export default function AttendancePage() {
                       <option value="half_day">Half Day</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-stone-700 mb-1">
-                      In Time
-                    </label>
-                    <input
-                      type="time"
-                      value={markInTime}
-                      onChange={(e) => setMarkInTime(e.target.value)}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                    />
-                  </div>
+                  {markStatus !== 'absent' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700 mb-1">
+                          In Time
+                        </label>
+                        <input
+                          type="time"
+                          value={markInTime}
+                          onChange={(e) => setMarkInTime(e.target.value)}
+                          className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-stone-700 mb-1">
+                          Out Time
+                        </label>
+                        <input
+                          type="time"
+                          value={markOutTime}
+                          onChange={(e) => setMarkOutTime(e.target.value)}
+                          className="w-full px-3 py-2 border border-stone-300 rounded-lg text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                        />
+                      </div>
+                      <p className="col-span-2 -mt-1 text-xs text-stone-500">
+                        Defaults to 8:00 AM – 5:00 PM. Clear the out time to mark it out later.
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-sm font-medium text-stone-700 mb-1">
                       Notes (Optional)

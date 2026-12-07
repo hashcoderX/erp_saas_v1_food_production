@@ -57,13 +57,87 @@ Route::get('/user', function (Request $request) {
 // Public sign-up and the public user list were removed for production: accounts are created by
 // administrators (HRM › Employees, outlet users), and user lists are served only to signed-in admins.
 // Login is limited per IP address on top of the per-account lockout in AuthController.
+// Company registration from the public website (Ceylon ERP as a service). Not tied to any company.
+Route::prefix('platform')->group(function () {
+    Route::get('plan', [\App\Http\Controllers\Api\Platform\SignupController::class, 'plan'])->middleware('throttle:60,1');
+    Route::get('plans', [\App\Http\Controllers\Api\Platform\SignupController::class, 'plans'])->middleware('throttle:120,1');
+    Route::post('register', [\App\Http\Controllers\Api\Platform\SignupController::class, 'register'])->middleware('throttle:platform-register');
+    Route::get('register/{token}', [\App\Http\Controllers\Api\Platform\SignupController::class, 'status'])->middleware('throttle:120,1');
+    Route::post('register/{token}/card', [\App\Http\Controllers\Api\Platform\SignupController::class, 'cardCheckout'])->middleware('throttle:10,10');
+
+    // Supplier directory: suppliers register on the website; the platform team approves them.
+    Route::get('suppliers/options', [\App\Http\Controllers\Api\Platform\SupplierSignupController::class, 'options'])->middleware(['supplier.directory', 'throttle:60,1']);
+    Route::post('suppliers/register', [\App\Http\Controllers\Api\Platform\SupplierSignupController::class, 'register'])->middleware(['supplier.directory', 'throttle:10,10']);
+
+    // Website chat: visitors chat with the platform team (the browser keeps a secret chat token).
+    Route::post('chat/start', [\App\Http\Controllers\Api\Platform\ChatController::class, 'start'])->middleware('throttle:10,10');
+    Route::get('chat', [\App\Http\Controllers\Api\Platform\ChatController::class, 'poll'])->middleware('throttle:120,1');
+    Route::post('chat/messages', [\App\Http\Controllers\Api\Platform\ChatController::class, 'send'])->middleware('throttle:30,1');
+
+    // Customer stories for the website's home page (managed in Admin › Customers).
+    Route::get('stories', [\App\Http\Controllers\Api\Platform\StoryController::class, 'index'])->middleware('throttle:120,1');
+    Route::get('stories/{id}/logo', [\App\Http\Controllers\Api\Platform\StoryController::class, 'logo'])->whereNumber('id')->middleware('throttle:300,1')->name('platform.story.logo');
+
+    // Ceylon ERP Academy: registration for learners and job seekers (the website's /learn page).
+    Route::post('academy/register', [\App\Http\Controllers\Api\Platform\AcademyController::class, 'register'])->middleware('throttle:academy-register');
+
+    // Custom ERP requests from businesses in other industries (the website's /custom-erp page).
+    Route::post('custom-erp', [\App\Http\Controllers\Api\Platform\CustomErpController::class, 'store'])->middleware('throttle:custom-erp');
+
+    // Super admin dashboard (Ceylon ERP platform team). Own logins and tokens, see AuthenticatePlatformAdmin.
+    Route::post('admin/login', [\App\Http\Controllers\Api\Platform\Admin\AdminAuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::prefix('admin')->middleware(['platform.admin', 'throttle:300,1'])->group(function () {
+        Route::get('me', [\App\Http\Controllers\Api\Platform\Admin\AdminAuthController::class, 'me']);
+        Route::post('logout', [\App\Http\Controllers\Api\Platform\Admin\AdminAuthController::class, 'logout']);
+        Route::get('overview', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'overview']);
+        Route::get('tenants', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'tenants']);
+        Route::get('tenants/{code}', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'tenant']);
+        Route::post('tenants/{code}/action', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'action']);
+        Route::get('plans', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'plans']);
+        Route::post('plans', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'createPlan']);
+        Route::put('plans/{code}', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'updatePlan']);
+        Route::get('chats', [\App\Http\Controllers\Api\Platform\Admin\ChatAdminController::class, 'index']);
+        Route::get('chats/unread', [\App\Http\Controllers\Api\Platform\Admin\ChatAdminController::class, 'unread']);
+        Route::get('chats/{id}', [\App\Http\Controllers\Api\Platform\Admin\ChatAdminController::class, 'show'])->whereNumber('id');
+        Route::post('chats/{id}/messages', [\App\Http\Controllers\Api\Platform\Admin\ChatAdminController::class, 'reply'])->whereNumber('id');
+        Route::post('chats/{id}/status', [\App\Http\Controllers\Api\Platform\Admin\ChatAdminController::class, 'status'])->whereNumber('id');
+        Route::get('stories', [\App\Http\Controllers\Api\Platform\Admin\StoryAdminController::class, 'index']);
+        Route::post('stories', [\App\Http\Controllers\Api\Platform\Admin\StoryAdminController::class, 'store']);
+        Route::post('stories/reorder', [\App\Http\Controllers\Api\Platform\Admin\StoryAdminController::class, 'reorder']);
+        Route::post('stories/{id}', [\App\Http\Controllers\Api\Platform\Admin\StoryAdminController::class, 'update'])->whereNumber('id');
+        Route::delete('stories/{id}', [\App\Http\Controllers\Api\Platform\Admin\StoryAdminController::class, 'destroy'])->whereNumber('id');
+        Route::get('learners', [\App\Http\Controllers\Api\Platform\Admin\AcademyAdminController::class, 'index']);
+        Route::get('learners/export', [\App\Http\Controllers\Api\Platform\Admin\AcademyAdminController::class, 'export']);
+        Route::get('learners/{id}', [\App\Http\Controllers\Api\Platform\Admin\AcademyAdminController::class, 'show'])->whereNumber('id');
+        Route::post('learners/{id}', [\App\Http\Controllers\Api\Platform\Admin\AcademyAdminController::class, 'update'])->whereNumber('id');
+        Route::get('custom-erp', [\App\Http\Controllers\Api\Platform\Admin\CustomErpAdminController::class, 'index']);
+        Route::get('custom-erp/export', [\App\Http\Controllers\Api\Platform\Admin\CustomErpAdminController::class, 'export']);
+        Route::get('custom-erp/{id}', [\App\Http\Controllers\Api\Platform\Admin\CustomErpAdminController::class, 'show'])->whereNumber('id');
+        Route::post('custom-erp/{id}', [\App\Http\Controllers\Api\Platform\Admin\CustomErpAdminController::class, 'update'])->whereNumber('id');
+        Route::get('suppliers', [\App\Http\Controllers\Api\Platform\Admin\SupplierAdminController::class, 'index'])->middleware('supplier.directory');
+        Route::get('suppliers/{id}', [\App\Http\Controllers\Api\Platform\Admin\SupplierAdminController::class, 'show'])->whereNumber('id')->middleware('supplier.directory');
+        Route::post('suppliers/{id}/action', [\App\Http\Controllers\Api\Platform\Admin\SupplierAdminController::class, 'action'])->whereNumber('id')->middleware('supplier.directory');
+    });
+
+    // Payment provider callbacks (card saved at registration).
+    Route::post('payhere/notify', [\App\Http\Controllers\Api\Platform\CardNotificationController::class, 'notify'])->middleware('throttle:60,1');
+    Route::get('test-card/{orderId}', [\App\Http\Controllers\Api\Platform\CardNotificationController::class, 'testCardPage'])->where('orderId', '[A-Za-z0-9-]{1,40}');
+    Route::post('test-card/{orderId}', [\App\Http\Controllers\Api\Platform\CardNotificationController::class, 'testCardSubmit'])->where('orderId', '[A-Za-z0-9-]{1,40}')->middleware('throttle:20,1');
+});
+
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+// An outlet's POS link: which outlet it opens (name and code only), for its sign-in page.
+Route::get('outlet-pos/access/{key}', [\App\Http\Controllers\OutletPosAppController::class, 'access'])
+    ->where('key', '[A-Za-z0-9]{1,64}')->middleware('throttle:30,1');
 
 Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-api', 'ledger.context'])->group(function () {
     // W-20: end every session of the signed-in user (all devices). W-19: admins can lift a sign-in lockout.
     Route::post('logout-all', [AuthController::class, 'logoutAll']);
     Route::post('security/unlock-account', [AuthController::class, 'unlockAccount']);
+
+    // Ceylon ERP as a service: this company's features (menu) and subscription.
+    Route::get('subscription', [\App\Http\Controllers\Api\TenantSubscriptionController::class, 'show']);
 
     Route::apiResource('companies', CompanyController::class);
     Route::post('companies/{company}/bank-accounts', [CompanyController::class, 'storeBankAccount']);
@@ -286,10 +360,16 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
     // Stock Management Routes
     Route::get('stock/suppliers/{supplier}/summary', [\App\Http\Controllers\SupplierController::class, 'summary']);
     Route::apiResource('stock/suppliers', \App\Http\Controllers\SupplierController::class);
+    // Ceylon ERP supplier directory (approved suppliers from the website): browse and add to this company's list.
+    Route::get('stock/supplier-directory', [\App\Http\Controllers\SupplierDirectoryController::class, 'index'])->middleware('supplier.directory');
+    Route::post('stock/supplier-directory/{id}/add', [\App\Http\Controllers\SupplierDirectoryController::class, 'add'])->whereNumber('id')->middleware('supplier.directory');
     // Goods in: the store keeper accepts GRNs into stock or sends them back to purchasing.
     Route::get('stock/goods-in', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'index']);
     Route::post('stock/goods-in/{grn}/accept', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'accept']);
     Route::post('stock/goods-in/{grn}/reject', [\App\Http\Controllers\Api\Stock\StoreReceiptController::class, 'reject']);
+    // Outlet returns: leftovers and spoiled goods sent back by outlets, counted in by the store.
+    Route::get('stock/outlet-returns', [\App\Http\Controllers\Api\Stock\OutletReturnController::class, 'index']);
+    Route::post('stock/outlet-returns/{id}/receive', [\App\Http\Controllers\Api\Stock\OutletReturnController::class, 'receive'])->whereNumber('id');
     Route::apiResource('stock/inventory', \App\Http\Controllers\InventoryController::class);
     Route::get('stock/inventory-categories', [\App\Http\Controllers\InventoryCategoryController::class, 'index']);
     Route::post('stock/inventory-categories', [\App\Http\Controllers\InventoryCategoryController::class, 'store']);
@@ -299,7 +379,70 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
     // Outlets Management Routes
     Route::apiResource('outlets', \App\Http\Controllers\OutletController::class);
     Route::get('outlets/{outlet}/stock-report', [\App\Http\Controllers\OutletController::class, 'stockReport']);
-    Route::get('orders', [\App\Http\Controllers\OrderController::class, 'index']);
+    // One outlet at a glance in the ERP: details, business, stock, expenses, returns (same figures as its POS reports).
+    Route::get('outlets/{outlet}/overview', [\App\Http\Controllers\OutletOverviewController::class, 'show'])->whereNumber('outlet')->middleware('throttle:120,1');
+    // Cashiers at an outlet: each has a login and a counter with its own POS hardware.
+    Route::get('outlets/{outlet}/cashiers', [\App\Http\Controllers\OutletCashierController::class, 'index'])->whereNumber('outlet');
+    Route::post('outlets/{outlet}/cashiers', [\App\Http\Controllers\OutletCashierController::class, 'store'])->whereNumber('outlet');
+    Route::put('outlets/{outlet}/cashiers/{cashier}', [\App\Http\Controllers\OutletCashierController::class, 'update'])->whereNumber(['outlet', 'cashier']);
+    Route::delete('outlets/{outlet}/cashiers/{cashier}', [\App\Http\Controllers\OutletCashierController::class, 'destroy'])->whereNumber(['outlet', 'cashier']);
+    // A new POS link for an outlet (the old link stops working).
+    Route::post('outlets/{outlet}/pos-link', [\App\Http\Controllers\OutletController::class, 'newPosLink'])->whereNumber('outlet');
+    // Outlet POS app (/outlet-pos): who is signed in, the dashboard, and bill search.
+    Route::get('outlet-pos/session', [\App\Http\Controllers\OutletPosAppController::class, 'session']);
+    Route::get('outlet-pos/dashboard', [\App\Http\Controllers\OutletPosAppController::class, 'dashboard']);
+    Route::get('outlet-pos/bills', [\App\Http\Controllers\OutletPosAppController::class, 'bills']);
+    Route::get('outlet-pos/customers', [\App\Http\Controllers\OutletPosCustomersController::class, 'index']);
+    Route::post('outlet-pos/customers', [\App\Http\Controllers\OutletPosCustomersController::class, 'store'])->middleware('throttle:60,1');
+    Route::get('outlet-pos/customers/{id}', [\App\Http\Controllers\OutletPosCustomersController::class, 'show'])->whereNumber('id');
+    Route::patch('outlet-pos/customers/{id}', [\App\Http\Controllers\OutletPosCustomersController::class, 'update'])->whereNumber('id');
+    Route::get('outlet-pos/bills/list', [\App\Http\Controllers\OutletPosBillsController::class, 'index']);
+    Route::get('outlet-pos/bills/{id}', [\App\Http\Controllers\OutletPosBillsController::class, 'show'])->whereNumber('id');
+    // Selling at the counter: items, prices and stock; saving a bill.
+    Route::get('outlet-pos/catalog', [\App\Http\Controllers\OutletPosSaleController::class, 'catalog']);
+    Route::get('outlet-pos/drawer', [\App\Http\Controllers\OutletPosDrawerController::class, 'show']);
+    Route::get('outlet-pos/stock', [\App\Http\Controllers\OutletPosSaleController::class, 'stockList']);
+    Route::post('outlet-pos/sell', [\App\Http\Controllers\OutletPosSaleController::class, 'sell'])->middleware('throttle:60,1');
+    // Receiving stock sent from the factory.
+    // Table bills: open a table, add rounds as guests order, pay at the end of the meal.
+    Route::get('outlet-pos/tables', [\App\Http\Controllers\OutletPosTableController::class, 'index']);
+    Route::post('outlet-pos/tables', [\App\Http\Controllers\OutletPosTableController::class, 'open'])->middleware('throttle:60,1');
+    Route::patch('outlet-pos/tables/{id}', [\App\Http\Controllers\OutletPosTableController::class, 'update'])->whereNumber('id');
+    Route::post('outlet-pos/tables/{id}/items', [\App\Http\Controllers\OutletPosTableController::class, 'addItems'])->whereNumber('id')->middleware('throttle:120,1');
+    Route::post('outlet-pos/tables/{id}/lines/{line}/void', [\App\Http\Controllers\OutletPosTableController::class, 'voidLine'])->whereNumber('id')->whereNumber('line');
+    Route::post('outlet-pos/tables/{id}/cancel', [\App\Http\Controllers\OutletPosTableController::class, 'cancel'])->whereNumber('id');
+    Route::post('outlet-pos/tables/{id}/settle', [\App\Http\Controllers\OutletPosTableController::class, 'settle'])->whereNumber('id')->middleware('throttle:60,1');
+
+    Route::get('outlet-pos/transfers', [\App\Http\Controllers\OutletPosReceivingController::class, 'index']);
+    Route::post('outlet-pos/transfers/{reference}/accept', [\App\Http\Controllers\OutletPosReceivingController::class, 'accept'])->where('reference', '[A-Za-z0-9_-]{1,64}');
+    Route::post('outlet-pos/transfers/{reference}/send-back', [\App\Http\Controllers\OutletPosReceivingController::class, 'sendBack'])->where('reference', '[A-Za-z0-9_-]{1,64}');
+    // Returning leftovers (and expired or damaged goods) to the factory.
+    // Reports: sales (overview, daily, items, categories, hours, cashiers, payments).
+    Route::get('outlet-pos/reports/sales', [\App\Http\Controllers\OutletPosReportsController::class, 'sales'])->middleware('throttle:60,1');
+    // Reports: stock (on hand, movement, received, returns, reorder, slow movers).
+    Route::get('outlet-pos/reports/stock', [\App\Http\Controllers\OutletPosStockReportsController::class, 'index'])->middleware('throttle:60,1');
+    // Reports: cash & expenses (overview, daily, drawer cash-ups, expenses, monthly bills, handovers).
+    Route::get('outlet-pos/reports/cash', [\App\Http\Controllers\OutletPosCashReportsController::class, 'index'])->middleware('throttle:60,1');
+    // Reports: returns & waste (overview, returns, waste, items, delivery issues, voids & free items).
+    Route::get('outlet-pos/reports/returns', [\App\Http\Controllers\OutletPosWasteReportsController::class, 'index'])->middleware('throttle:60,1');
+    // Reports: the outlet balance sheet (what it holds and owes at the end of a day).
+    Route::get('outlet-pos/reports/balance', [\App\Http\Controllers\OutletPosBalanceSheetController::class, 'index'])->middleware('throttle:60,1');
+    // Reports: the outlet profit & loss for a period.
+    Route::get('outlet-pos/reports/profit-loss', [\App\Http\Controllers\OutletPosProfitLossController::class, 'index'])->middleware('throttle:60,1');
+    // Counters & cashiers: everyone can look; only the outlet's own login can change them.
+    Route::get('outlet-pos/counters', [\App\Http\Controllers\OutletPosCountersController::class, 'index']);
+    Route::post('outlet-pos/counters', [\App\Http\Controllers\OutletPosCountersController::class, 'store'])->middleware('throttle:30,1');
+    Route::put('outlet-pos/counters/{id}', [\App\Http\Controllers\OutletPosCountersController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::delete('outlet-pos/counters/{id}', [\App\Http\Controllers\OutletPosCountersController::class, 'destroy'])->whereNumber('id');
+    Route::post('outlet-pos/counters/{id}/sign-out', [\App\Http\Controllers\OutletPosCountersController::class, 'signOut'])->whereNumber('id');
+    // Outlet expenses: rent, electricity and other running costs.
+    Route::get('outlet-pos/expenses', [\App\Http\Controllers\OutletPosExpensesController::class, 'index']);
+    Route::post('outlet-pos/expenses', [\App\Http\Controllers\OutletPosExpensesController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('outlet-pos/expenses/{id}/void', [\App\Http\Controllers\OutletPosExpensesController::class, 'void'])->whereNumber('id');
+    Route::get('outlet-pos/returns', [\App\Http\Controllers\OutletPosReturnsController::class, 'index']);
+    Route::post('outlet-pos/returns', [\App\Http\Controllers\OutletPosReturnsController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('outlet-pos/returns/{id}/cancel', [\App\Http\Controllers\OutletPosReturnsController::class, 'cancel'])->whereNumber('id');
+    Route::get('orders',[\App\Http\Controllers\OrderController::class, 'index']);
     Route::post('orders', [\App\Http\Controllers\OrderController::class, 'store']);
     Route::post('orders/{orderId}/accept', [\App\Http\Controllers\OrderController::class, 'acceptOrder']);
     Route::post('orders/{orderId}/reject', [\App\Http\Controllers\OrderController::class, 'rejectOrder']);
@@ -329,6 +472,8 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
     Route::get('purchasing/purchase-orders/{purchaseOrder}/print', [\App\Http\Controllers\Api\Purchasing\PurchaseOrderController::class, 'printPdf']);
     Route::apiResource('purchasing/purchase-orders', \App\Http\Controllers\Api\Purchasing\PurchaseOrderController::class);
     Route::post('purchasing/grn/{grn}/payment', [GRNController::class, 'recordPayment']);
+    // Goods received without a purchase order (a direct purchase).
+    Route::post('purchasing/grn/direct', [GRNController::class, 'storeDirect']);
     // GRN payments wait here until the main account approves them; money leaves only on approval.
     Route::get('accounts/reports/profit-loss', [\App\Http\Controllers\Api\Accounts\ProfitAndLossController::class, 'show']);
     Route::get('accounts/bank-reconciliation/accounts', [\App\Http\Controllers\Api\Accounts\BankReconciliationController::class, 'accounts']);
@@ -451,5 +596,5 @@ Route::middleware(['auth:sanctum', 'access.policy', 'page.limit', 'throttle:erp-
     Route::put('dashboard/widgets/users/{userId}', [\App\Http\Controllers\DashboardWidgetPermissionController::class, 'update']);
 
     // AI Assistant
-    Route::post('assistant/query', [\App\Http\Controllers\AssistantController::class, 'query']);
+    Route::post('assistant/query', [\App\Http\Controllers\AssistantController::class, 'query'])->middleware('throttle:assistant');
 });

@@ -2,10 +2,12 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { businessSummary, type OutletBusiness } from '@/lib/outletBusiness';
 
-type OutletInfo = {
+type OutletInfo = Partial<OutletBusiness> & {
   id: number;
   name: string;
   code: string;
@@ -24,6 +26,7 @@ export default function OutletStorePage() {
   const [loading, setLoading] = useState(true);
   const [outlet, setOutlet] = useState<OutletInfo | null>(null);
   const [stockLines, setStockLines] = useState<StockLine[]>([]);
+  const [suppliedValue, setSuppliedValue] = useState(0);
   const [message, setMessage] = useState('');
 
   const router = useRouter();
@@ -61,8 +64,17 @@ export default function OutletStorePage() {
         const outletData = outletRes.data?.data;
         const stocks = stockRes.data?.data?.stocks || [];
 
-        setOutlet(outletData ? { id: outletData.id, name: outletData.name, code: outletData.code } : null);
+        setOutlet(outletData ? {
+          id: outletData.id,
+          name: outletData.name,
+          code: outletData.code,
+          business_model: outletData.business_model,
+          franchise_discount: outletData.franchise_discount,
+          payment_terms: outletData.payment_terms,
+          credit_days: outletData.credit_days,
+        } : null);
         setStockLines(stocks);
+        setSuppliedValue(Number(stockRes.data?.data?.supplied_value || 0));
       } catch (error: any) {
         console.error('Error loading outlet store page:', error);
         setMessage(error?.response?.data?.message || 'Failed to load outlet store.');
@@ -89,76 +101,77 @@ export default function OutletStorePage() {
   }, [stockLines]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <PageSkeleton />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
+  const isFranchise = outlet?.business_model === 'franchise';
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm border-b border-gray-200">
-        <div className="w-full px-3 sm:px-4 lg:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div>
-              <h1 className="text-lg font-semibold text-gray-900">Outlet Store</h1>
-              <p className="text-xs text-gray-500">{outlet ? `${outlet.code} - ${outlet.name}` : 'Outlet not found'}</p>
-            </div>
-            <button
-              onClick={() => router.push('/dashboard/outlets/management')}
-              className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Back to Outlets
-            </button>
-          </div>
+    <div className="space-y-6">
+      <div>
+        <Link href="/dashboard/outlets/management" className="text-sm text-stone-500 hover:text-stone-800">
+          ← All outlets
+        </Link>
+        <h2 className="mt-2 text-lg font-semibold text-stone-900">{outlet ? `${outlet.name} stock` : 'Outlet stock'}</h2>
+        <p className="mt-1 text-sm text-stone-500">
+          {outlet ? `${outlet.code} · ${businessSummary(outlet)}. ` : ''}What this outlet holds from transfers out of central inventory.
+        </p>
+      </div>
+
+      {message && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{message}</div>
+      )}
+
+      <dl className={`grid grid-cols-1 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white sm:divide-x sm:divide-y-0 ${isFranchise ? 'sm:max-w-2xl sm:grid-cols-3' : 'sm:max-w-md sm:grid-cols-2'}`}>
+        <div className="px-5 py-4">
+          <dt className="text-sm text-stone-500">Items</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">{totals.itemCount}</dd>
         </div>
-      </nav>
-
-      <main className="w-full py-8 px-3 sm:px-4 lg:px-6 space-y-6">
-        {message && (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">{message}</div>
+        <div className="px-5 py-4">
+          <dt className="text-sm text-stone-500">Total quantity</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">{totals.totalQty.toFixed(2)}</dd>
+        </div>
+        {isFranchise && (
+          <div className="px-5 py-4">
+            <dt className="text-sm text-stone-500">Charged for stock</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums text-stone-900">
+              {suppliedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </dd>
+            <dd className="mt-0.5 text-xs text-stone-500">At {Number(outlet?.franchise_discount || 0)}% off selling price</dd>
+          </div>
         )}
+      </dl>
 
-        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-          <div className="flex flex-wrap gap-4 text-sm text-black">
-            <span>Total Items: <strong>{totals.itemCount}</strong></span>
-            <span>Total Available Qty: <strong>{totals.totalQty.toFixed(2)}</strong></span>
-          </div>
-        </section>
-
-        <section className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-200 text-sm font-semibold text-gray-800">Store Stock Lines</div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+      <section className="rounded-lg border border-stone-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="bg-stone-50 text-left text-xs text-stone-500">
+              <tr>
+                <th className="px-4 py-3 font-medium">Item</th>
+                <th className="px-4 py-3 font-medium">Code</th>
+                <th className="px-4 py-3 font-medium">Unit</th>
+                <th className="px-4 py-3 text-right font-medium">Available</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {stockLines.length === 0 ? (
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Code</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Unit</th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Available Qty</th>
+                  <td colSpan={4} className="p-8 text-center text-stone-500">Nothing has been transferred to this outlet yet.</td>
                 </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {stockLines.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-gray-500">No stock lines found for this outlet.</td>
+              ) : (
+                stockLines.map((line) => (
+                  <tr key={line.inventory_item_id} className="hover:bg-stone-50">
+                    <td className="px-4 py-3 text-stone-900">{line.name}</td>
+                    <td className="px-4 py-3 text-stone-600">{line.code}</td>
+                    <td className="px-4 py-3 text-stone-600">{line.unit || '—'}</td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-stone-900">{Number(line.available_quantity || 0).toFixed(2)}</td>
                   </tr>
-                ) : (
-                  stockLines.map((line) => (
-                    <tr key={line.inventory_item_id}>
-                      <td className="px-4 py-2 text-sm text-gray-800">{line.name}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{line.code}</td>
-                      <td className="px-4 py-2 text-sm text-gray-700">{line.unit || '-'}</td>
-                      <td className="px-4 py-2 text-sm text-right text-gray-900 font-semibold">{Number(line.available_quantity || 0).toFixed(2)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

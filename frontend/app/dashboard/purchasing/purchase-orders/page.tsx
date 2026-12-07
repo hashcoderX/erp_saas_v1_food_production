@@ -15,9 +15,17 @@ const PAPER_SIZES: { value: PaperSize; label: string }[] = [
 ];
 const PO_PAPER_KEY = 'po-paper-size';
 
+/** What a purchase order buys. Finished products are bought in to sell as they are. */
+type PurchaseType = 'raw_material' | 'finished_good';
+const PURCHASE_TYPES: { key: PurchaseType; label: string; hint: string }[] = [
+  { key: 'raw_material', label: 'Raw materials', hint: 'Ingredients and packing for production' },
+  { key: 'finished_good', label: 'Finished products', hint: 'Ready-made goods bought in to sell' },
+];
+
 interface PurchaseOrder {
   id: number;
   order_number: string;
+  purchase_type?: PurchaseType | null;
   supplier: {
     id: number;
     name: string;
@@ -58,7 +66,7 @@ interface InventoryItem {
   id: number;
   name: string;
   code: string;
-  type: 'raw_material' | 'finished_product' | 'office_asset';
+  type: PurchaseType | 'office_asset';
   category: string;
   unit: string;
   current_stock: number;
@@ -188,6 +196,7 @@ export default function PurchaseOrdersPage() {
   };
   const [formData, setFormData] = useState({
     supplier_id: '',
+    purchase_type: 'raw_material' as PurchaseType,
     order_date: new Date().toISOString().split('T')[0],
     expected_delivery_date: '',
     notes: '',
@@ -426,7 +435,7 @@ export default function PurchaseOrdersPage() {
     try {
       const response = await axios.get('/api/stock/inventory', {
         headers: { Authorization: `Bearer ${token}` },
-        params: { per_page: 100 }
+        params: { per_page: 1000 }
       });
       if (response.data.success) {
         const itemsData = response.data.data.data || [];
@@ -498,6 +507,7 @@ export default function PurchaseOrdersPage() {
       setShowForm(false);
       setFormData({
         supplier_id: '',
+        purchase_type: 'raw_material',
         order_date: new Date().toISOString().split('T')[0],
         expected_delivery_date: '',
         notes: '',
@@ -517,6 +527,18 @@ export default function PurchaseOrdersPage() {
         }
       }
       showAlertModal('Create Purchase Order Failed', firstErrorMessage || getApiErrorMessage(error, 'Failed to create purchase order.'), 'error');
+    }
+  };
+
+  const changePurchaseType = (next: PurchaseType) => {
+    if (next === formData.purchase_type) return;
+    const typeOf = (id: number) => inventoryItems.find((inv) => inv.id === id)?.type;
+    const kept = formData.items.filter((it) => !it.inventory_item_id || typeOf(it.inventory_item_id) === next);
+    const dropped = formData.items.length - kept.length;
+    setFormData({ ...formData, purchase_type: next, items: kept });
+    if (dropped > 0) {
+      const label = PURCHASE_TYPES.find((t) => t.key === next)?.label.toLowerCase();
+      showAlertModal('Items removed', `${dropped} ${dropped === 1 ? 'item was' : 'items were'} taken off the order because this order is now for ${label}. Put them on a separate order.`, 'info');
     }
   };
 
@@ -554,7 +576,8 @@ export default function PurchaseOrdersPage() {
 
   const getItemSuggestions = (query: string, currentItemId: number) => {
     const search = query.trim().toLowerCase();
-    const ranked = [...inventoryItems]
+    const ranked = inventoryItems
+      .filter((invItem) => invItem.type === formData.purchase_type)
       .filter((invItem) => {
         if (!search) return true;
         const haystack = [
@@ -1008,6 +1031,35 @@ export default function PurchaseOrdersPage() {
                     <p className="mt-1 text-xs text-stone-500">Who you are buying from and when it should arrive.</p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <fieldset className="sm:col-span-2 lg:col-span-4">
+                      <legend className={modalLabelClass}>
+                        What are you buying? <span className="text-rose-600">*</span>
+                      </legend>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {PURCHASE_TYPES.map((t) => {
+                          const on = formData.purchase_type === t.key;
+                          return (
+                            <label
+                              key={t.key}
+                              className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition ${on ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600' : 'border-stone-300 hover:border-stone-400'}`}
+                            >
+                              <input
+                                type="radio"
+                                name="po-purchase-type"
+                                value={t.key}
+                                checked={on}
+                                onChange={() => changePurchaseType(t.key)}
+                                className="mt-1 accent-emerald-600"
+                              />
+                              <span>
+                                <span className="block text-sm font-medium text-stone-900">{t.label}</span>
+                                <span className="block text-xs text-stone-500">{t.hint}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
                     <div className="sm:col-span-2">
                       <label htmlFor="po-supplier" className={modalLabelClass}>
                         Supplier <span className="text-rose-600">*</span>
@@ -1083,9 +1135,11 @@ export default function PurchaseOrdersPage() {
                     <div>
                       <h4 className="text-sm font-semibold">Items</h4>
                       <p className="mt-1 text-xs text-stone-500">
-                        Type to search your stock. If an item is not found, keep typing its name and it is added to stock as a new item.
+                        Type to search your {formData.purchase_type === 'finished_good' ? 'finished products' : 'raw materials'}. If an item is not found, keep typing its name and it is added to stock as a new{' '}
+                        {formData.purchase_type === 'finished_good' ? 'finished product' : 'raw material'}.
                       </p>
                     </div>
+                    {formData.purchase_type === 'raw_material' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1096,6 +1150,7 @@ export default function PurchaseOrdersPage() {
                     >
                       Register a raw material with full details
                     </button>
+                    )}
                   </div>
 
                   <div className="rounded-md border border-stone-200">
@@ -1599,6 +1654,7 @@ export default function PurchaseOrdersPage() {
                     <tr key={order.id} className="transition hover:bg-blue-50/40">
                       <td className="whitespace-nowrap px-3 py-4 text-sm font-medium text-stone-900">
                         <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{order.order_number}</span>
+                        <span className="mt-1 block text-xs font-normal text-stone-500">{order.purchase_type === 'finished_good' ? 'Finished products' : 'Raw materials'}</span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-4 text-sm text-stone-600">
                         {order.supplier.name}

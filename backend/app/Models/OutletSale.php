@@ -25,6 +25,11 @@ class OutletSale extends Model
         'discount_amount',
         'paid_amount',
         'payment_type',
+        'order_type',
+        'cash_amount',
+        'card_amount',
+        'cash_tendered',
+        'client_ref',
         'balance_amount',
         'loyalty_points_awarded',
         'notes',
@@ -37,6 +42,9 @@ class OutletSale extends Model
         'discount_amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'balance_amount' => 'decimal:2',
+        'cash_amount' => 'decimal:2',
+        'card_amount' => 'decimal:2',
+        'cash_tendered' => 'decimal:2',
         'loyalty_points_awarded' => 'decimal:2',
     ];
 

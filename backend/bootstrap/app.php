@@ -15,12 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\Illuminate\Http\Middleware\HandleCors::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
+        // Ceylon ERP as a service: pick the company's database before anything else in the API reads data.
+        $middleware->api(prepend: [\App\Http\Middleware\IdentifyTenant::class]);
+
         $middleware->alias([
             'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
             'access.policy' => \App\Http\Middleware\EnforceAccessPolicy::class,
             'page.limit' => \App\Http\Middleware\LimitPageSize::class,
             'ledger.context' => \App\Http\Middleware\SetLedgerContext::class,
+            'platform.admin' => \App\Http\Middleware\AuthenticatePlatformAdmin::class,
+            'supplier.directory' => \App\Http\Middleware\EnsureSupplierDirectory::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

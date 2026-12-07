@@ -2,19 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use Anthropic\Core\Exceptions\APIConnectionException;
+use Anthropic\Core\Exceptions\APIStatusException;
+use Anthropic\Core\Exceptions\AuthenticationException;
+use Anthropic\Core\Exceptions\BadRequestException;
+use Anthropic\Core\Exceptions\OverloadedException;
+use Anthropic\Core\Exceptions\PermissionDeniedException;
+use Anthropic\Core\Exceptions\RateLimitException;
+use App\Services\Assistant\ClaudeAssistant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Dashboard › Assistant. Prompts go to Claude from the server, so the API key never reaches the browser.
+ * Errors are logged by type only: no prompt text, no key, no raw provider message reaches the log or the user.
+ */
 class AssistantController extends Controller
 {
-    public function query(Request $request): JsonResponse
+    public function query(Request $request, ClaudeAssistant $assistant): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'prompt' => 'required|string|max:5000',
-            'mode' => 'nullable|in:help,document,graph,details',
+            'mode' => 'nullable|in:' . implode(',', ClaudeAssistant::MODES),
+            // The chat so far (oldest first). Only text is accepted; the server trims it to the latest turns.
+            'history' => 'nullable|array|max:40',
+            'history.*.role' => 'required|in:user,assistant',
+            'history.*.content' => 'required|string|max:20000',
         ]);
 
         if ($validator->fails()) {
@@ -25,157 +40,68 @@ class AssistantController extends Controller
             ], 422);
         }
 
-        $apiKey = (string) config('services.openai.key', '');
-        if ($apiKey === '') {
-            return response()->json([
-                'success' => false,
-                'message' => 'OpenAI API key is missing. Set OPENAI_API_KEY in backend .env.',
-            ], 500);
+        if (!$assistant->configured()) {
+            return $this->fail('The assistant is switched off. Ask the administrator to set ANTHROPIC_API_KEY in the backend .env.', 503);
         }
 
         $payload = $validator->validated();
-        $prompt = trim((string) ($payload['prompt'] ?? ''));
+        $prompt = trim((string) $payload['prompt']);
         $mode = (string) ($payload['mode'] ?? 'help');
 
         try {
-            $response = Http::withToken($apiKey)
-                ->acceptJson()
-                ->timeout(60)
-                ->post('https://api.openai.com/v1/responses', [
-                    'model' => (string) config('services.openai.model', 'gpt-4.1-mini'),
-                    'temperature' => 0.25,
-                    'input' => [
-                        [
-                            'role' => 'system',
-                            'content' => [
-                                [
-                                    'type' => 'input_text',
-                                    'text' => $this->buildSystemPrompt($mode),
-                                ],
-                            ],
-                        ],
-                        [
-                            'role' => 'user',
-                            'content' => [
-                                [
-                                    'type' => 'input_text',
-                                    'text' => $prompt,
-                                ],
-                            ],
-                        ],
-                    ],
-                ]);
+            $answer = $assistant->ask($prompt, $mode, array_values($payload['history'] ?? []), $request->user());
+        } catch (RateLimitException|OverloadedException $e) {
+            $this->logFailure($e, $mode, $request);
 
-            if (!$response->successful()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Assistant request failed',
-                    'error' => $response->json('error.message') ?? 'Unknown error',
-                ], $response->status() ?: 500);
-            }
+            return $this->fail('The assistant is busy right now. Try again in a minute.', 503);
+        } catch (AuthenticationException|PermissionDeniedException $e) {
+            $this->logFailure($e, $mode, $request);
 
-            $outputText = (string) ($response->json('output_text') ?? '');
-            if ($outputText === '') {
-                $outputText = $this->extractOutputText($response->json('output', []));
-            }
+            return $this->fail('The assistant is not set up correctly. Ask the administrator to check the Claude API key.', 503);
+        } catch (BadRequestException $e) {
+            $this->logFailure($e, $mode, $request);
 
-            $structured = $this->parseStructuredOutput($outputText, $mode);
+            return $this->fail('The assistant could not take that request. Try rewording it or making it shorter.', 422);
+        } catch (APIConnectionException $e) {
+            $this->logFailure($e, $mode, $request);
 
-            return response()->json([
-                'success' => true,
-                'data' => $structured,
-            ]);
+            return $this->fail('The assistant could not be reached. Check the server\'s internet connection and try again.', 504);
+        } catch (APIStatusException $e) {
+            $this->logFailure($e, $mode, $request);
+
+            return $this->fail('The assistant service is unavailable. Try again shortly.', 502);
         } catch (\Throwable $e) {
-            Log::error('Assistant query failed', [
-                'error' => $e->getMessage(),
-                'mode' => $mode,
-            ]);
+            $this->logFailure($e, $mode, $request);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Assistant service unavailable',
-            ], 500);
+            return $this->fail('The assistant service is unavailable. Try again shortly.', 500);
         }
-    }
 
-    private function buildSystemPrompt(string $mode): string
-    {
-        $modeGuidance = match ($mode) {
-            'document' => 'Focus on document drafting with clean sections and actionable language.',
-            'graph' => 'Focus on process mapping. Include a valid Mermaid flowchart in graph_mermaid.',
-            'details' => 'Focus on extracting important details, checks, risks, and follow-up actions.',
-            default => 'Provide practical system-usage help with short, clear operational steps.',
-        };
+        if ($answer['stop_reason'] === 'refusal') {
+            return $this->fail('The assistant can\'t help with that request.', 422);
+        }
 
-        return implode("\n", [
-            'You are a skilled business operations assistant for a BMS application.',
-            $modeGuidance,
-            'Always return strict JSON only, no markdown wrapper, with this schema:',
-            '{"answer":"string","document":"string or empty","graph_mermaid":"string or empty","details":["string"],"mode":"help|document|graph|details"}',
-            'Rules:',
-            '- Keep answer concise and practical.',
-            '- For mode=document, include a full draft in document.',
-            '- For mode=graph, include Mermaid flowchart syntax in graph_mermaid.',
-            '- For mode=details, include 4-8 bullets in details.',
-            '- If graph not needed, graph_mermaid must be empty string.',
-            '- If document not needed, document must be empty string.',
+        $note = $answer['stop_reason'] === 'max_tokens' ? 'The answer was cut short. Ask for a shorter or more specific answer.' : null;
+        unset($answer['stop_reason']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $answer,
+            'note' => $note,
         ]);
     }
 
-    private function extractOutputText(array $output): string
+    private function fail(string $message, int $status): JsonResponse
     {
-        $chunks = [];
-
-        foreach ($output as $item) {
-            $content = $item['content'] ?? [];
-            if (!is_array($content)) {
-                continue;
-            }
-
-            foreach ($content as $block) {
-                if (isset($block['text']) && is_string($block['text'])) {
-                    $chunks[] = $block['text'];
-                }
-            }
-        }
-
-        return trim(implode("\n", $chunks));
+        return response()->json(['success' => false, 'message' => $message], $status);
     }
 
-    private function parseStructuredOutput(string $text, string $mode): array
+    private function logFailure(\Throwable $e, string $mode, Request $request): void
     {
-        $decoded = json_decode($text, true);
-
-        if (!is_array($decoded)) {
-            $start = strpos($text, '{');
-            $end = strrpos($text, '}');
-            if ($start !== false && $end !== false && $end > $start) {
-                $slice = substr($text, $start, $end - $start + 1);
-                $decoded = json_decode($slice, true);
-            }
-        }
-
-        if (!is_array($decoded)) {
-            return [
-                'answer' => $text,
-                'document' => $mode === 'document' ? $text : '',
-                'graph_mermaid' => '',
-                'details' => [],
-                'mode' => $mode,
-            ];
-        }
-
-        $details = $decoded['details'] ?? [];
-        if (!is_array($details)) {
-            $details = [];
-        }
-
-        return [
-            'answer' => (string) ($decoded['answer'] ?? ''),
-            'document' => (string) ($decoded['document'] ?? ''),
-            'graph_mermaid' => (string) ($decoded['graph_mermaid'] ?? ''),
-            'details' => array_values(array_filter(array_map(static fn ($line) => trim((string) $line), $details))),
-            'mode' => (string) ($decoded['mode'] ?? $mode),
-        ];
+        Log::warning('Assistant query failed', [
+            'exception' => $e::class,
+            'status' => $e instanceof APIStatusException ? $e->status : null,
+            'mode' => $mode,
+            'user_id' => $request->user()?->id,
+        ]);
     }
 }

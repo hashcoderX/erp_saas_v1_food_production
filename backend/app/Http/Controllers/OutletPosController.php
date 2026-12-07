@@ -476,7 +476,13 @@ class OutletPosController extends Controller
             return null;
         }
 
-        return Outlet::where('user_id', $user->id)->where('status', 'active')->first();
+        // The outlet's own login, or one of its active cashiers.
+        return Outlet::where('status', 'active')
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhereHas('cashiers', fn ($c) => $c->where('user_id', $user->id)->where('status', 'active'));
+            })
+            ->first();
     }
 
     protected function accessibleOrderQuery(Request $request)
@@ -499,10 +505,10 @@ class OutletPosController extends Controller
 
     private function stockByOutlet(int $outletId)
     {
-        $transferred = DB::table('stock_transfers')
-            ->where('outlet_id', $outletId)
+        // Only stock the outlet has received counts; transfers still on the way don't.
+        $transferred = \App\Models\StockTransfer::onlyReceived(DB::table('stock_transfers')->where('outlet_id', $outletId))
             ->groupBy('inventory_item_id')
-            ->selectRaw('inventory_item_id, COALESCE(SUM(quantity),0) as transferred_qty');
+            ->selectRaw('inventory_item_id, COALESCE(SUM(' . \App\Models\StockTransfer::receivedQuantitySql() . '),0) as transferred_qty');
 
         $sold = DB::table('outlet_sale_items as osi')
             ->join('outlet_sales as os', 'os.id', '=', 'osi.outlet_sale_id')
@@ -510,13 +516,17 @@ class OutletPosController extends Controller
             ->groupBy('osi.inventory_item_id')
             ->selectRaw('osi.inventory_item_id, COALESCE(SUM(osi.quantity),0) as sold_qty');
 
+        $returned = \App\Models\OutletStockReturn::returnedSub($outletId);
+        $returnedQty = $returned ? 'COALESCE(rt.returned_qty,0)' : '0';
+
         return DB::query()
             ->fromSub($transferred, 'tr')
             ->join('inventory_items as ii', 'tr.inventory_item_id', '=', 'ii.id')
             ->leftJoinSub($sold, 'sd', function ($join) {
                 $join->on('sd.inventory_item_id', '=', 'tr.inventory_item_id');
             })
-            ->selectRaw('tr.inventory_item_id, ii.name, ii.code, ii.unit, COALESCE(ii.sell_price, ii.unit_price, 0) as sell_price, tr.transferred_qty, COALESCE(sd.sold_qty,0) as sold_qty, (tr.transferred_qty - COALESCE(sd.sold_qty,0)) as available_qty')
+            ->when($returned, fn ($q) => $q->leftJoinSub($returned, 'rt', fn ($j) => $j->on('rt.inventory_item_id', '=', 'tr.inventory_item_id')))
+            ->selectRaw("tr.inventory_item_id, ii.name, ii.code, ii.unit, COALESCE(ii.sell_price, ii.unit_price, 0) as sell_price, tr.transferred_qty, COALESCE(sd.sold_qty,0) as sold_qty, {$returnedQty} as returned_qty, (tr.transferred_qty - COALESCE(sd.sold_qty,0) - {$returnedQty}) as available_qty")
             ->orderBy('ii.name')
             ->get();
     }

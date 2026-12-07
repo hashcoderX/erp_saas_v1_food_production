@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Outlet;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\SecurityPolicy;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -67,6 +70,8 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|string|email|max:255',
             'password' => 'required|string|max:255',
+            // Sent by an outlet's POS link (/outlet-pos/access/{key}): only that outlet's staff can sign in there.
+            'outlet_access_key' => 'nullable|string|max:64',
         ]);
 
         $email = (string) $request->input('email');
@@ -116,6 +121,30 @@ class AuthController extends Controller
             ]);
         }
 
+        // A cashier whose manager has switched them off can't sign in.
+        if (Schema::hasTable('outlet_cashiers')
+            && DB::table('outlet_cashiers')->where('user_id', $user->id)->where('status', 'inactive')->exists()) {
+            throw ValidationException::withMessages([
+                'email' => ['This cashier login is switched off. Ask the outlet manager to switch it back on.'],
+            ]);
+        }
+
+        // Checked only after the password, so a POS link never tells a stranger which emails work there.
+        $posOutlet = null;
+        if ($request->filled('outlet_access_key')) {
+            $posOutlet = Outlet::forPosAccessKey((string) $request->input('outlet_access_key'));
+            if (!$posOutlet) {
+                throw ValidationException::withMessages([
+                    'email' => ["This POS link doesn't work any more. Ask your manager for the outlet's current link."],
+                ]);
+            }
+            if (!$posOutlet->hasPosStaff($user)) {
+                throw ValidationException::withMessages([
+                    'email' => ["This login isn't registered at {$posOutlet->name}. Sign in with the outlet's login or your own cashier login."],
+                ]);
+            }
+        }
+
         $systemSetting = SystemSetting::firstOrCreate(
             ['key' => 'system_enabled'],
             ['value' => '1']
@@ -132,12 +161,13 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
         RateLimiter::clear($accountKey);
-        $token = $user->createToken('API Token')->plainTextToken;
+        $token = $user->createToken($posOutlet ? 'Outlet POS' : 'API Token')->plainTextToken;
 
         return response()->json([
             'user' => $user,
             'token' => $token,
             'session_timeout_minutes' => $policy['session_timeout_minutes'],
+            'outlet' => $posOutlet?->only(['id', 'name', 'code']),
         ]);
     }
 

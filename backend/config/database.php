@@ -43,6 +43,23 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Central list of companies for Ceylon ERP as a service (see config/tenancy.php).
+        'platform' => [
+            'driver' => 'mysql',
+            'host' => env('DB_PLATFORM_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_PLATFORM_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_PLATFORM_DATABASE', 'ceylon_platform'),
+            'username' => env('DB_PLATFORM_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_PLATFORM_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

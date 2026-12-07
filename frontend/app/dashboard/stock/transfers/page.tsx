@@ -5,6 +5,7 @@ import { escapeHtml } from '@/lib/escapeHtml';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
+import { businessSummary, supplyPrice, type OutletBusiness } from '@/lib/outletBusiness';
 
 interface InventoryItem {
   id: number;
@@ -16,7 +17,7 @@ interface InventoryItem {
   unit_price: number;
 }
 
-interface Outlet {
+interface Outlet extends OutletBusiness {
   id: number;
   name: string;
   code: string;
@@ -26,6 +27,15 @@ interface StockTransfer {
   id: number;
   transfer_reference?: string | null;
   quantity: number;
+  /** Prices kept on the line when it was sent (null on transfers made before outlets had a business model). */
+  sell_price?: string | number | null;
+  discount_percent?: string | number | null;
+  unit_price?: string | number | null;
+  line_total?: string | number | null;
+  /** Receiving at the outlet: pending until the outlet checks it in. */
+  status?: 'pending' | 'accepted' | 'returned' | null;
+  received_quantity?: string | number | null;
+  receive_note?: string | null;
   notes: string | null;
   transferred_at: string;
   inventory_item: { name: string; code: string; unit: string };
@@ -60,6 +70,12 @@ interface TransferDetails {
   transferred_by_user: { name: string; email: string } | null;
   total_lines: number;
   total_quantity: number;
+  business_model?: 'company_owned' | 'franchise';
+  discount_percent?: number;
+  total_amount?: number;
+  total_at_sell_price?: number;
+  payment_terms?: 'on_delivery' | 'credit' | null;
+  due_date?: string | null;
   lines: StockTransfer[];
 }
 
@@ -294,7 +310,15 @@ export default function StockTransfersPage() {
       const outletList = outletsRes.data?.success ? (outletsRes.data?.data?.data || outletsRes.data?.data || []) : [];
       const activeOutlets: Outlet[] = outletList
         .filter((outlet: Record<string, unknown>) => String(outlet.status || '') === 'active')
-        .map((outlet: Record<string, unknown>) => ({ id: Number(outlet.id), name: String(outlet.name || ''), code: String(outlet.code || '') }));
+        .map((outlet: Record<string, unknown>) => ({
+          id: Number(outlet.id),
+          name: String(outlet.name || ''),
+          code: String(outlet.code || ''),
+          business_model: outlet.business_model === 'franchise' ? 'franchise' : 'company_owned',
+          franchise_discount: outlet.franchise_discount == null ? null : Number(outlet.franchise_discount),
+          payment_terms: (outlet.payment_terms as OutletBusiness['payment_terms']) || null,
+          credit_days: outlet.credit_days == null ? null : Number(outlet.credit_days),
+        }));
 
       const transferList = transfersRes.data?.success ? (transfersRes.data?.data?.data || transfersRes.data?.data || []) : [];
       const reportData = transfersRes.data?.report || {};
@@ -418,7 +442,12 @@ export default function StockTransfersPage() {
     setTransferLines((prev) => prev.filter((line) => line.inventory_item_id !== itemId));
   };
 
-  const invoiceTotal = transferLines.reduce((sum, line) => sum + line.sub_amount, 0);
+  // A franchise outlet is charged the selling price less its discount; a company-owned outlet only gets the stock.
+  const selectedOutlet = outlets.find((outlet) => String(outlet.id) === outletId) || null;
+  const isFranchise = selectedOutlet?.business_model === 'franchise';
+  const outletDiscount = isFranchise ? Number(selectedOutlet?.franchise_discount || 0) : 0;
+  const outletPrice = (line: TransferLine) => supplyPrice(line.unit_price, outletDiscount);
+  const invoiceTotal = transferLines.reduce((sum, line) => sum + (isFranchise ? outletPrice(line) * line.quantity : line.sub_amount), 0);
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -497,6 +526,10 @@ export default function StockTransfersPage() {
     }
   };
 
+  // Transfers made before outlets had a business model have no prices on their lines.
+  const detailsPriced = Boolean(selectedTransferDetails?.lines.some((line) => line.unit_price != null));
+  const detailsFranchise = detailsPriced && selectedTransferDetails?.business_model === 'franchise';
+
   const handlePrintDetails = () => {
     if (!selectedTransferDetails) return;
 
@@ -515,6 +548,9 @@ export default function StockTransfersPage() {
           <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(itemName)}</td>
           <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(itemCode)}</td>
           <td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(line.quantity).toFixed(2))} ${escapeHtml(unit)}</td>
+          ${detailsPriced ? `<td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(line.sell_price || 0).toFixed(2))}</td>` : ''}
+          ${detailsFranchise ? `<td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(line.unit_price || 0).toFixed(2))}</td>` : ''}
+          ${detailsPriced ? `<td style="padding:8px;border:1px solid #ddd;text-align:right;">${escapeHtml(Number(line.line_total || 0).toFixed(2))}</td>` : ''}
         </tr>`;
       })
       .join('');
@@ -537,12 +573,17 @@ export default function StockTransfersPage() {
                 <th style="padding:8px;border:1px solid #ddd;text-align:left;">Item</th>
                 <th style="padding:8px;border:1px solid #ddd;text-align:left;">Code</th>
                 <th style="padding:8px;border:1px solid #ddd;text-align:right;">Quantity</th>
+                ${detailsPriced ? '<th style="padding:8px;border:1px solid #ddd;text-align:right;">Selling Price</th>' : ''}
+                ${detailsFranchise ? '<th style="padding:8px;border:1px solid #ddd;text-align:right;">Outlet Price</th>' : ''}
+                ${detailsPriced ? '<th style="padding:8px;border:1px solid #ddd;text-align:right;">Amount</th>' : ''}
               </tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
           <p style="margin-top: 10px;"><strong>Total Lines:</strong> ${escapeHtml(selectedTransferDetails.total_lines)}</p>
           <p><strong>Total Quantity:</strong> ${escapeHtml(Number(selectedTransferDetails.total_quantity).toFixed(2))}</p>
+          ${detailsPriced ? `<p><strong>${detailsFranchise ? `Outlet pays (${escapeHtml(Number(selectedTransferDetails.discount_percent || 0))}% off selling price)` : 'Value at selling price'}:</strong> ${escapeHtml(Number(selectedTransferDetails.total_amount || 0).toFixed(2))}</p>` : ''}
+          ${detailsFranchise ? `<p><strong>Payment:</strong> ${selectedTransferDetails.due_date ? `due by ${escapeHtml(new Date(selectedTransferDetails.due_date).toLocaleDateString())}` : 'on delivery'}</p>` : ''}
         </body>
       </html>
     `);
@@ -564,6 +605,10 @@ export default function StockTransfersPage() {
       'Item Code',
       'Unit',
       'Quantity',
+      'Selling Price',
+      'Discount %',
+      'Outlet Price',
+      'Amount',
       'Transferred By',
       'Notes',
     ];
@@ -579,6 +624,10 @@ export default function StockTransfersPage() {
       line.inventory_item?.code || '',
       line.inventory_item?.unit || '',
       Number(line.quantity).toFixed(2),
+      line.sell_price != null ? Number(line.sell_price).toFixed(2) : '',
+      line.discount_percent != null ? Number(line.discount_percent).toFixed(2) : '',
+      line.unit_price != null ? Number(line.unit_price).toFixed(2) : '',
+      line.line_total != null ? Number(line.line_total).toFixed(2) : '',
       selectedTransferDetails.transferred_by_user?.name || '',
       selectedTransferDetails.notes || '',
     ]);
@@ -740,6 +789,14 @@ export default function StockTransfersPage() {
                     </option>
                   ))}
                 </select>
+                {selectedOutlet && (
+                  <p className="mt-1 text-xs text-stone-500">
+                    {businessSummary(selectedOutlet)}.{' '}
+                    {isFranchise
+                      ? `Billed at the selling price less ${outletDiscount}%.`
+                      : 'Stock is moved at no charge; the amount shown is its value at selling price.'}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -792,15 +849,16 @@ export default function StockTransfersPage() {
                     <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Code</th>
                     <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Qty</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Unit Price</th>
-                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Sub Amount</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Selling Price</th>
+                    {isFranchise && <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Outlet Price ({outletDiscount}% off)</th>}
+                    <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Amount</th>
                     <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Action</th>
                   </tr>
                 </thead>}
                 <tbody className="bg-white divide-y divide-stone-100">
                   {transferLines.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-sm text-stone-500">No line items added.</td>
+                      <td colSpan={isFranchise ? 7 : 6} className="px-4 py-6 text-center text-sm text-stone-500">No line items added.</td>
                     </tr>
                   ) : (
                     transferLines.map((line) => (
@@ -809,7 +867,10 @@ export default function StockTransfersPage() {
                         <td className="px-4 py-2 text-sm text-stone-700">{line.item_code}</td>
                         <td className="px-4 py-2 text-sm text-stone-700 text-right">{line.quantity.toFixed(2)} {line.unit}</td>
                         <td className="px-4 py-2 text-sm text-stone-700 text-right">{line.unit_price.toFixed(2)}</td>
-                        <td className="px-4 py-2 text-sm font-medium text-stone-900 text-right">{line.sub_amount.toFixed(2)}</td>
+                        {isFranchise && <td className="px-4 py-2 text-sm text-stone-700 text-right">{outletPrice(line).toFixed(2)}</td>}
+                        <td className="px-4 py-2 text-sm font-medium text-stone-900 text-right">
+                          {(isFranchise ? outletPrice(line) * line.quantity : line.sub_amount).toFixed(2)}
+                        </td>
                         <td className="px-4 py-2 text-right">
                           <button
                             type="button"
@@ -825,7 +886,9 @@ export default function StockTransfersPage() {
                 </tbody>
                 <tfoot className="bg-stone-50">
                   <tr>
-                    <td colSpan={4} className="px-4 py-2 text-right text-sm font-semibold text-stone-700">Invoice Total</td>
+                    <td colSpan={isFranchise ? 5 : 4} className="px-4 py-2 text-right text-sm font-semibold text-stone-700">
+                      {isFranchise ? 'Outlet pays' : 'Value at selling price'}
+                    </td>
                     <td className="px-4 py-2 text-right text-sm font-bold text-stone-900">{invoiceTotal.toFixed(2)}</td>
                     <td></td>
                   </tr>
@@ -863,6 +926,7 @@ export default function StockTransfersPage() {
                   <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Item</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Outlet</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Qty</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">At the outlet</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">By</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Action</th>
                 </tr>
@@ -870,7 +934,7 @@ export default function StockTransfersPage() {
               <tbody className="bg-white divide-y divide-stone-100">
                 {transfers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-sm text-stone-500">No transfers recorded yet.</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-sm text-stone-500">No transfers recorded yet.</td>
                   </tr>
                 ) : (
                   transfers.map((transfer) => (
@@ -880,6 +944,9 @@ export default function StockTransfersPage() {
                       <td className="px-4 py-2 text-sm text-stone-700">{transfer.inventory_item?.name} ({transfer.inventory_item?.code})</td>
                       <td className="px-4 py-2 text-sm text-stone-700">{transfer.outlet?.name} ({transfer.outlet?.code})</td>
                       <td className="px-4 py-2 text-sm text-stone-700">{Number(transfer.quantity).toFixed(2)} {transfer.inventory_item?.unit}</td>
+                      <td className="px-4 py-2 text-sm">
+                        <ReceivingStatus transfer={transfer} />
+                      </td>
                       <td className="px-4 py-2 text-sm text-stone-700">{transfer.transferred_by_user?.name || '-'}</td>
                       <td className="px-4 py-2 text-sm text-stone-700">
                         <button
@@ -990,6 +1057,9 @@ export default function StockTransfersPage() {
                           <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Code</th>
                           <th className="px-4 py-2 text-left text-xs font-medium text-stone-500">Unit</th>
                           <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Qty</th>
+                          {detailsPriced && <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Selling Price</th>}
+                          {detailsFranchise && <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Outlet Price</th>}
+                          {detailsPriced && <th className="px-4 py-2 text-right text-xs font-medium text-stone-500">Amount</th>}
                         </tr>
                       </thead>}
                       <tbody className="bg-white divide-y divide-stone-200">
@@ -999,9 +1069,31 @@ export default function StockTransfersPage() {
                             <td className="px-4 py-2 text-sm text-stone-700">{line.inventory_item?.code || '-'}</td>
                             <td className="px-4 py-2 text-sm text-stone-700">{line.inventory_item?.unit || '-'}</td>
                             <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(line.quantity).toFixed(2)}</td>
+                            {detailsPriced && <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(line.sell_price || 0).toFixed(2)}</td>}
+                            {detailsFranchise && <td className="px-4 py-2 text-sm text-stone-700 text-right">{Number(line.unit_price || 0).toFixed(2)}</td>}
+                            {detailsPriced && <td className="px-4 py-2 text-sm font-medium text-stone-900 text-right">{Number(line.line_total || 0).toFixed(2)}</td>}
                           </tr>
                         ))}
                       </tbody>
+                      {detailsPriced && (
+                        <tfoot className="bg-stone-50">
+                          <tr>
+                            <td colSpan={detailsFranchise ? 6 : 5} className="px-4 py-2 text-right text-sm font-semibold text-stone-700">
+                              {detailsFranchise ? `Outlet pays (${Number(selectedTransferDetails.discount_percent || 0)}% off selling price)` : 'Value at selling price'}
+                            </td>
+                            <td className="px-4 py-2 text-right text-sm font-bold text-stone-900">{Number(selectedTransferDetails.total_amount || 0).toFixed(2)}</td>
+                          </tr>
+                          {detailsFranchise && (
+                            <tr>
+                              <td colSpan={7} className="px-4 pb-2 text-right text-xs text-stone-500">
+                                {selectedTransferDetails.due_date
+                                  ? `Due by ${new Date(selectedTransferDetails.due_date).toLocaleDateString()}`
+                                  : 'Paid on delivery'}
+                              </td>
+                            </tr>
+                          )}
+                        </tfoot>
+                      )}
                     </table>
                   </div>
 
@@ -1032,4 +1124,30 @@ export default function StockTransfersPage() {
       </div>
     </div>
   );
+}
+
+/** Where a transfer line stands at the outlet: on the way, received (maybe short), or sent back. */
+function ReceivingStatus({ transfer }: { transfer: StockTransfer }) {
+  const note = transfer.receive_note ? <span className="block text-xs text-stone-500">{transfer.receive_note}</span> : null;
+  if (transfer.status === 'pending') {
+    return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">On the way</span>;
+  }
+  if (transfer.status === 'returned') {
+    return (
+      <span className="text-xs font-semibold text-rose-700">
+        Sent back{note}
+      </span>
+    );
+  }
+  const sent = Number(transfer.quantity) || 0;
+  const got = transfer.received_quantity == null ? sent : Number(transfer.received_quantity);
+  if (got + 0.004 < sent) {
+    return (
+      <span className="text-xs font-semibold text-amber-700">
+        Short by {(sent - got).toFixed(2)}
+        {note}
+      </span>
+    );
+  }
+  return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Received</span>;
 }

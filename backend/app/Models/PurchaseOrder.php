@@ -8,9 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseOrder extends Model
 {
+    /** What an order buys: raw materials for production, or finished products bought in to sell. */
+    public const TYPES = ['raw_material', 'finished_good'];
+
+    public const TYPE_LABELS = ['raw_material' => 'raw materials', 'finished_good' => 'finished products'];
+
+    /** An order made for goods received without a purchase order (see GRNController::storeDirect). */
+    public const SOURCE_DIRECT_GRN = 'direct_grn';
+
     protected $fillable = [
         'order_number',
         'supplier_id',
+        'purchase_type',
+        'source',
         'order_date',
         'expected_delivery_date',
         'status',
@@ -54,6 +64,11 @@ class PurchaseOrder extends Model
         }
 
         return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function isDirectPurchase(): bool
+    {
+        return $this->source === self::SOURCE_DIRECT_GRN;
     }
 
     public function supplier(): BelongsTo

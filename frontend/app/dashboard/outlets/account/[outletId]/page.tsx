@@ -2,6 +2,7 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { isAxiosError } from '@/lib/http';
 import { createApiClient } from '../../../../../lib/apiClient';
@@ -575,340 +576,335 @@ export default function OutletAccountPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <PageSkeleton />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
+  const inputCls = 'w-full rounded-lg border border-stone-300 p-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600';
+  const labelCls = 'mb-1 block text-sm font-medium text-stone-700';
+  const thCls = 'px-4 py-3 font-medium';
+  const stats = [
+    { label: 'Cash', value: summary.totalCash },
+    { label: 'Bank', value: summary.totalBank },
+    { label: 'Cheques', value: summary.totalCheque },
+    { label: 'Total', value: summary.grandTotal },
+  ];
+
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(45,212,191,0.15),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(56,189,248,0.12),_transparent_24%),linear-gradient(180deg,_#f7fbff_0%,_#f3f8ff_45%,_#edf5ff_100%)]">
-      <nav className="border-b border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
-        <div className="flex h-16 w-full items-center justify-between px-3 sm:px-4 lg:px-6">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Outlet Account</h1>
-            <p className="text-xs text-slate-500">Separate transaction management for each outlet</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => router.push('/dashboard/outlets/management')}
-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
-            >
-              Back to Management
-            </button>
-          </div>
-        </div>
-      </nav>
+    <div className="space-y-6">
+      <div>
+        <Link href="/dashboard/outlets/management" className="text-sm text-stone-500 hover:text-stone-800">
+          ← All outlets
+        </Link>
+        <h2 className="mt-2 text-lg font-semibold text-stone-900">{outlet?.name || `Outlet #${outletId}`} account</h2>
+        <p className="mt-1 text-sm text-stone-500">
+          {outlet?.code || '—'} · {outlet?.status === 'inactive' ? 'Inactive' : 'Active'}. Entries here belong to this outlet only and are kept apart from the main company journal.
+        </p>
+      </div>
 
-      <main className="flex w-full flex-col gap-6 px-3 py-8 sm:px-4 lg:px-6">
-        <section className="overflow-hidden rounded-[28px] border border-white/70 bg-white/80 p-6 shadow-[0_24px_80px_-40px_rgba(2,132,199,0.35)] backdrop-blur-xl">
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <dl className="grid grid-cols-2 divide-stone-100 rounded-lg border border-stone-200 bg-white sm:grid-cols-4 sm:divide-x">
+        {stats.map((stat, i) => (
+          <div key={stat.label} className={`px-5 py-4 ${i < 2 ? 'border-b border-stone-100 sm:border-b-0' : ''} ${i % 2 === 0 ? 'border-r border-stone-100 sm:border-r-0' : ''}`}>
+            <dt className="text-sm text-stone-500">{stat.label}</dt>
+            <dd className={`mt-1 text-2xl tabular-nums tracking-tight text-stone-900 ${stat.label === 'Total' ? 'font-bold' : 'font-semibold'}`}>{money(stat.value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {errorMessage ? (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{errorMessage}</div>
+      ) : null}
+      {successMessage ? (
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{successMessage}</div>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-lg border border-stone-200 bg-white shadow-sm">
+          <div className="border-b border-stone-200 px-5 py-4">
+            <h3 className="font-semibold text-stone-900">Record a transaction</h3>
+            <p className="mt-0.5 text-sm text-stone-500">A debit adds to the account, a credit takes from it.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-4 py-1.5 text-sm font-semibold text-teal-700">
-                <span className="h-2 w-2 rounded-full bg-teal-500"></span>
-                Outlet account workspace
-              </div>
-              <h2 className="mt-4 text-3xl font-bold text-slate-900">{outlet?.name || `Outlet #${outletId}`}</h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Code: <span className="font-semibold text-slate-800">{outlet?.code || '-'}</span> | Status:{' '}
-                <span className="font-semibold text-slate-800">{outlet?.status || '-'}</span>
-              </p>
-              <p className="mt-3 max-w-2xl text-sm text-slate-600">
-                Transactions posted on this page stay under this outlet only and do not mix with main company account journals.
-              </p>
+              <label htmlFor="tx-type" className={labelCls}>Type</label>
+              <select
+                id="tx-type"
+                value={form.entryType}
+                onChange={(e) => setForm((prev) => ({ ...prev, entryType: e.target.value as 'debit' | 'credit' }))}
+                className={inputCls}
+              >
+                <option value="debit">Debit (money in)</option>
+                <option value="credit">Credit (money out)</option>
+              </select>
             </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <div className="rounded-3xl border border-teal-300/70 bg-gradient-to-br from-teal-500 to-cyan-500 p-5 text-white shadow-lg shadow-teal-300/40">
-                <p className="text-xs uppercase tracking-[0.2em] text-white/80">Grand Total</p>
-                <p className="mt-2 text-3xl font-bold">{money(summary.grandTotal)}</p>
-              </div>
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Transactions</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{journalRows.length}</p>
-              </div>
+            <div>
+              <label htmlFor="tx-account" className={labelCls}>Account</label>
+              <select
+                id="tx-account"
+                value={form.account}
+                onChange={(e) => setForm((prev) => ({ ...prev, account: e.target.value as 'cash' | 'bank' | 'cheque' }))}
+                className={inputCls}
+              >
+                <option value="cash">Cash</option>
+                <option value="bank">Bank</option>
+                <option value="cheque">Cheques</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tx-date" className={labelCls}>Date</label>
+              <input
+                id="tx-date"
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="tx-amount" className={labelCls}>Amount</label>
+              <input
+                id="tx-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.amount}
+                onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
+                placeholder="0.00"
+                className={`${inputCls} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="tx-ref" className={labelCls}>Reference <span className="font-normal text-stone-400">(optional)</span></label>
+              <input
+                id="tx-ref"
+                type="text"
+                value={form.reference}
+                onChange={(e) => setForm((prev) => ({ ...prev, reference: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="tx-note" className={labelCls}>Narration <span className="font-normal text-stone-400">(optional)</span></label>
+              <input
+                id="tx-note"
+                type="text"
+                value={form.note}
+                onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={handlePostTransaction}
+                disabled={posting}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {posting ? 'Posting…' : 'Post transaction'}
+              </button>
             </div>
           </div>
         </section>
 
-        <div className="grid gap-4 md:grid-cols-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-emerald-700">Outlet Cash</p>
-            <p className="text-2xl font-bold text-emerald-800">{money(summary.totalCash)}</p>
+        <section className="rounded-lg border border-stone-200 bg-white shadow-sm">
+          <div className="border-b border-stone-200 px-5 py-4">
+            <h3 className="font-semibold text-stone-900">Send money to the main account</h3>
+            <p className="mt-0.5 text-sm text-stone-500">It stays pending until the main account accepts it.</p>
           </div>
-          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-5 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-sky-700">Outlet Bank</p>
-            <p className="text-2xl font-bold text-sky-800">{money(summary.totalBank)}</p>
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="send-company" className={labelCls}>Company</label>
+              <select
+                id="send-company"
+                value={sendMainForm.companyId}
+                onChange={(e) => setSendMainForm((prev) => ({ ...prev, companyId: e.target.value }))}
+                className={inputCls}
+              >
+                <option value="">Choose a company</option>
+                {companies.map((company) => (
+                  <option key={company.id} value={String(company.id)}>
+                    {company.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="send-from" className={labelCls}>Send from</label>
+              <select
+                id="send-from"
+                value={sendMainForm.targetAccount}
+                onChange={(e) =>
+                  setSendMainForm((prev) => ({
+                    ...prev,
+                    targetAccount: e.target.value as 'cash' | 'bank' | 'cheque',
+                  }))
+                }
+                className={inputCls}
+              >
+                <option value="cash">Outlet cash</option>
+                <option value="bank">Outlet bank</option>
+                <option value="cheque">Outlet cheques</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="send-date" className={labelCls}>Date</label>
+              <input
+                id="send-date"
+                type="date"
+                value={sendMainForm.date}
+                onChange={(e) => setSendMainForm((prev) => ({ ...prev, date: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="send-amount" className={labelCls}>Amount</label>
+              <input
+                id="send-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={sendMainForm.amount}
+                onChange={(e) => setSendMainForm((prev) => ({ ...prev, amount: e.target.value }))}
+                placeholder="0.00"
+                className={`${inputCls} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="send-ref" className={labelCls}>Reference <span className="font-normal text-stone-400">(optional)</span></label>
+              <input
+                id="send-ref"
+                type="text"
+                value={sendMainForm.reference}
+                onChange={(e) => setSendMainForm((prev) => ({ ...prev, reference: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="send-note" className={labelCls}>Narration <span className="font-normal text-stone-400">(optional)</span></label>
+              <input
+                id="send-note"
+                type="text"
+                value={sendMainForm.note}
+                onChange={(e) => setSendMainForm((prev) => ({ ...prev, note: e.target.value }))}
+                className={inputCls}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={handleSendFundToMain}
+                className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+              >
+                Send for approval
+              </button>
+            </div>
           </div>
-          <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-5 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-violet-700">Outlet Cheque</p>
-            <p className="text-2xl font-bold text-violet-800">{money(summary.totalCheque)}</p>
-          </div>
-          <div className="rounded-2xl border border-cyan-200 bg-cyan-50/70 p-5 shadow-sm">
-            <p className="text-xs font-semibold uppercase text-cyan-700">Grand Total</p>
-            <p className="text-2xl font-bold text-cyan-800">{money(summary.grandTotal)}</p>
-          </div>
+        </section>
+      </div>
+
+      <section className="rounded-lg border border-stone-200 bg-white shadow-sm">
+        <div className="flex items-baseline justify-between gap-3 border-b border-stone-200 px-5 py-4">
+          <h3 className="font-semibold text-stone-900">Journal</h3>
+          <span className="text-sm text-stone-500">{journalRows.length === 1 ? '1 entry' : `${journalRows.length} entries`}</span>
         </div>
 
-        <section className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[0_18px_65px_-35px_rgba(13,148,136,0.45)] backdrop-blur-lg">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">Post Outlet Transaction</h3>
-            <p className="mt-1 text-sm text-gray-600">Use debit to increase selected outlet account and credit to reduce it.</p>
-          </div>
-
-          {errorMessage ? (
-            <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorMessage}</div>
-          ) : null}
-
-          {successMessage ? (
-            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{successMessage}</div>
-          ) : null}
-
-          <div className="mt-4 grid gap-3 md:grid-cols-5">
-            <select
-              value={form.entryType}
-              onChange={(e) => setForm((prev) => ({ ...prev, entryType: e.target.value as 'debit' | 'credit' }))}
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            >
-              <option value="debit">Debit (Increase)</option>
-              <option value="credit">Credit (Decrease)</option>
-            </select>
-
-            <select
-              value={form.account}
-              onChange={(e) => setForm((prev) => ({ ...prev, account: e.target.value as 'cash' | 'bank' | 'cheque' }))}
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            >
-              <option value="cash">Outlet Cash</option>
-              <option value="bank">Outlet Bank</option>
-              <option value="cheque">Outlet Cheque</option>
-            </select>
-
-            <input
-              type="date"
-              value={form.date}
-              onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.amount}
-              onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
-              placeholder="Amount"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="text"
-              value={form.reference}
-              onChange={(e) => setForm((prev) => ({ ...prev, reference: e.target.value }))}
-              placeholder="Reference"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="text"
-              value={form.note}
-              onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
-              placeholder="Narration"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm md:col-span-4"
-            />
-
-            <button
-              type="button"
-              onClick={handlePostTransaction}
-              disabled={posting}
-              className="rounded-full bg-gradient-to-r from-teal-600 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-white hover:from-teal-700 hover:to-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {posting ? 'Posting...' : 'Post Transaction'}
-            </button>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[0_18px_65px_-35px_rgba(6,182,212,0.45)] backdrop-blur-lg">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">Send Fund to Main Account</h3>
-            <p className="mt-1 text-sm text-gray-600">Sends transfer request as pending. Main account must accept before receipt is posted.</p>
-          </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-6">
-            <select
-              value={sendMainForm.companyId}
-              onChange={(e) => setSendMainForm((prev) => ({ ...prev, companyId: e.target.value }))}
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm md:col-span-2"
-            >
-              <option value="">Select Main Company</option>
-              {companies.map((company) => (
-                <option key={company.id} value={String(company.id)}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={sendMainForm.targetAccount}
-              onChange={(e) =>
-                setSendMainForm((prev) => ({
-                  ...prev,
-                  targetAccount: e.target.value as 'cash' | 'bank' | 'cheque',
-                }))
-              }
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            >
-              <option value="cash">Send from Outlet Cash</option>
-              <option value="bank">Send from Outlet Bank</option>
-              <option value="cheque">Send from Outlet Cheque</option>
-            </select>
-
-            <input
-              type="date"
-              value={sendMainForm.date}
-              onChange={(e) => setSendMainForm((prev) => ({ ...prev, date: e.target.value }))}
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={sendMainForm.amount}
-              onChange={(e) => setSendMainForm((prev) => ({ ...prev, amount: e.target.value }))}
-              placeholder="Amount"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="text"
-              value={sendMainForm.reference}
-              onChange={(e) => setSendMainForm((prev) => ({ ...prev, reference: e.target.value }))}
-              placeholder="Reference"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm"
-            />
-
-            <input
-              type="text"
-              value={sendMainForm.note}
-              onChange={(e) => setSendMainForm((prev) => ({ ...prev, note: e.target.value }))}
-              placeholder="Narration"
-              className="rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-black shadow-sm md:col-span-5"
-            />
-
-            <button
-              type="button"
-              onClick={handleSendFundToMain}
-              className="rounded-full bg-gradient-to-r from-cyan-600 to-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:from-cyan-700 hover:to-sky-700"
-            >
-              Send to Main (Pending)
-            </button>
-          </div>
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border border-white/70 bg-white/90 shadow-[0_18px_65px_-35px_rgba(13,148,136,0.45)] backdrop-blur-lg">
-          <div className="border-b border-gray-100 bg-gradient-to-r from-cyan-50 to-teal-50 px-5 py-4">
-            <h3 className="text-base font-semibold text-gray-900">Outlet Transaction Journal</h3>
-            <p className="mt-1 text-xs text-gray-600">Debit/Credit postings with account-wise and total running balances.</p>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-[980px] divide-y divide-gray-200">
-              <thead className="bg-slate-100/90">
+        <div className="overflow-x-auto">
+          <table className="min-w-[980px] w-full text-sm">
+            <thead className="bg-stone-50 text-left text-xs text-stone-500">
+              <tr>
+                <th className={thCls}>Date</th>
+                <th className={thCls}>Type</th>
+                <th className={thCls}>Outlet</th>
+                <th className={thCls}>Debit</th>
+                <th className={`${thCls} text-right`}>Debit amt.</th>
+                <th className={thCls}>Credit</th>
+                <th className={`${thCls} text-right`}>Credit amt.</th>
+                <th className={`${thCls} text-right`}>Account bal.</th>
+                <th className={`${thCls} text-right`}>Total bal.</th>
+                <th className={thCls}>Status</th>
+                <th className={thCls}>Reference</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {journalRows.length === 0 ? (
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Outlet</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Debit</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Debit Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Credit</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Credit Amount</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Acct. Balance</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Total Balance</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Status</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Reference</th>
+                  <td colSpan={11} className="p-8 text-center text-stone-500">No entries yet. Transactions you record above appear here.</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
-                {journalRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-gray-500">No outlet journal entries yet.</td>
-                  </tr>
-                ) : (
-                  paginatedEntries.map((entry, idx) => (
-                    <tr key={entry.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/45'} transition hover:bg-cyan-50/35`}>
-                      <td className="px-4 py-3 text-sm text-gray-700">{new Date(entry.date).toLocaleDateString()}</td>
-                      <td className="px-4 py-3 text-sm capitalize text-gray-700">{entry.entry_type}</td>
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">{entry.company_name}</td>
-                      <td className="px-4 py-3 text-sm text-emerald-700">{entry.debit_account}</td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold text-emerald-700">{money(entry.debit_amount)}</td>
-                      <td className="px-4 py-3 text-sm text-rose-700">{entry.credit_account}</td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold text-rose-700">{money(entry.credit_amount)}</td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold text-sky-700">{typeof entry.balance === 'number' ? money(entry.balance) : '-'}</td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold text-cyan-700">{typeof entry.total_balance === 'number' ? money(entry.total_balance) : '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
+              ) : (
+                paginatedEntries.map((entry) => (
+                  <tr key={entry.id} className="hover:bg-stone-50">
+                    <td className="whitespace-nowrap px-4 py-3 text-stone-600">{new Date(entry.date).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 capitalize text-stone-600">{entry.entry_type}</td>
+                    <td className="px-4 py-3 font-medium text-stone-900">{entry.company_name}</td>
+                    <td className="px-4 py-3 text-stone-700">{entry.debit_account}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-stone-900">{money(entry.debit_amount)}</td>
+                    <td className="px-4 py-3 text-stone-700">{entry.credit_account}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-stone-900">{money(entry.credit_amount)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-stone-600">{typeof entry.balance === 'number' ? money(entry.balance) : '—'}</td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-stone-900">{typeof entry.total_balance === 'number' ? money(entry.total_balance) : '—'}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs ${
+                          entry.status === 'pending' ? 'text-amber-700' : entry.status === 'accepted' ? 'text-emerald-700' : 'text-stone-600'
+                        }`}
+                      >
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            entry.status === 'pending'
-                              ? 'bg-amber-100 text-amber-700'
-                              : entry.status === 'accepted'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-slate-100 text-slate-700'
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            entry.status === 'pending' ? 'bg-amber-500' : entry.status === 'accepted' ? 'bg-emerald-500' : 'bg-stone-400'
                           }`}
-                        >
-                          {entry.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
-                        <div className="flex items-center gap-2">
-                          <span>{entry.reference || '-'}</span>
-                          {entry.status === 'pending' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleAcceptPendingFund(entry.id)}
-                              className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-200"
-                            >
-                              Accept Fund
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        />
+                        {entry.status === 'pending' ? 'Pending' : entry.status === 'accepted' ? 'Accepted' : 'Posted'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-stone-600">
+                      <div className="flex items-center gap-3">
+                        <span>{entry.reference || '—'}</span>
+                        {entry.status === 'pending' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleAcceptPendingFund(entry.id)}
+                            className="whitespace-nowrap text-sm font-medium text-emerald-700 hover:underline"
+                          >
+                            Accept
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-          <div className="flex flex-col gap-3 border-t border-gray-100 bg-white/80 px-5 py-4 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              Showing {journalRangeStart}-{journalRangeEnd} of {journalRows.length} entries
+        {journalRows.length > JOURNAL_PAGE_SIZE && (
+          <div className="flex flex-col gap-3 border-t border-stone-200 px-5 py-3 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
+            <p className="tabular-nums">
+              {journalRangeStart}–{journalRangeEnd} of {journalRows.length}
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setJournalPage((prev) => Math.max(1, prev - 1))}
-                disabled={currentJournalPage === 1 || journalRows.length === 0}
-                className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={currentJournalPage === 1}
+                className="rounded-lg border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
-              <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-semibold text-gray-700">
+              <span className="px-1 tabular-nums">
                 Page {currentJournalPage} of {totalJournalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setJournalPage((prev) => Math.min(totalJournalPages, prev + 1))}
-                disabled={currentJournalPage === totalJournalPages || journalRows.length === 0}
-                className="rounded-full border border-gray-300 px-4 py-1.5 font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={currentJournalPage === totalJournalPages}
+                className="rounded-lg border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
             </div>
           </div>
-        </section>
-      </main>
+        )}
+      </section>
     </div>
   );
 }

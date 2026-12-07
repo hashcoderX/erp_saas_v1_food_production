@@ -237,7 +237,7 @@ export function buildReportPdf(r: PdfReport): jsPDF {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...MUTED);
-    doc.text(`${r.title} · generated ${stamp} · Ceylone ERP`, M, H - 20);
+    doc.text(`${r.title} · generated ${stamp} · Ceylon ERP`, M, H - 20);
     doc.text(`Page ${p} of ${pages}`, W - M, H - 20, { align: 'right' });
   }
 

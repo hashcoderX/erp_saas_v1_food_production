@@ -17,6 +17,7 @@ class Supplier extends Model
         'vat_number',
         'status',
         'outstanding_balance',
+        'directory_supplier_id', // set when added from the Ceylon ERP supplier directory
     ];
 
     protected $casts = [

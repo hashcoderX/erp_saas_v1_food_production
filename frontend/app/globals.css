@@ -98,7 +98,8 @@ button {
 }
 
 /* ------------------------------------------------------------------------------------------------
-   Outlet POS touch-screen mode (switched on per machine; see app/outlet-pos/usePosTouchMode.ts).
+   Touch-screen mode (html[data-pos-touch="on"]). Not switched on anywhere at the moment; kept for the
+   outlet POS selling screen on touch counters.
    Bigger targets (at least 48px), larger text, no double-tap zoom or tap delay, no accidental text
    selection on buttons. Applies to every POS page, including those inside the POS shell's frames.
    ------------------------------------------------------------------------------------------------ */

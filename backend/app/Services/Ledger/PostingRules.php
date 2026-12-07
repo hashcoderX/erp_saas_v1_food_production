@@ -52,6 +52,7 @@ class PostingRules
             'petty_cash' => ['table' => 'petty_cash_transactions', 'changed' => 'updated_at'],
             'delivery_cash' => ['table' => 'delivery_cash_transactions', 'changed' => 'updated_at'],
             'load_expense' => ['table' => 'load_expenses', 'changed' => 'updated_at'],
+            'outlet_expense' => ['table' => 'outlet_expenses', 'changed' => 'updated_at'],
             'advance' => ['table' => 'advance_payments', 'changed' => 'updated_at'],
             'liability' => ['table' => 'liabilities', 'changed' => 'updated_at'],
             'liability_payment' => ['table' => 'liability_payments', 'changed' => 'updated_at'],
@@ -73,7 +74,7 @@ class PostingRules
             'invoice' => 'Invoice', 'payment' => 'Customer payment', 'return' => 'Sales return', 'outlet_sale' => 'Outlet sale',
             'outlet_session' => 'Outlet opening float', 'outlet_transfer' => 'Outlet takings accepted', 'delivery_transfer' => 'Route cash handed over',
             'grn' => 'Goods received (GRN)', 'grn_payment' => 'Supplier payment', 'payroll' => 'Payroll', 'payroll_payment' => 'Salary payment',
-            'main_cash' => 'Main account entry', 'petty_cash' => 'Petty cash entry', 'delivery_cash' => 'Delivery cash entry', 'load_expense' => 'Load expense',
+            'main_cash' => 'Main account entry', 'petty_cash' => 'Petty cash entry', 'delivery_cash' => 'Delivery cash entry', 'load_expense' => 'Load expense', 'outlet_expense' => 'Outlet expense',
             'advance' => 'Advance or deposit', 'liability' => 'Loan', 'liability_payment' => 'Loan repayment', 'asset' => 'Fixed asset', 'asset_event' => 'Asset event',
             'cheque' => 'Cheque', 'bank_entry' => 'Bank entry', 'production' => 'Production run', 'packaging' => 'Packed goods to store',
         ][$type] ?? ucfirst(str_replace('_', ' ', $type));
@@ -228,12 +229,21 @@ class PostingRules
             default => 'suspense',
         };
 
+        // A counter bill split between cash and card: the cash goes to the drawer, the card part to the bank.
+        $split = isset($s->cash_amount, $s->card_amount) && (float) $s->card_amount > 0 && (float) $s->cash_amount > 0;
+        $paidLines = $split
+            ? [
+                ['account' => 'outlet_drawers', 'debit' => round(min((float) $s->cash_amount, $paid), 2), 'memo' => 'Paid in cash'],
+                ['account' => 'card_in_transit', 'debit' => round(max($paid - (float) $s->cash_amount, 0), 2), 'memo' => 'Paid by card'],
+            ]
+            : [['account' => $pocket, 'debit' => $paid, 'memo' => 'Paid by ' . ($s->payment_type ?: 'cash')]];
+
         return [
             'date' => $s->sale_date,
             'description' => "Outlet sale {$s->sale_number}",
             'source_ref' => $s->sale_number,
             'lines' => [
-                ['account' => $pocket, 'debit' => $paid, 'memo' => 'Paid by ' . ($s->payment_type ?: 'cash')],
+                ...$paidLines,
                 ['account' => 'receivables', 'debit' => $total - $paid, 'memo' => 'Balance on credit' . ($s->customer_name ? " - {$s->customer_name}" : '')],
                 ...$this->salesLines('sales_outlet', $gross, $total, $s->sale_date),
                 ['account' => 'cogs', 'debit' => $cost, 'memo' => 'Cost of goods sold'],
@@ -508,6 +518,35 @@ class PostingRules
             'lines' => [
                 ['account' => 'route_expenses', 'debit' => (float) $e->amount, 'memo' => $type],
                 ['account' => 'delivery_cash', 'credit' => (float) $e->amount],
+            ],
+        ];
+    }
+
+    /**
+     * A company-owned outlet's running cost. A franchise pays its own costs, so its expenses stay off the
+     * company's books. A voided expense has no journal (the earlier one is reversed).
+     */
+    private function outletExpense(int $id): ?array
+    {
+        $e = DB::table('outlet_expenses')->where('id', $id)->first();
+        if (!$e || $e->status !== 'recorded' || $e->business_model === 'franchise' || (float) $e->amount <= 0) {
+            return null;
+        }
+        $what = \App\Http\Controllers\OutletPosExpensesController::categoryLabel((string) $e->category)
+            . ($e->period ? ' ' . Carbon::parse("{$e->period}-01")->format('M Y') : '');
+        $from = match ($e->paid_from) {
+            'drawer' => ['account' => 'outlet_drawers', 'memo' => 'Cash from the outlet drawer'],
+            'bank' => ['account' => 'bank_unspecified', 'memo' => 'Bank transfer or cheque' . ($e->payment_reference ? " {$e->payment_reference}" : '')],
+            default => ['account' => 'main_cash', 'memo' => 'Paid by head office'],
+        };
+
+        return [
+            'date' => $e->expense_date,
+            'description' => "Outlet expense - {$what}" . ($e->payee ? " - {$e->payee}" : ''),
+            'source_ref' => $e->reference,
+            'lines' => [
+                ['account' => 'outlet_expenses', 'debit' => (float) $e->amount, 'memo' => trim($what . ' ' . ($e->description ?? ''))],
+                ['account' => $from['account'], 'credit' => (float) $e->amount, 'memo' => $from['memo']],
             ],
         ];
     }

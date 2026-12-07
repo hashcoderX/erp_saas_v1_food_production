@@ -1,0 +1,514 @@
+@import 'tailwindcss';
+
+/* Brand tokens from the Ceylon ERP design. Used as Tailwind colours: bg-gold, text-ink, border-line, ... */
+@theme {
+  --color-gold: #f5b525;
+  --color-gold-hover: #ffc744;
+  --color-gold-soft: #fff7df;
+  --color-gold-ring: #fff0c7;
+  --color-gold-ink: #89701f;
+  --color-ink: #202322;
+  --color-muted: #68716d;
+  --color-faint: #a6ada9;
+  --color-line: #e5e8e4;
+  --color-green: #008b69;
+  --color-green-soft: #e0f4eb;
+  --color-surface: #f7f8f5;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px; /* the sticky header */
+}
+
+body {
+  background: white;
+  color: var(--color-ink);
+  line-height: 1.6;
+  overflow-x: clip; /* nothing wider than the screen can make the page scroll sideways (clip keeps the sticky header working) */
+}
+
+/* Skeleton shimmer for content that is still loading. */
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #eef0ec 25%, #f7f8f5 50%, #eef0ec 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Hero headline: words rise in once; then "stronger." loops a light sheen and a gold underline. */
+@keyframes word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes accent-sheen {
+  0% {
+    background-position: 100% 0;
+  }
+  55%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+@keyframes underline-loop {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  35% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  65% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  100% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+/* The headline turns slightly towards the mouse (components/home/TiltHeading.tsx sets the variables). */
+.hero-tilt {
+  transform: perspective(900px) translate3d(var(--tilt-tx, 0px), var(--tilt-ty, 0px), 0) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.hero-word {
+  display: inline-block;
+  animation: word-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+/*
+ * Vision and mission cards beside the headline: they rise in like the headline words, then keep moving gently.
+ * They float (out of step with each other), a light runs around the border and the icon pulses.
+ * Hovering pauses the movement so the text is easy to read; reduced-motion users get still cards (rule at the end).
+ */
+@property --statement-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes statement-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes statement-border {
+  to {
+    --statement-angle: 360deg;
+  }
+}
+@keyframes statement-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.statement-card {
+  --glow: var(--color-gold);
+  position: relative;
+  animation:
+    word-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+    statement-float 6s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms), calc(var(--delay, 0ms) + 800ms);
+}
+.statement-mission {
+  --glow: var(--color-green);
+  animation-duration: 0.8s, 7s; /* a different rhythm, so the two cards never move together */
+}
+.statement-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--statement-angle), transparent 0deg 250deg, var(--glow) 310deg, transparent 360deg);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: statement-border 5s linear infinite;
+}
+.statement-mission::before {
+  animation-duration: 6s;
+  animation-direction: reverse;
+}
+.statement-icon {
+  position: relative;
+  isolation: isolate; /* keeps the pulse behind the icon */
+}
+.statement-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glow);
+  opacity: 0;
+  animation: statement-pulse 2.8s ease-out 1.6s infinite;
+}
+/* While a visitor drags a card (components/home/DraggableStatement.tsx): hold still and lift. */
+.statement-card.is-dragging,
+.statement-card.is-dragging::before,
+.statement-card.is-dragging .statement-icon::after {
+  animation-play-state: paused;
+}
+.statement-card.is-dragging {
+  box-shadow: 0 30px 60px -30px rgba(23, 23, 23, 0.45);
+}
+.statement-card:hover,
+.statement-card:hover::before,
+.statement-card:hover .statement-icon::after {
+  animation-play-state: paused;
+}
+/* "AI" in the hero headline: a green-to-gold shimmer that keeps moving, with a small twinkling sparkle above it. */
+@keyframes ai-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+@keyframes ai-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(90deg);
+  }
+}
+.hero-ai {
+  position: relative;
+  display: inline-block;
+  padding-right: 0.04em;
+  color: transparent;
+  background: linear-gradient(100deg, var(--color-green), #34d399, var(--color-gold), #34d399, var(--color-green));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ai-shimmer 4s linear 1s infinite;
+}
+.hero-ai::after {
+  content: '✦';
+  position: absolute;
+  top: -0.02em;
+  right: -0.3em;
+  font-size: 0.34em;
+  line-height: 1;
+  color: var(--color-gold);
+  -webkit-text-fill-color: var(--color-gold);
+  animation: ai-twinkle 2.4s ease-in-out 1.2s infinite;
+}
+.hero-accent {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  background: linear-gradient(100deg, var(--color-green) 0%, var(--color-green) 40%, #5fd6ad 50%, var(--color-green) 60%, var(--color-green) 100%);
+  background-size: 250% 100%;
+  background-position: 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    word-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both,
+    accent-sheen 4.5s ease-in-out 1.4s infinite;
+  animation-delay: var(--delay, 0ms), 1.4s;
+}
+.hero-accent::after {
+  content: '';
+  position: absolute;
+  left: 0.02em;
+  right: 0.3em; /* stop before the full stop */
+  bottom: -0.02em;
+  height: 0.07em;
+  border-radius: 999px;
+  background: var(--color-gold);
+  transform: scaleX(1);
+  animation: underline-loop 4.5s cubic-bezier(0.65, 0, 0.35, 1) 1.4s infinite both;
+}
+
+/* Images fade in once loaded, over their skeleton. */
+.fade-in-image {
+  transition: opacity 0.35s ease;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-green);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Website chat (components/chat/ChatWidget.tsx): the panel pops up from the button; new replies pulse the badge. */
+@keyframes chat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chat-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 181, 37, 0.7);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgba(245, 181, 37, 0);
+  }
+}
+.chat-panel {
+  transform-origin: 100% 100%;
+  animation: chat-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.chat-badge {
+  animation: chat-ping 1.8s ease-out infinite;
+}
+
+/* SaaraAI demo on the home page (components/home/SaaraDemo.tsx): lines rise in turn, the caret blinks,
+   and the progress bar is the timer for the next example (paused on hover or focus). */
+@keyframes saara-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes saara-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.saara-line {
+  animation: word-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.saara-caret {
+  animation: saara-blink 1s steps(1) infinite;
+}
+.saara-progress {
+  width: 0%;
+  animation: saara-progress 7s linear both;
+}
+.saara-progress.is-paused {
+  animation-play-state: paused;
+}
+
+/* Site header (components/site/SiteHeader.tsx): the SaaraAI link shares the headline's AI shimmer,
+   its sparkle twinkles, and the phone menu card pops open. */
+.nav-ai {
+  color: transparent;
+  background: linear-gradient(100deg, var(--color-green), #34d399, var(--color-gold), #34d399, var(--color-green));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ai-shimmer 4s linear infinite;
+}
+.nav-sparkle {
+  display: inline-block;
+  animation: ai-twinkle 2.4s ease-in-out infinite;
+}
+.menu-pop {
+  transform-origin: 100% 0;
+  animation: chat-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Workflow stations (components/home/WorkflowStations.tsx): the bar is the timer for the next station. */
+.workflow-progress {
+  width: 0%;
+  animation: saara-progress 9s linear both;
+}
+.workflow-progress.is-paused {
+  animation-play-state: paused;
+}
+
+/* Sample certificate on /learn: a slight tilt that straightens on hover. */
+.certificate-tilt {
+  transform: rotate(-2deg);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.certificate-tilt:hover {
+  transform: rotate(0deg) scale(1.01);
+}
+
+/* Footer: slowly drifting background glows and the large wordmark that fades into the page edge. */
+@keyframes footer-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-40px, 30px, 0) scale(1.08);
+  }
+}
+
+.footer-glow {
+  animation: footer-drift 16s ease-in-out infinite;
+}
+
+.footer-glow-alt {
+  animation-duration: 20s;
+  animation-direction: reverse;
+}
+
+.footer-wordmark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 75%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Academy registration: the training and job questions slide in when chosen. */
+@keyframes register-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.register-reveal {
+  animation: register-reveal 0.35s ease-out both;
+}
+
+/* Hero: the growth roadmap rises in just after the headline and buttons. */
+@keyframes hero-roadmap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-roadmap {
+  animation: hero-roadmap-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+}
+
+/* Phone roadmap (components/home/RoadmapList.tsx): a dashed road between the stages that slowly moves, like the picture's. */
+@keyframes roadmap-flow {
+  to {
+    background-position: 0 42px;
+  }
+}
+
+.roadmap-road {
+  background: repeating-linear-gradient(to bottom, #77aa82 0 9px, transparent 9px 21px);
+  animation: roadmap-flow 2s linear infinite;
+}
+
+/* /custom-erp: the industry chips bob gently, each a little out of step. */
+@keyframes custom-chip-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.custom-chip {
+  animation: custom-chip-float 4.5s ease-in-out infinite;
+}
+
+/* Smart factory hub (components/smart/IotHub.tsx): lines flow towards Ceylon ERP, devices bob, the centre pulses. */
+@keyframes iot-flow {
+  to {
+    stroke-dashoffset: -6;
+  }
+}
+@keyframes iot-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 5px));
+  }
+}
+@keyframes iot-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes iot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.iot-line {
+  stroke-dasharray: 1.5 1.5;
+  animation: iot-flow 1.2s linear infinite;
+}
+.iot-node {
+  animation: iot-bob 4s ease-in-out infinite;
+}
+.iot-pulse {
+  animation: iot-pulse 2.4s ease-out infinite;
+}
+.iot-spin {
+  border-style: dashed;
+  animation: iot-spin 40s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iot-packet {
+    display: none;
+  }
+}
