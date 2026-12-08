@@ -121,6 +121,30 @@ class Tenant extends Model
         return $key;
     }
 
+    /** A random, unused, non-reserved company code such as "abj7k2" (its web address and database name). */
+    public static function newCode(): string
+    {
+        $alphabet = (string) config('tenancy.code_alphabet');
+        $length = (int) config('tenancy.code_length', 6);
+        $reserved = config('tenancy.reserved_codes', []);
+
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $code = '';
+            for ($i = 0; $i < $length; $i++) {
+                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            // Codes start with a letter, so they never look like a number or an IP fragment.
+            if (!ctype_alpha($code[0]) || in_array($code, $reserved, true)) {
+                continue;
+            }
+            if (!self::where('code', $code)->exists()) {
+                return $code;
+            }
+        }
+
+        throw new \RuntimeException('Could not find a free company code.');
+    }
+
     /** False once the trial or paid time has run out without a successful charge: records can be viewed, not changed. */
     public function canWork(): bool
     {

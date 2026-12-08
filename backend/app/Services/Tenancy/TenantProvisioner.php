@@ -159,7 +159,8 @@ class TenantProvisioner
             "Your Ceylon ERP system for {$tenant->company_name} is ready.",
             '',
             "Your company address: {$tenant->url()}",
-            "Sign in with: {$tenant->owner_email} and the password you chose.",
+            // Companies registered by hand in the platform admin (no website sign-up) get their password from the team.
+            "Sign in with: {$tenant->owner_email} and " . ($tenant->signup_ip === null ? 'the password the Ceylon ERP team gave you.' : 'the password you chose.'),
             '',
             ...($tenant->billing_status === Tenant::LICENSED ? array_values(array_filter([
                 $tenant->trial_ends_at ? 'Your free period runs until ' . $tenant->trial_ends_at->format('j F Y') . '.' : null,

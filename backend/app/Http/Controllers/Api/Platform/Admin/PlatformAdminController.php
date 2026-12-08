@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,7 @@ use Illuminate\Validation\Rule;
  * The super admin dashboard (platform team only, see AuthenticatePlatformAdmin):
  *   GET   overview                     figures and what needs attention
  *   GET   tenants                      companies, with search and filters
+ *   POST  tenants                      register a company by hand: no card and no payment, on a licence
  *   GET   tenants/{code}               one company: subscription, payments, features, history
  *   POST  tenants/{code}/action        activate (by hand, with a licence), licence (free period, expiry, key),
  *                                      suspend, reactivate, extend trial, add free days, change plan,
@@ -111,6 +113,98 @@ class PlatformAdminController extends Controller
         return response()->json(['success' => true, 'data' => collect($page->items())->map(fn (Tenant $t) => $this->row($t)), 'meta' => [
             'total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(),
         ]]);
+    }
+
+    /**
+     * Registers a company by hand (a customer who pays by bank transfer or cash, a demo, a partner): no card is
+     * saved and nothing is charged. The company works on a licence (optional free period and an expiry date), its
+     * system is set up straight away and the owner gets the welcome email. If no password is given, one is made
+     * and returned once, for the team to pass on.
+     */
+    public function createTenant(Request $request): JsonResponse
+    {
+        /** @var PlatformAdmin $admin */
+        $admin = $request->attributes->get('platform_admin');
+
+        $data = $request->validate([
+            'company_name' => ['required', 'string', 'min:2', 'max:120'],
+            'industry' => ['nullable', 'string', 'max:100'],
+            'owner_name' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['required', 'string', 'email:rfc', 'max:150'],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9 ]{9,16}$/'],
+            'password' => ['nullable', 'string', 'min:10', 'max:100', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+            'plan' => ['nullable', 'string', Rule::exists(Plan::class, 'code')],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'phone.regex' => 'Enter a phone number, for example 077 123 4567.',
+            'password.regex' => 'The password needs at least one letter and one number.',
+        ], [
+            'company_name' => 'company name',
+            'owner_name' => 'owner name',
+        ]);
+        $terms = $this->licenseTerms($request);
+
+        $email = Str::lower(trim($data['email']));
+        $existing = Tenant::where('owner_email', $email)->where('status', '!=', Tenant::FAILED)->first();
+        if ($existing) {
+            $message = $existing->status === Tenant::AWAITING_CARD
+                ? "This email already registered on the website ({$existing->company_name}, {$existing->code}) without saving a card. Open that company and use Activate instead."
+                : "This email already has a Ceylon ERP company ({$existing->company_name}, {$existing->code}).";
+
+            return response()->json(['success' => false, 'message' => $message, 'errors' => ['email' => [$message]]], 422);
+        }
+
+        $password = filled($data['password'] ?? null) ? $data['password'] : self::newPassword();
+        $code = Tenant::newCode();
+
+        $tenant = Tenant::create($terms + [
+            'code' => $code,
+            'database' => config('tenancy.database_prefix') . $code,
+            'company_name' => trim($data['company_name']),
+            'industry' => filled($data['industry'] ?? null) ? trim($data['industry']) : null,
+            'owner_name' => trim($data['owner_name']),
+            'owner_email' => $email,
+            'owner_phone' => filled($data['phone'] ?? null) ? preg_replace('/\s+/', ' ', trim($data['phone'])) : null,
+            'status' => Tenant::PENDING,
+            'plan' => $data['plan'] ?? Plan::default()?->code ?? 'basic',
+            'setup_token_hash' => hash('sha256', Str::random(48)), // no website sign-up to follow
+            'pending_admin_password' => Hash::make($password),
+            'signup_ip' => null, // registered by the platform team, not from the website
+            'admin_notes' => filled($data['notes'] ?? null) ? trim($data['notes']) : null,
+            'charge_attempts' => 0,
+        ]);
+
+        ProvisionTenant::start($tenant->id);
+        PlatformAuditLog::record($admin, $tenant, 'tenant.create', $this->licenseDetails($tenant) + ['plan' => $tenant->plan]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Registered. The company system is being set up now (under a minute). Licence key: {$tenant->license_key}",
+            'data' => [
+                'tenant' => $this->detail($tenant->fresh()),
+                // Shown once, only when the team did not choose the password, so it can be passed to the owner.
+                'password' => filled($data['password'] ?? null) ? null : $password,
+            ],
+        ], 201);
+    }
+
+    /** A readable password with letters and numbers, such as "Kp7m-Qx3r-Tn9w". */
+    private static function newPassword(): string
+    {
+        $alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+        do {
+            $groups = [];
+            for ($g = 0; $g < 3; $g++) {
+                $chunk = '';
+                for ($i = 0; $i < 4; $i++) {
+                    $chunk .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+                }
+                $groups[] = $chunk;
+            }
+            $password = implode('-', $groups);
+        } while (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password));
+
+        return $password;
     }
 
     public function tenant(string $code): JsonResponse

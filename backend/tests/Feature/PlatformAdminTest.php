@@ -171,6 +171,50 @@ class PlatformAdminTest extends TestCase
         $act(['license_expires_at' => now()->addYear()->toDateString()])->assertStatus(422);
     }
 
+    public function test_a_company_can_be_registered_by_hand_without_a_card_or_payment(): void
+    {
+        Bus::fake([ProvisionTenant::class]);
+        $register = fn (array $body) => $this->postJson('/api/platform/admin/tenants', $body, $this->admin());
+        $base = ['company_name' => 'Kandy Spices', 'owner_name' => 'Sunil', 'email' => 'Sunil@Example.com', 'license_expires_at' => now()->addYear()->toDateString()];
+
+        // Sign-in is required, and the details and licence are checked.
+        $this->postJson('/api/platform/admin/tenants', $base)->assertStatus(401);
+        $register(['company_name' => 'Kandy Spices'])->assertStatus(422);
+        $register(array_merge($base, ['license_expires_at' => now()->subDay()->toDateString()]))->assertStatus(422);
+        $register(array_merge($base, ['password' => 'short1']))->assertStatus(422);
+        $register(array_merge($base, ['plan' => 'nope']))->assertStatus(422);
+        Bus::assertNothingDispatched();
+
+        // No password given: one is made and shown once.
+        $r = $register(array_merge($base, ['free_from' => now()->toDateString(), 'free_until' => now()->addDays(30)->toDateString(), 'phone' => '077 123 4567']))
+            ->assertCreated()
+            ->assertJsonPath('data.tenant.status', 'pending')
+            ->assertJsonPath('data.tenant.billing_status', 'licensed');
+        Bus::assertDispatchedAfterResponse(ProvisionTenant::class);
+        $password = $r->json('data.password');
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/', $password);
+
+        $t = Tenant::where('owner_email', 'sunil@example.com')->firstOrFail();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($password, $t->pending_admin_password));
+        $this->assertSame('basic', $t->plan);
+        $this->assertNull($t->card_token);
+        $this->assertNull($t->next_charge_at);
+        $this->assertNull($t->signup_ip);
+        $this->assertNotNull($t->license_key);
+        $this->assertSame(now()->addDays(30)->toDateString(), $t->trial_ends_at->toDateString());
+        $this->assertSame('tenant.create', $this->getJson("/api/platform/admin/tenants/{$t->code}", $this->admin())->json('data.history.0.action'));
+
+        // The same email cannot be registered twice; a website sign-up waiting for its card points to Activate.
+        $register($base)->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->company(['code' => 'wait22', 'database' => 'ceylon_t_wait22', 'owner_email' => 'ruwan@example.com', 'status' => Tenant::AWAITING_CARD]);
+        $this->assertStringContainsString('Activate', $register(array_merge($base, ['email' => 'ruwan@example.com']))->assertStatus(422)->json('message'));
+
+        // A chosen password is used and not sent back.
+        $r = $register(array_merge($base, ['email' => 'kamal@example.com', 'password' => 'Welcome-2026']))->assertCreated();
+        $this->assertNull($r->json('data.password'));
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Welcome-2026', Tenant::where('owner_email', 'kamal@example.com')->value('pending_admin_password')));
+    }
+
     public function test_a_live_company_can_be_moved_to_a_licence_renewed_and_given_a_new_key(): void
     {
         $t = $this->company(['card_token' => 'tok', 'card_masked' => '************4242']);

@@ -91,6 +91,7 @@ Route::prefix('platform')->group(function () {
         Route::post('logout', [\App\Http\Controllers\Api\Platform\Admin\AdminAuthController::class, 'logout']);
         Route::get('overview', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'overview']);
         Route::get('tenants', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'tenants']);
+        Route::post('tenants', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'createTenant']);
         Route::get('tenants/{code}', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'tenant']);
         Route::post('tenants/{code}/action', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'action']);
         Route::get('plans', [\App\Http\Controllers\Api\Platform\Admin\PlatformAdminController::class, 'plans']);

@@ -97,7 +97,7 @@ class SignupController extends Controller
         }
 
         $token = Str::random(48);
-        $code = $this->newCode();
+        $code = Tenant::newCode();
 
         $tenant = Tenant::create([
             'code' => $code,
@@ -209,29 +209,5 @@ class SignupController extends Controller
     private function findByToken(string $token): ?Tenant
     {
         return strlen($token) === 48 ? Tenant::where('setup_token_hash', hash('sha256', $token))->first() : null;
-    }
-
-    /** A random, unused, non-reserved code such as "abj7k2". */
-    private function newCode(): string
-    {
-        $alphabet = (string) config('tenancy.code_alphabet');
-        $length = (int) config('tenancy.code_length', 6);
-        $reserved = config('tenancy.reserved_codes', []);
-
-        for ($attempt = 0; $attempt < 20; $attempt++) {
-            $code = '';
-            for ($i = 0; $i < $length; $i++) {
-                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-            }
-            // Codes start with a letter, so they never look like a number or an IP fragment.
-            if (!ctype_alpha($code[0]) || in_array($code, $reserved, true)) {
-                continue;
-            }
-            if (!Tenant::where('code', $code)->exists()) {
-                return $code;
-            }
-        }
-
-        throw new \RuntimeException('Could not find a free company code.');
     }
 }

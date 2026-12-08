@@ -209,6 +209,18 @@ export type CatalogueItem = { key: string; label: string; description: string };
 /** Free period (optional) and licence expiry, as YYYY-MM-DD dates. */
 export type LicenseTerms = { free_from?: string; free_until?: string; license_expires_at: string; regenerate_key?: boolean };
 
+/** A company registered by hand in the admin: no card, no payment, on a licence. A blank password is made by the server. */
+export type NewCompany = {
+  company_name: string;
+  industry?: string;
+  owner_name: string;
+  email: string;
+  phone?: string;
+  password?: string;
+  plan?: string;
+  notes?: string;
+} & Omit<LicenseTerms, 'regenerate_key'>;
+
 export type TenantAction =
   | ({ action: 'activate' } & LicenseTerms)
   | ({ action: 'license' } & LicenseTerms)
@@ -562,6 +574,8 @@ export const adminApi = {
     return request<TenantRow[]>(`tenants?${qs}`).then((r) => ({ rows: r.data, meta: r.meta as Pagination }));
   },
   tenant: (code: string) => request<TenantDetail>(`tenants/${encodeURIComponent(code)}`).then((r) => r.data),
+  createTenant: (body: NewCompany) =>
+    request<{ tenant: TenantDetail; password: string | null }>('tenants', { method: 'POST', body }).then((r) => ({ ...r.data, message: r.message ?? 'Registered.' })),
   act: (code: string, body: TenantAction) =>
     request<TenantDetail>(`tenants/${encodeURIComponent(code)}/action`, { method: 'POST', body }).then((r) => ({ tenant: r.data, message: r.message ?? 'Done.' })),
   plans: () => request<{ plans: Plan[]; catalogue: CatalogueItem[] }>('plans').then((r) => r.data),

@@ -4,9 +4,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { adminApi, BILLING_LABEL, STATUS_LABEL, type Pagination, type TenantRow } from '@/lib/admin';
-import { btnOutline, inputCls, Notice, Panel } from '@/components/admin/ui';
+import { btnOutline, btnPrimary, inputCls, Notice, Panel } from '@/components/admin/ui';
 import TenantTable from '@/components/admin/TenantTable';
 import CompanyDialog, { type DialogKind, type PlanOption } from '@/components/admin/CompanyDialogs';
+import RegisterCompanyDialog from '@/components/admin/RegisterCompanyDialog';
 import Skeleton from '@/components/ui/Skeleton';
 
 const btnSmall = 'inline-flex items-center rounded-full border border-line bg-white px-3 py-1 text-xs font-bold text-ink transition hover:border-faint disabled:opacity-50';
@@ -75,6 +76,7 @@ function Companies() {
   const [plans, setPlans] = useState<PlanOption[]>([]);
   const [dialog, setDialog] = useState<{ kind: DialogKind; t: TenantRow } | null>(null);
   const [flash, setFlash] = useState('');
+  const [registering, setRegistering] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -120,7 +122,12 @@ function Companies() {
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">Companies</h1>
-        {result && <p className="text-sm text-muted">{result.meta.total} found</p>}
+        <div className="flex items-center gap-3">
+          {result && <p className="text-sm text-muted">{result.meta.total} found</p>}
+          <button type="button" className={btnPrimary} onClick={() => setRegistering(true)}>
+            + Register company
+          </button>
+        </div>
       </div>
 
       <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]" role="search">
@@ -167,6 +174,17 @@ function Companies() {
           </div>
         )}
       </Panel>
+
+      {registering && (
+        <RegisterCompanyDialog
+          plans={plans}
+          onClose={() => setRegistering(false)}
+          onDone={(tenant, message) => {
+            setFlash(`${tenant.company_name}: ${message}`);
+            setResult((r) => r && { ...r, rows: [tenant, ...r.rows.filter((row) => row.code !== tenant.code)], meta: { ...r.meta, total: r.meta.total + 1 } });
+          }}
+        />
+      )}
 
       {dialog && (
         <CompanyDialog

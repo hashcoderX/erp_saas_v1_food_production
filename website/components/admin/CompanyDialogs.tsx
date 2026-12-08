@@ -350,7 +350,7 @@ function PaymentFields({ state: s, plan }: { state: PaymentState; plan: PlanOpti
 
 // ---- building blocks ----
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-1 text-xs font-semibold text-muted">
       {label}
@@ -382,7 +382,7 @@ function Buttons({ onClose, busy, children }: { onClose: () => void; busy: boole
   );
 }
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {

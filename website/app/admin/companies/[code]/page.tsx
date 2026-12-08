@@ -11,6 +11,7 @@ import CompanyDialog, { type DialogKind, type PlanOption } from '@/components/ad
 type Run = (body: TenantAction, confirmText?: string) => Promise<boolean>;
 
 const ACTION_LABEL: Record<string, string> = {
+  'tenant.create': 'Registered by hand',
   'tenant.activate': 'Activated by hand',
   'tenant.license': 'Licence set',
   'tenant.suspend': 'Suspended',
