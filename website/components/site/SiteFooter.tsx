@@ -4,7 +4,8 @@ import Container from '@/components/ui/Container';
 import AskButton from '@/components/learn/AskButton';
 import { footer, industries } from '@/lib/content';
 import { supplierDirectoryEnabled } from '@/lib/flags';
-import { primaryAction, site } from '@/lib/site';
+import Brochure from '@/components/brochure/Brochure';
+import { business, isPlaceholder, legalPages, primaryAction, site } from '@/lib/site';
 
 type FooterLink = { label: string; href: string };
 
@@ -97,16 +98,37 @@ export default function SiteFooter({ showCustomers = false }: { showCustomers?: 
                   </span>
                 </a>
               </li>
+              <Brochure variant="footer" />
+              {/* Business email and postal address: PayHere requires them on the website. */}
               <li className="inline-flex items-center gap-3">
                 <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-white/15 bg-white/5">
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  </svg>
+                </span>
+                <span className="grid leading-tight">
+                  <span className="text-xs font-medium text-white/50">Email us</span>
+                  {isPlaceholder(business.email) ? (
+                    <mark className="rounded bg-gold/30 px-1 text-white">{business.email}</mark>
+                  ) : (
+                    <a href={`mailto:${business.email}`} className="font-semibold text-white transition hover:text-gold">
+                      {business.email}
+                    </a>
+                  )}
+                </span>
+              </li>
+              <li className="inline-flex items-center gap-3">
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/5">
                   <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
                 </span>
                 <span className="grid leading-tight">
-                  <span className="text-xs font-medium text-white/50">{site.company}</span>
-                  <span className="text-white">{footer.origin}</span>
+                  <span className="text-xs font-medium text-white/50">{business.registeredName}</span>
+                  {isPlaceholder(business.address) ? <mark className="rounded bg-gold/30 px-1 text-white">{business.address}</mark> : <span className="text-white">{business.address}</span>}
+                  <span className="text-xs text-white/50">{footer.origin}</span>
                 </span>
               </li>
             </ul>
@@ -120,12 +142,12 @@ export default function SiteFooter({ showCustomers = false }: { showCustomers?: 
             <h2 className="text-xs font-bold tracking-[0.16em] text-white/45 uppercase">{footer.industriesTitle}</h2>
             <ul className="mt-5 flex flex-wrap gap-2">
               {industries.items.map((item) => (
-                <li key={item}>
+                <li key={item.name}>
                   <Link
                     href="/#industries"
                     className="inline-flex rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-sm text-white/80 transition hover:-translate-y-0.5 hover:border-gold/60 hover:text-white"
                   >
-                    {item}
+                    {item.short}
                   </Link>
                 </li>
               ))}
@@ -141,13 +163,35 @@ export default function SiteFooter({ showCustomers = false }: { showCustomers?: 
         </Container>
       </div>
 
+      {/* Payment methods (PayHere's own banner) */}
+      <div className="border-t border-white/10">
+        <Container className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
+          <p className="text-sm text-white/60">Secure payments by PayHere. Subscriptions are charged to a saved card.</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- PayHere's banner, shown as supplied */}
+          <img src="/assets/payhere_long_banner_dark.png" alt="Payments by PayHere: Visa, Mastercard, American Express, Discover, Diners Club and more" width={561} height={50} loading="lazy" className="h-auto w-full max-w-[561px]" />
+        </Container>
+      </div>
+
       {/* Legal line */}
       <div className="relative border-t border-white/10 bg-ink/80 backdrop-blur">
         {/* Right padding keeps "Back to top" clear of the chat button in the corner. */}
         <Container className="flex flex-wrap items-center justify-between gap-4 py-6 pr-20 text-sm sm:pr-24">
-          <p>
-            © {year} {site.company}. {footer.rights}
-          </p>
+          <div className="grid gap-2">
+            <p>
+              © {year} {business.registeredName}. {footer.rights}
+            </p>
+            <nav aria-label="Policies">
+              <ul className="flex flex-wrap gap-x-5 gap-y-1">
+                {Object.values(legalPages).map((p) => (
+                  <li key={p.href}>
+                    <Link href={p.href} className="font-semibold text-white/80 underline-offset-4 transition hover:text-gold hover:underline">
+                      {p.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
           <a
             href="#content"
             className="group inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-semibold text-white transition hover:border-gold/60 hover:text-gold"

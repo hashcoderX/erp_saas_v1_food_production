@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import RegisterFlow from '@/components/register/RegisterFlow';
 import RegisterLayout from '@/components/register/RegisterLayout';
+import { plan as fallbackPlan } from '@/lib/content';
+import { fetchSignupPlan } from '@/lib/platform';
 import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -9,10 +11,12 @@ export const metadata: Metadata = {
 };
 
 /** Where PayHere returns after the card is saved: follows the setup until the company's address is ready. */
-export default function RegisterCompletePage() {
+export default async function RegisterCompletePage() {
+  const plan = await fetchSignupPlan(fallbackPlan);
+
   return (
-    <RegisterLayout>
-      <RegisterFlow mode="complete" />
+    <RegisterLayout plan={plan}>
+      <RegisterFlow plan={plan} mode="complete" />
     </RegisterLayout>
   );
 }

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import ServiceIcon from './ServiceIcon';
 import { smartFactory } from '@/lib/content';
 
@@ -35,7 +36,7 @@ export default function IotHub({ className = '' }: { className?: string }) {
       <div className="absolute top-1/2 left-1/2 grid size-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-center text-white shadow-[0_25px_50px_-20px_rgba(32,35,34,0.7)]">
         <span className="iot-pulse absolute inset-0 rounded-full ring-4 ring-gold/40" />
         <span className="grid gap-0.5">
-          <span className="mx-auto grid size-[clamp(28px,4vw,40px)] place-items-center rounded-full bg-gold text-[clamp(14px,2vw,20px)] font-extrabold text-ink">C</span>
+          <Image src="/assets/logo-icon.png" alt="" width={128} height={128} className="mx-auto size-[clamp(28px,4vw,40px)] rounded-lg" />
           <span className="text-[clamp(11px,1.6vw,16px)] leading-tight font-bold">Ceylon ERP</span>
         </span>
       </div>

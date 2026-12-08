@@ -37,6 +37,26 @@ export async function fetchPublicPlans(): Promise<PublicPlans | null> {
   }
 }
 
+/** The plan a new registration starts on, with its free trial (GET /api/platform/plan). */
+export type SignupPlan = { name: string; amount: number; currency: string; everyDays: number; trialDays: number };
+
+/**
+ * The sign-up plan as set in the platform admin (the default plan), read on the server and kept for a minute.
+ * When the backend can't be reached, the fallback in lib/content.ts is shown instead.
+ */
+export async function fetchSignupPlan(fallback: SignupPlan): Promise<SignupPlan> {
+  try {
+    const res = await fetch(`${PLATFORM_API}/api/platform/plan`, { headers: { Accept: 'application/json' }, next: { revalidate: 60 } });
+    if (!res.ok) return fallback;
+    const d = ((await res.json()) as { data?: { name?: string; amount?: number; currency?: string; every_days?: number; trial_days?: number } }).data;
+    if (!d || typeof d.amount !== 'number' || !d.currency || !d.every_days) return fallback;
+
+    return { name: d.name ?? fallback.name, amount: d.amount, currency: d.currency, everyDays: d.every_days, trialDays: d.trial_days ?? fallback.trialDays };
+  } catch {
+    return fallback;
+  }
+}
+
 /** "$30" or "LKR 4,500" (no decimals unless the price has cents). */
 export function formatPrice(amount: number, currency: string): string {
   const n = amount.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 });

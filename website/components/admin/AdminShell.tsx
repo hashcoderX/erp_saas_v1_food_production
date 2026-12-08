@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -50,9 +51,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2 font-extrabold tracking-tight text-ink">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-gold text-sm">
-              C
-            </span>
+            <Image src="/assets/logo-icon.png" alt="" width={128} height={128} className="size-8 rounded-lg ring-1 ring-line" />
             Platform admin
           </Link>
           <nav aria-label="Admin" className="flex flex-wrap gap-1 text-sm">

@@ -512,3 +512,86 @@ body {
     display: none;
   }
 }
+
+/* Brochure: a soft gold pulse so clients notice it, and the preview window opening. */
+@keyframes brochure-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(245 181 37 / 0.45); }
+  50% { box-shadow: 0 0 0 8px rgb(245 181 37 / 0); }
+}
+.brochure-glow {
+  animation: brochure-glow 2.4s ease-in-out infinite;
+}
+@keyframes brochure-fade {
+  from { opacity: 0; }
+}
+@keyframes brochure-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+}
+.brochure-backdrop {
+  animation: brochure-fade 0.2s ease-out;
+}
+.brochure-panel {
+  animation: brochure-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .brochure-glow,
+  .brochure-backdrop,
+  .brochure-panel {
+    animation: none;
+  }
+}
+
+/* Industry cards: the drawing floats gently above its plate. */
+@keyframes industry-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.industry-float {
+  animation: industry-float 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .industry-float {
+    animation: none;
+  }
+}
+
+/* Policy pages (terms, refunds, privacy): readable long text. */
+.legal-text section + section {
+  margin-top: 2.5rem;
+}
+.legal-text h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+}
+.legal-text h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.legal-text p,
+.legal-text li {
+  color: #3f4643;
+  line-height: 1.7;
+}
+.legal-text p + p,
+.legal-text p + ul,
+.legal-text ul + p {
+  margin-top: 0.75rem;
+}
+.legal-text ul {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.legal-text a:not([class]) {
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}

@@ -1,26 +1,27 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { site } from '@/lib/site';
 
 /**
- * Logo mark and name; the mark turns on hover. `light` is for dark backgrounds (the footer).
- * Replace the "C" circle with the logo file once it is ready.
+ * The Ceylon ERP logo (public/assets/logo.png, trimmed from "CeylonERP Growth Logo.png"), linking home.
+ * `compact` is the smaller size once the header has scrolled; `light` is for dark backgrounds (the footer),
+ * where the logo sits on a white badge so its dark lettering and factory stay readable.
  */
 export default function Brand({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
   return (
     <Link
       href="/"
-      className={`group flex shrink-0 items-center gap-2.5 font-extrabold tracking-[-0.03em] transition-[font-size] duration-500 ${light ? 'text-white' : 'text-ink'} ${compact ? 'text-[19px]' : 'text-[21px]'}`}
       aria-label={`${site.name} home`}
+      className={`group inline-flex shrink-0 items-center transition-transform duration-500 hover:scale-[1.03] ${light ? 'rounded-2xl bg-white px-3.5 py-2' : ''}`}
     >
-      <span
-        aria-hidden="true"
-        className={`grid place-items-center rounded-full bg-gold text-base text-ink shadow-[inset_0_-2px_0_rgba(0,0,0,0.08)] transition-all duration-500 group-hover:rotate-[-12deg] group-hover:scale-105 ${
-          compact ? 'size-8' : 'size-[35px]'
-        }`}
-      >
-        C
-      </span>
-      {site.name}
+      <Image
+        src="/assets/logo.png"
+        alt={site.name}
+        width={562}
+        height={160}
+        priority={!light}
+        className={`w-auto transition-[height] duration-500 ${compact ? 'h-9' : 'h-11'}`}
+      />
     </Link>
   );
 }

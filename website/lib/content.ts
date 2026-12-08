@@ -3,8 +3,26 @@
  * Illustrations live in public/assets/ under the names used below.
  */
 
-/** The subscription. Keep in step with the backend's config/billing.php (the backend charges what it says there). */
-export const plan = { amount: 10, currency: 'USD', everyDays: 7, trialDays: 7 };
+import { formatInterval, type SignupPlan } from './platform';
+
+/**
+ * The sign-up plan shown on the register pages ONLY when the backend can't be reached. Normally the price
+ * comes live from the default plan in the platform admin (Plans & features), via fetchSignupPlan().
+ */
+export const plan: SignupPlan = { name: 'Premium', amount: 100, currency: 'USD', everyDays: 30, trialDays: 7 };
+
+/** The register page's price wording for a plan: "USD 100 a month", "USD 25 every 14 days". */
+export function planWording(p: SignupPlan) {
+  const price = `${p.currency} ${Number.isInteger(p.amount) ? p.amount : p.amount.toFixed(2)}`;
+  const every = formatInterval(p.everyDays);
+  return {
+    eyebrow: `${p.trialDays}-DAY FREE TRIAL · THEN ${price} ${every}`.toUpperCase(),
+    benefit: {
+      title: `Free for ${p.trialDays} days, then ${price} ${every}`,
+      text: `Nothing is charged today. After ${p.trialDays} days your card is charged ${p.currency} ${p.amount.toFixed(2)} every ${p.everyDays} days.`,
+    },
+  };
+}
 
 export const hero = {
   eyebrow: 'BUILT IN SRI LANKA · BUILT FOR THE WORLD',
@@ -197,11 +215,30 @@ export const workflow = {
   ],
 };
 
+/**
+ * "Built for your industry" on the home page (components/home/Industries.tsx) and the footer's industry list.
+ * Each `art` key picks a drawing in components/home/IndustryArt.tsx; `short` is the footer label.
+ */
 export const industries = {
-  eyebrow: 'MADE FOR FOOD MAKERS',
+  eyebrow: 'MADE FOR MANUFACTURERS',
   title: 'Built for your industry.',
-  items: ['Bakery', 'Sweets', 'Biscuits & snacks', 'Coconut products', 'Spices', 'Dairy'],
-};
+  items: [
+    { name: 'Food & Beverage Manufacturing', short: 'Food & beverage', examples: 'Food processing, bottled water, juice', art: 'food' },
+    { name: 'Textile & Apparel Manufacturing', short: 'Textile & apparel', examples: 'Garments, clothing, fabrics', art: 'textile' },
+    { name: 'Chemical Manufacturing', short: 'Chemicals', examples: 'Cleaning products, pesticides', art: 'chemical' },
+    { name: 'Pharmaceutical Manufacturing', short: 'Pharmaceuticals', examples: 'Medicines, healthcare products', art: 'pharma' },
+    { name: 'Cosmetics & Personal Care', short: 'Cosmetics', examples: 'Soap, shampoo, beauty products', art: 'cosmetics' },
+    { name: 'Plastic & Rubber Manufacturing', short: 'Plastic & rubber', examples: 'Bottles, containers, rubber products', art: 'plastic' },
+    { name: 'Paper & Packaging Manufacturing', short: 'Paper & packaging', examples: 'Tissue paper, cartons, labels', art: 'paper' },
+    { name: 'Furniture Manufacturing', short: 'Furniture', examples: 'Wooden and metal furniture', art: 'furniture' },
+    { name: 'Electronics Manufacturing', short: 'Electronics', examples: 'Electronic equipment', art: 'electronics' },
+    { name: 'Automotive Manufacturing', short: 'Automotive', examples: 'Vehicle parts and accessories', art: 'automotive' },
+    { name: 'Metal & Steel Manufacturing', short: 'Metal & steel', examples: 'Steel products, fabrication', art: 'metal' },
+    { name: 'Construction Materials Manufacturing', short: 'Construction materials', examples: 'Cement, bricks, roofing sheets', art: 'construction' },
+    { name: 'Coconut & Agricultural Processing', short: 'Coconut & agriculture', examples: 'Coconut oil, coconut milk, spices', art: 'coconut' },
+    { name: 'Industrial Machinery Manufacturing', short: 'Industrial machinery', examples: 'Machines, industrial equipment', art: 'machinery' },
+  ],
+} as const;
 
 /**
  * Customer stories. Real stories are added and published in the admin panel (Admin › Customers) and read from the
@@ -309,18 +346,14 @@ export const pricing = {
   fine: `Prices in US dollars (${plan.currency}), charged every ${plan.everyDays} days to the saved card after the ${plan.trialDays}-day free trial.`,
 };
 
+// The price wording (eyebrow and the last benefit) comes from planWording(), so it follows the live plan.
 export const register = {
-  eyebrow: `${plan.trialDays}-DAY FREE TRIAL · THEN ${plan.currency} ${plan.amount} EVERY ${plan.everyDays} DAYS`,
   title: ['Register your business.', 'Start in minutes.'],
   intro: 'Tell us about your company and save a card. We set up your own Ceylon ERP system with its own address, ready for you and your staff to sign in.',
   benefits: [
     { title: 'Your own address', text: 'Your team signs in at yourcode.ceylonerp.com, separate from every other company.' },
     { title: 'Your own private database', text: 'Your records are stored apart from other businesses, backed up and never shared.' },
     { title: 'Everything switched on', text: 'Production, stock, distribution, outlets, HR, payroll and accounts from day one.' },
-    {
-      title: `Free for ${plan.trialDays} days, then ${plan.currency} ${plan.amount} a week`,
-      text: `Nothing is charged today. After ${plan.trialDays} days your card is charged ${plan.currency} ${plan.amount.toFixed(2)} every ${plan.everyDays} days.`,
-    },
   ],
   help: 'Prefer a guided start? Call us on',
   cardNote: 'Your card is entered on PayHere’s secure payment page. Ceylon ERP never sees or stores your card number.',
@@ -932,8 +965,10 @@ export const customErp = {
 
   // Call-out under "Built for your industry" on the home page.
   teaser: {
-    title: 'Not a food business?',
-    text: 'Garments, pharmacy, hardware, construction and more. We customise Ceylon ERP for your industry.',
+    title: 'Don’t see your industry?',
+    text: 'Hardware, logistics, retail chains, plantations and more. We customise Ceylon ERP for the way your business works.',
+    // Businesses not already shown in the industry cards above.
+    examples: ['Hardware', 'Logistics', 'Retail chain', 'Agriculture & plantations', 'Printing & packaging', 'Construction'],
   },
 };
 

@@ -1,3 +1,4 @@
+import Brochure from '@/components/brochure/Brochure';
 import Button from '@/components/ui/Button';
 import Section, { SectionHeading } from '@/components/ui/Section';
 import { finalCta } from '@/lib/content';
@@ -12,6 +13,7 @@ export default function FinalCta() {
         <Button href={primaryAction.href} variant="outline">
           Or start a free trial
         </Button>
+        <Brochure variant="cta" />
       </div>
     </Section>
   );

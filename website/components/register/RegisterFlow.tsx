@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Card from '@/components/ui/Card';
-import { plan, register } from '@/lib/content';
-import { site } from '@/lib/site';
-import { fetchSignupStatus, goToCheckout, INDUSTRIES, money, PlatformError, registerCompany, requestCheckout, type FieldErrors, type SignupForm, type SignupStatus } from '@/lib/platform';
+import { register } from '@/lib/content';
+import { legalPages, site } from '@/lib/site';
+import { fetchSignupStatus, goToCheckout, INDUSTRIES, money, PlatformError, registerCompany, requestCheckout, type FieldErrors, type SignupForm, type SignupPlan, type SignupStatus } from '@/lib/platform';
 
 const TOKEN_KEY = 'ceylon-signup-token';
 const EMPTY: SignupForm = { company_name: '', industry: '', owner_name: '', email: '', phone: '', password: '', password_confirmation: '', accept_terms: false, website: '' };
@@ -25,7 +25,7 @@ type Phase =
  * Company registration: the form → the card page (PayHere) → back here while the system is built → the new address.
  * mode "complete" is the page PayHere returns to (/register/complete); cardCancelled is set when PayHere's Cancel was used.
  */
-export default function RegisterFlow({ mode = 'register', cardCancelled = false }: { mode?: 'register' | 'complete'; cardCancelled?: boolean }) {
+export default function RegisterFlow({ plan, mode = 'register', cardCancelled = false }: { plan: SignupPlan; mode?: 'register' | 'complete'; cardCancelled?: boolean }) {
   // The registration is followed with a token kept for this browser tab only, so it survives the trip to PayHere.
   const savedToken = useSyncExternalStore(noSubscribe, () => sessionStorage.getItem(TOKEN_KEY), () => null);
   const [chosen, setPhase] = useState<Phase | null>(null);
@@ -89,10 +89,10 @@ export default function RegisterFlow({ mode = 'register', cardCancelled = false 
   return (
     <Card className="p-6 sm:p-9">
       <div aria-live="polite">
-        {phase.name === 'form' && <RegisterForm form={form} setForm={setForm} errors={errors} setErrors={setErrors} message={message} onSubmit={submit} />}
+        {phase.name === 'form' && <RegisterForm plan={plan} form={form} setForm={setForm} errors={errors} setErrors={setErrors} message={message} onSubmit={submit} />}
         {phase.name === 'sending' && <Busy title="Saving your details…" text="One moment." />}
         {phase.name === 'to_card' && <Busy title="Opening the secure card page…" text={register.cardNote} />}
-        {phase.name === 'card_cancelled' && <CardCancelled onAddCard={() => addCard(phase.token)} onStartOver={startOver} />}
+        {phase.name === 'card_cancelled' && <CardCancelled trialDays={plan.trialDays} onAddCard={() => addCard(phase.token)} onStartOver={startOver} />}
         {phase.name === 'working' && <SettingUp token={phase.token} onDone={finish} onLost={startOver} onAddCard={() => addCard(phase.token)} />}
         {phase.name === 'ready' && <Ready result={phase.result} />}
         {phase.name === 'failed' && <Failed company={phase.company} />}
@@ -112,13 +112,13 @@ function Busy({ title, text }: { title: string; text: string }) {
   );
 }
 
-function CardCancelled({ onAddCard, onStartOver }: { onAddCard: () => void; onStartOver: () => void }) {
+function CardCancelled({ trialDays, onAddCard, onStartOver }: { trialDays: number; onAddCard: () => void; onStartOver: () => void }) {
   return (
     <div className="grid gap-4 py-2">
       <h2 className="text-2xl font-bold tracking-[-0.03em] text-ink">Your card was not saved.</h2>
       <p className="text-muted">
         The card page was closed or cancelled, so nothing was saved and nothing was charged. Your system is set up as soon as a card is saved. Nothing is charged
-        until your {plan.trialDays}-day free trial ends.
+        until your {trialDays}-day free trial ends.
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={onAddCard} className="rounded-full border border-gold bg-gold px-6 py-3 font-bold text-ink hover:bg-gold-hover">
@@ -144,7 +144,8 @@ function Missing() {
   );
 }
 
-function RegisterForm({ form, setForm, errors, setErrors, message, onSubmit }: {
+function RegisterForm({ plan, form, setForm, errors, setErrors, message, onSubmit }: {
+  plan: SignupPlan;
   form: SignupForm;
   setForm: React.Dispatch<React.SetStateAction<SignupForm>>;
   errors: FieldErrors;
@@ -265,7 +266,21 @@ function RegisterForm({ form, setForm, errors, setErrors, message, onSubmit }: {
             aria-describedby={errors.accept_terms ? 'terms-error' : undefined}
             className="mt-0.5 size-4 shrink-0 accent-green"
           />
-          <span>I agree to the Ceylon ERP terms of service and privacy policy, and confirm I may register this business.</span>
+          <span>
+            I agree to the Ceylon ERP{' '}
+            <a href={legalPages.terms.href} target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4">
+              Terms &amp; Conditions
+            </a>
+            ,{' '}
+            <a href={legalPages.refund.href} target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4">
+              Refund Policy
+            </a>{' '}
+            and{' '}
+            <a href={legalPages.privacy.href} target="_blank" rel="noopener" className="font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4">
+              Privacy Policy
+            </a>
+            , and confirm I may register this business.
+          </span>
         </label>
         {errors.accept_terms && (
           <p id="terms-error" className="mt-1.5 text-sm text-[#b42318]">
@@ -274,7 +289,7 @@ function RegisterForm({ form, setForm, errors, setErrors, message, onSubmit }: {
         )}
       </div>
 
-      <PlanSummary />
+      <PlanSummary plan={plan} />
 
       <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-full border border-gold bg-gold px-6 py-3.5 font-bold text-ink transition hover:-translate-y-0.5 hover:bg-gold-hover">
         Continue to add card ↗
@@ -288,7 +303,7 @@ function RegisterForm({ form, setForm, errors, setErrors, message, onSubmit }: {
 }
 
 /** What is charged and when, shown before the card step. */
-function PlanSummary() {
+function PlanSummary({ plan }: { plan: SignupPlan }) {
   // Shown after hydration only, so the date is the visitor's own "today".
   const firstCharge = useSyncExternalStore(
     noSubscribe,
@@ -312,6 +327,13 @@ function PlanSummary() {
         <dd className="text-right font-bold text-ink">
           {price} every {plan.everyDays} days
         </dd>
+      </div>
+      <div className="border-t border-line pt-2 text-xs text-muted">
+        Cancel any time. Full refund of any charge if you ask within 7 days:{' '}
+        <a href={legalPages.refund.href} target="_blank" rel="noopener" className="font-semibold text-ink underline underline-offset-2">
+          Refund Policy
+        </a>
+        .
       </div>
     </dl>
   );

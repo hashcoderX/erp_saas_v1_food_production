@@ -1,16 +1,20 @@
 import type { ReactNode } from 'react';
 import Container from '@/components/ui/Container';
 import { Eyebrow } from '@/components/ui/Section';
-import { register } from '@/lib/content';
+import { planWording, register } from '@/lib/content';
+import type { SignupPlan } from '@/lib/platform';
 import { site } from '@/lib/site';
 
 /** The registration pages: what the customer gets on the left, the form or progress card on the right. */
-export default function RegisterLayout({ children }: { children: ReactNode }) {
+export default function RegisterLayout({ plan, children }: { plan: SignupPlan; children: ReactNode }) {
+  const wording = planWording(plan);
+  const benefits = [...register.benefits, wording.benefit];
+
   return (
     <section className="bg-surface py-12 sm:py-16">
       <Container className="grid items-start gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <div className="lg:sticky lg:top-[110px]">
-          <Eyebrow>{register.eyebrow}</Eyebrow>
+          <Eyebrow>{wording.eyebrow}</Eyebrow>
           <h1 className="mt-4 mb-5 text-[clamp(40px,5.5vw,68px)] leading-[1.05] font-bold tracking-[-0.06em] text-ink">
             {register.title[0]}
             <br />
@@ -19,7 +23,7 @@ export default function RegisterLayout({ children }: { children: ReactNode }) {
           <p className="max-w-[520px] text-lg text-muted">{register.intro}</p>
 
           <ul className="mt-8 grid gap-4">
-            {register.benefits.map((b) => (
+            {benefits.map((b) => (
               <li key={b.title} className="flex gap-3.5">
                 <span aria-hidden="true" className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-green-soft text-sm font-bold text-green">
                   ✓

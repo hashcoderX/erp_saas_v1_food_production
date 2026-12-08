@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react';
 import { chatApi, ChatError, chatTime, OPEN_CHAT, saveChat, type ChatConversation, type ChatMessage, type ChatSaved } from '@/lib/chat';
@@ -214,8 +215,8 @@ export default function ChatWidget() {
           className="chat-panel fixed inset-x-3 top-20 bottom-24 z-[60] flex flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_30px_80px_-30px_rgba(23,23,23,0.45)] sm:inset-x-auto sm:top-auto sm:right-6 sm:h-[min(580px,calc(100vh-9rem))] sm:w-[390px]"
         >
           <header className="flex items-start gap-3 bg-ink px-5 py-4 text-white">
-            <span aria-hidden="true" className="relative mt-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-gold font-extrabold text-ink">
-              C
+            <span aria-hidden="true" className="relative mt-0.5 size-10 shrink-0">
+              <Image src="/assets/logo-icon.png" alt="" width={128} height={128} className="size-10 rounded-xl" />
               <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-ink bg-[#3ddc97]" />
             </span>
             <div className="min-w-0 flex-1">

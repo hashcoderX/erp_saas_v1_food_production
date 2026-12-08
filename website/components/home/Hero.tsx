@@ -5,6 +5,7 @@ import Container from '@/components/ui/Container';
 import { Eyebrow } from '@/components/ui/Section';
 import DraggableStatement from '@/components/home/DraggableStatement';
 import TiltHeading from '@/components/home/TiltHeading';
+import Brochure from '@/components/brochure/Brochure';
 import { hero } from '@/lib/content';
 
 export default function Hero() {
@@ -54,6 +55,7 @@ export default function Hero() {
                 {hero.custom.label}
               </Button>
             </div>
+            <Brochure variant="hero" />
           </div>
           <DraggableStatement kind="vision" label={hero.vision.label} text={hero.vision.text} className="sm:justify-self-end 2xl:order-1" />
           <DraggableStatement kind="mission" label={hero.mission.label} text={hero.mission.text} className="sm:justify-self-start 2xl:order-3" />

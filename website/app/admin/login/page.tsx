@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { AdminError, login } from '@/lib/admin';
@@ -30,9 +31,7 @@ export default function AdminLoginPage() {
   return (
     <form onSubmit={submit} className="w-full max-w-sm rounded-3xl border border-line bg-white p-6 sm:p-8" noValidate>
       <div className="mb-6 flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-gold font-extrabold">
-          C
-        </span>
+        <Image src="/assets/logo-icon.png" alt="" width={128} height={128} className="size-9 rounded-lg ring-1 ring-line" />
         <div>
           <h1 className="text-lg font-extrabold tracking-tight text-ink">Platform admin</h1>
           <p className="text-xs text-muted">Ceylon ERP team only</p>
