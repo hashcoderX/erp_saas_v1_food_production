@@ -107,10 +107,12 @@ type PendingOfflineInvoice = {
       settlement_amount: number;
       exchange_inventory_item_id: number | null;
       exchange_quantity: number;
+      return_lines?: Array<Record<string, unknown>>;
       reason?: string | null;
       status: string;
       notes?: string | null;
     } | null;
+    mark_as_dispatch_order?: boolean;
   };
 };
 
@@ -137,7 +139,7 @@ const syncOfflineInvoices = async (token: string) => {
   for (const entry of queue) {
     const inv = entry.payload;
     try {
-      const invoiceRes = await axios.post('/api/distribution/invoices', {
+      const invoiceRes = await axios.post(inv.mark_as_dispatch_order ? '/api/distribution/dos' : '/api/distribution/invoices', {
         load_id: inv.load_id ?? null,
         invoice_number: inv.invoice_number,
         customer_id: inv.customer_id,
@@ -154,6 +156,8 @@ const syncOfflineInvoices = async (token: string) => {
         billing_gps_accuracy: inv.billing_gps_accuracy ?? null,
         billing_gps_captured_at: inv.billing_gps_captured_at ?? null,
         items: inv.items,
+        // Items returned on the bill are saved with the invoice in one transaction (value already in `discount`).
+        ...(inv.returnPayload && !inv.mark_as_dispatch_order ? { inline_return: inv.returnPayload } : {}),
       }, {
         headers: buildHeaders(token),
       });
@@ -184,26 +188,6 @@ const syncOfflineInvoices = async (token: string) => {
           throw new Error('Missing target invoice for offline payment sync.');
         }
         await axios.post('/api/distribution/payments/bulk', { payments: paymentRows }, { headers: buildHeaders(token) });
-      }
-
-      const rp = inv.returnPayload;
-      if (rp && createdInvoiceId > 0) {
-        await axios.post('/api/distribution/returns', {
-          return_number: rp.return_number,
-          distribution_invoice_id: createdInvoiceId,
-          customer_id: createdInvoice?.customer_id ?? inv.customer_id,
-          returned_inventory_item_id: null,
-          return_date: rp.return_date,
-          total_quantity: rp.total_quantity,
-          total_amount: rp.total_amount,
-          settlement_type: rp.settlement_type,
-          settlement_amount: rp.settlement_amount,
-          exchange_inventory_item_id: rp.exchange_inventory_item_id,
-          exchange_quantity: rp.exchange_quantity,
-          reason: rp.reason,
-          status: rp.status,
-          notes: rp.notes,
-        }, { headers: buildHeaders(token) });
       }
 
       synced += 1;

@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\DistributionInvoice;
 use App\Models\DistributionPayment;
+use App\Models\DistributionReturn;
 use App\Models\Employee;
 use App\Models\InventoryItem;
 use App\Models\Load;
 use App\Models\LoadRoute;
+use App\Services\Distribution\ReturnService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -283,6 +285,25 @@ class LoadController extends Controller
         ]);
     }
 
+    /**
+     * Delivery summary for one vehicle load.
+     *
+     * How invoice lines are priced (set in DistributionInvoiceController::createInvoiceRecord):
+     *  - distribution_invoice_items.unit_price is the price AFTER the line discount (net, per unit).
+     *  - distribution_invoice_items.discount is the line discount PER UNIT; line_total = qty x unit_price.
+     *  - distribution_invoices.subtotal = sum(qty x (unit_price + discount)) (gross);
+     *    distribution_invoices.discount = bill discount + all line discounts (+ any return the invoice
+     *    form folded in); total = subtotal - discount, less any return taken off the bill separately.
+     *
+     * Figures:
+     *  - Total Sale = sum of invoice totals for the load, counting only invoices that are sales
+     *    (DistributionInvoice::countsAsSale: no DOs, no cancelled/deleted).
+     *  - Line net = qty x unit_price (the line discount is already out of unit_price).
+     *  - Bill discount of an invoice = max(0, sum of line nets - (invoice total + returns deducted from
+     *    that invoice)). A return taken off the bill is not a discount. It is spread over the lines by net.
+     *  - Cost = buying cost (load item out_price, else stock purchase price) x qty sold.
+     *  - Profit = goods net - cost; margin = profit / goods net.
+     */
     public function deliverySummary(Request $request, Load $load): JsonResponse
     {
         $fromDate = $load->load_date;
@@ -293,8 +314,7 @@ class LoadController extends Controller
             $routeIds = [$load->route_id];
         }
 
-        $invoiceQuery = DistributionInvoice::with(['customer:id,shop_name,customer_code,route_id', 'items'])
-            ->whereNotIn('status', ['cancelled', 'deleted']);
+        $invoiceQuery = DistributionInvoice::with(['customer:id,shop_name,customer_code,route_id', 'items'])->countsAsSale();
 
         if (Schema::hasColumn('distribution_invoices', 'load_id')) {
             // Primary source: invoices explicitly linked to this load.
@@ -308,15 +328,11 @@ class LoadController extends Controller
                 });
         }
 
-        $invoices = $invoiceQuery
-            ->get(['id', 'invoice_number', 'customer_id', 'invoice_date', 'subtotal', 'discount', 'total', 'status', 'paid_amount']);
+        $invoices = $invoiceQuery->get();
 
-        $invoiceTotal = (float) $invoices->sum('total');
+        $invoiceTotal = round((float) $invoices->sum('total'), 2);
         $invoiceCount = $invoices->count();
-        $invoiceOutstanding = (float) $invoices->reduce(function ($sum, $invoice) {
-            $due = max(0, (float) $invoice->total - (float) $invoice->paid_amount);
-            return $sum + $due;
-        }, 0);
+        $invoiceOutstanding = round((float) $invoices->reduce(fn ($sum, $invoice) => $sum + max(0, (float) $invoice->total - (float) $invoice->paid_amount), 0), 2);
 
         $invoiceIds = $invoices->pluck('id')->filter()->unique()->values();
 
@@ -359,214 +375,168 @@ class LoadController extends Controller
 
         $cheques = $payments->where('payment_method', 'check')->values();
 
-        // Aggregate item-level sales from invoices (quantity and value) keyed by item_code
-        $itemSales = [];
-        foreach ($invoices as $invoice) {
-            $invoiceDiscount = (float) ($invoice->discount ?? 0);
-            $lineValueMap = [];
-            $invoiceLineNetBeforeHeaderDiscount = 0.0;
-
-            foreach ($invoice->items as $item) {
-                $itemId = (int) ($item->id ?? 0);
-                $grossLineValue = (float) $item->quantity * (float) $item->unit_price;
-                $itemLevelDiscount = (float) ($item->discount ?? 0);
-                $lineValueAfterItemDiscount = max(0, $grossLineValue - $itemLevelDiscount);
-
-                $lineValueMap[$itemId] = $lineValueAfterItemDiscount;
-                $invoiceLineNetBeforeHeaderDiscount += $lineValueAfterItemDiscount;
-            }
-
-            foreach ($invoice->items as $item) {
-                $code = $item->item_code;
-                if (!isset($itemSales[$code])) {
-                    $itemSales[$code] = [
-                        'item_code' => $code,
-                        'item_name' => $item->item_name,
-                        'unit' => $item->unit,
-                        'sold_qty' => 0.0,
-                        'sold_value' => 0.0,
-                        'return_qty' => 0.0,
-                        'exchange_return_qty' => 0.0,
-                        'damaged_return_qty' => 0.0,
-                        'return_value' => 0.0,
-                        'net_qty' => 0.0,
-                        'net_value' => 0.0,
-                        'cost_value' => 0.0,
-                        'profit' => 0.0,
-                    ];
+        // Returns: invoice-linked and load-linked; rejected returns don't count.
+        $returnsQuery = DistributionReturn::query()
+            ->with(['customer:id,shop_name,customer_code', 'invoice:id,invoice_number', 'returnedItem:id,name,code,unit'])
+            ->where('status', '!=', 'rejected')
+            ->where(function ($q) use ($invoiceIds, $load) {
+                $q->where('load_id', $load->id);
+                if ($invoiceIds->isNotEmpty()) {
+                    $q->orWhereIn('distribution_invoice_id', $invoiceIds->all());
                 }
+            });
+        $returns = $returnsQuery->orderBy('return_date')->orderBy('id')->get();
 
-                $itemSales[$code]['sold_qty'] += (float) $item->quantity;
-
-                $itemId = (int) ($item->id ?? 0);
-                $lineValueAfterItemDiscount = (float) ($lineValueMap[$itemId] ?? 0.0);
-                $headerDiscountShare = $invoiceLineNetBeforeHeaderDiscount > 0
-                    ? ($invoiceDiscount * ($lineValueAfterItemDiscount / $invoiceLineNetBeforeHeaderDiscount))
-                    : 0.0;
-                $netLineValue = max(0, $lineValueAfterItemDiscount - $headerDiscountShare);
-
-                $itemSales[$code]['sold_value'] += $netLineValue;
+        $returnDeductedByInvoice = [];
+        foreach ($returns as $return) {
+            if ($return->distribution_invoice_id && in_array($return->settlement_type, ReturnService::DEDUCTING_SETTLEMENTS, true)) {
+                $id = (int) $return->distribution_invoice_id;
+                $returnDeductedByInvoice[$id] = ($returnDeductedByInvoice[$id] ?? 0) + (float) $return->settlement_amount;
             }
         }
 
-        // Returns should include both invoice-linked records and direct load-linked records.
-        $returnsHasLoadId = Schema::hasColumn('distribution_returns', 'load_id');
-        $returnsQuery = \App\Models\DistributionReturn::query()
-            ->with([
-                'customer:id,shop_name,customer_code',
-                'invoice:id,invoice_number',
-                'returnedItem:id,name,code,unit',
-                'exchangeItem:id,name,code,unit',
-            ]);
+        $loadItems = $load->loadItems()->orderBy('id')->get(['id', 'product_code', 'name', 'qty', 'loaded_qty', 'out_price', 'sell_price']);
+        $loadItemsByCode = $loadItems->groupBy('product_code');
+        $purchasePriceById = InventoryItem::whereIn('id', $invoices->flatMap->items->pluck('inventory_item_id')->filter()->unique()->all())
+            ->get(['id', 'purchase_price', 'unit_price'])
+            ->mapWithKeys(fn ($i) => [(int) $i->id => (float) $i->purchase_price > 0 ? (float) $i->purchase_price : (float) $i->unit_price]);
 
-        $returnsQuery->where(function ($q) use ($invoiceIds, $load, $returnsHasLoadId) {
-            if (!$invoiceIds->isEmpty()) {
-                $q->whereIn('distribution_invoice_id', $invoiceIds->all());
-            }
-
-            if ($returnsHasLoadId) {
-                if (!$invoiceIds->isEmpty()) {
-                    $q->orWhere('load_id', $load->id);
-                } else {
-                    $q->where('load_id', $load->id);
-                }
-            }
-        });
-
-        $returnColumns = [
-            'id',
-            'return_number',
-            'distribution_invoice_id',
-            'customer_id',
-            'returned_inventory_item_id',
-            'exchange_inventory_item_id',
-            'return_date',
-            'total_quantity',
-            'total_amount',
-            'settlement_type',
-            'settlement_amount',
-            'exchange_quantity',
-            'reason',
-            'status',
-            'notes',
+        $blankRow = fn (string $code, string $name, ?string $unit) => [
+            'item_code' => $code,
+            'item_name' => $name,
+            'unit' => $unit,
+            'sold_qty' => 0.0,
+            'gross_value' => 0.0,
+            'line_discount' => 0.0,
+            'bill_discount' => 0.0,
+            'sold_value' => 0.0, // goods net: after line and bill discounts
+            'unit_cost' => 0.0,
+            'cost_value' => 0.0,
+            'profit' => 0.0,
+            'return_qty' => 0.0,
+            'return_value' => 0.0,
+            'exchange_return_qty' => 0.0,
+            'not_for_sale_qty' => 0.0,
+            'to_load_qty' => 0.0,
+            'damaged_return_qty' => 0.0,
+            'exchange_given_qty' => 0.0,
         ];
 
-        if ($returnsHasLoadId) {
-            $returnColumns[] = 'load_id';
+        $items = [];
+        $totalBillDiscount = 0.0;
+        foreach ($invoices as $invoice) {
+            $lineNets = [];
+            foreach ($invoice->items as $line) {
+                $lineNets[(int) $line->id] = (float) $line->quantity * (float) $line->unit_price;
+            }
+            $lineNetSum = array_sum($lineNets);
+            $billDiscount = max(0, round($lineNetSum - ((float) $invoice->total + ($returnDeductedByInvoice[(int) $invoice->id] ?? 0)), 2));
+            $totalBillDiscount += $billDiscount;
+
+            foreach ($invoice->items as $line) {
+                $code = (string) $line->item_code;
+                $items[$code] ??= $blankRow($code, (string) $line->item_name, $line->unit);
+
+                $qty = (float) $line->quantity;
+                $net = $lineNets[(int) $line->id];
+                $share = $lineNetSum > 0 ? $billDiscount * $net / $lineNetSum : 0.0;
+                $unitCost = $loadItemsByCode->has($code)
+                    ? (float) $loadItemsByCode[$code]->first()->out_price
+                    : (float) ($purchasePriceById[(int) $line->inventory_item_id] ?? 0);
+
+                $items[$code]['sold_qty'] += $qty;
+                $items[$code]['gross_value'] += $qty * ((float) $line->unit_price + (float) ($line->discount ?? 0));
+                $items[$code]['line_discount'] += $qty * (float) ($line->discount ?? 0);
+                $items[$code]['bill_discount'] += $share;
+                $items[$code]['sold_value'] += $net - $share;
+                $items[$code]['unit_cost'] = $unitCost;
+                $items[$code]['cost_value'] += $qty * $unitCost;
+            }
         }
 
-        $returns = $returnsQuery->get($returnColumns);
-
+        $returnRows = [];
         foreach ($returns as $return) {
-            $settlementType = strtolower((string) ($return->settlement_type ?? ''));
-            $isExchangeSettlement = $settlementType === 'item_exchange';
-            $isDamagedReason = strtolower((string) ($return->reason ?? '')) === 'damaged_items';
+            $lines = $this->summaryReturnLines($return);
+            foreach ($lines as $line) {
+                $code = $line['item_code'];
+                $items[$code] ??= $blankRow($code, $line['item_name'], $return->returnedItem?->unit);
+                $items[$code]['return_qty'] += $line['quantity'];
+                $items[$code]['return_value'] += $line['amount'];
+                $items[$code]['exchange_return_qty'] += $line['is_exchange'] ? $line['quantity'] : 0;
+                $items[$code]['not_for_sale_qty'] += $line['stock_action'] === ReturnService::RETURN_ONLY ? $line['quantity'] : 0;
+                $items[$code]['to_load_qty'] += $line['stock_action'] === ReturnService::ADD_TO_LOAD ? $line['quantity'] : 0;
+                $items[$code]['damaged_return_qty'] += $line['is_damaged'] ? $line['quantity'] : 0;
+            }
 
-            $lineEntries = $this->resolveReturnLineEntriesFromNotes((string) ($return->notes ?? ''));
-            if (!empty($lineEntries)) {
-                foreach ($lineEntries as $entry) {
-                    $code = trim((string) ($entry['item_code'] ?? ''));
-                    if ($code === '') {
-                        continue;
-                    }
-
-                    if (!isset($itemSales[$code])) {
-                        $itemSales[$code] = [
-                            'item_code' => $code,
-                            'item_name' => trim((string) ($entry['item_name'] ?? '')) !== '' ? trim((string) ($entry['item_name'] ?? '')) : $code,
-                            'unit' => $return->returnedItem?->unit ?? null,
-                            'sold_qty' => 0.0,
-                            'sold_value' => 0.0,
-                            'return_qty' => 0.0,
-                            'exchange_return_qty' => 0.0,
-                            'damaged_return_qty' => 0.0,
-                            'return_value' => 0.0,
-                            'net_qty' => 0.0,
-                            'net_value' => 0.0,
-                            'cost_value' => 0.0,
-                            'profit' => 0.0,
-                        ];
-                    }
-
-                    $entryQty = max(0, (float) ($entry['quantity'] ?? 0));
-                    $entryAmount = max(0, (float) ($entry['amount'] ?? 0));
-                    if ($entryAmount <= 0) {
-                        $entryAmount = $entryQty * max(0, (float) ($entry['unit_price'] ?? 0));
-                    }
-
-                    $isExchange = $isExchangeSettlement || !empty($entry['is_exchange']);
-                    $isDamaged = $isDamagedReason || !empty($entry['is_damaged']);
-
-                    $itemSales[$code]['return_qty'] += $entryQty;
-                    $itemSales[$code]['return_value'] += $entryAmount;
-                    if ($isExchange) {
-                        $itemSales[$code]['exchange_return_qty'] += $entryQty;
-                    }
-                    if ($isDamaged) {
-                        $itemSales[$code]['damaged_return_qty'] += $entryQty;
-                    }
+            // Replacements actually given out of this load for exchange lines.
+            foreach ($return->stock_movements ?? [] as $move) {
+                if (($move['kind'] ?? '') === 'exchange_out' && !empty($move['applied']) && (int) ($move['load_id'] ?? 0) === (int) $load->id) {
+                    $code = (string) $move['item_code'];
+                    $items[$code] ??= $blankRow($code, (string) ($move['item_name'] ?? $code), null);
+                    $items[$code]['exchange_given_qty'] += (float) ($move['applied_qty'] ?? 0);
                 }
-
-                continue;
             }
 
-            $code = $return->returnedItem?->code;
-            if (!$code) {
-                continue;
-            }
-
-            if (!isset($itemSales[$code])) {
-                $itemSales[$code] = [
-                    'item_code' => $code,
-                    'item_name' => $return->returnedItem->name ?? $code,
-                    'unit' => $return->returnedItem->unit ?? null,
-                    'sold_qty' => 0.0,
-                    'sold_value' => 0.0,
-                    'return_qty' => 0.0,
-                    'exchange_return_qty' => 0.0,
-                    'damaged_return_qty' => 0.0,
-                    'return_value' => 0.0,
-                    'net_qty' => 0.0,
-                    'net_value' => 0.0,
-                    'cost_value' => 0.0,
-                    'profit' => 0.0,
-                ];
-            }
-
-            $fallbackQty = (float) $return->total_quantity;
-            $itemSales[$code]['return_qty'] += $fallbackQty;
-            $itemSales[$code]['return_value'] += (float) $return->total_amount;
-            if ($isExchangeSettlement) {
-                $itemSales[$code]['exchange_return_qty'] += $fallbackQty;
-            }
-            if ($isDamagedReason) {
-                $itemSales[$code]['damaged_return_qty'] += $fallbackQty;
-            }
+            $returnRows[] = [
+                'id' => $return->id,
+                'return_number' => $return->return_number,
+                'return_date' => $return->return_date?->toDateString(),
+                'status' => $return->status,
+                'customer' => $return->customer ? ['id' => $return->customer->id, 'shop_name' => $return->customer->shop_name, 'customer_code' => $return->customer->customer_code] : null,
+                'invoice' => $return->invoice ? ['id' => $return->invoice->id, 'invoice_number' => $return->invoice->invoice_number] : null,
+                'settlement_type' => $return->settlement_type,
+                'settlement_amount' => round((float) $return->settlement_amount, 2),
+                'total_quantity' => round((float) $return->total_quantity, 2),
+                'total_amount' => round((float) $return->total_amount, 2),
+                'lines' => $lines,
+            ];
         }
 
-        // Map to collection for further calculations.
-        $itemSalesCollection = collect($itemSales);
+        foreach ($items as $code => $row) {
+            $items[$code]['profit'] = $row['sold_value'] - $row['cost_value'];
+            // Kept for the distribution dashboard and vehicle-loading report: sold less returned.
+            $items[$code]['net_qty'] = $row['sold_qty'] - $row['return_qty'];
+            $items[$code]['net_value'] = $row['sold_value'] - $row['return_value'];
+            foreach ($items[$code] as $key => $value) {
+                if (is_float($value)) {
+                    $items[$code][$key] = round($value, 2);
+                }
+            }
+        }
+        $itemsCollection = collect($items)->sortByDesc('sold_value')->values();
 
-        // Attach cost from load items (out_price) and compute profit per item.
-        $loadItems = $load->loadItems()->get(['product_code', 'out_price', 'sell_price']);
-        $itemSalesCollection = $itemSalesCollection->map(function (array $row, string $code) use ($loadItems) {
-            $loadItem = $loadItems->firstWhere('product_code', $code);
-            $netQty = (float) $row['sold_qty'] - (float) $row['return_qty'];
-            $netValue = (float) $row['sold_value'] - (float) $row['return_value'];
-            $costPerUnit = $loadItem ? (float) $loadItem->out_price : 0.0;
-            $costValue = $costPerUnit * $netQty;
-            $profit = $netValue - $costValue;
+        // Load balance: loaded qty is the original load only; balance is what is on the vehicle now.
+        $balanceRows = [];
+        foreach ($loadItemsByCode as $code => $rows) {
+            $balanceRows[$code] = [
+                'item_code' => (string) $code,
+                'item_name' => (string) $rows->first()->name,
+                'loaded_qty' => round((float) $rows->sum('loaded_qty'), 2),
+                'balance_qty' => round((float) $rows->sum('qty'), 2),
+                // Sellable when it was loaded or there is stock on the vehicle now (e.g. returned to load).
+                'sellable' => (float) $rows->sum('loaded_qty') > 0 || (float) $rows->sum('qty') > 0,
+            ];
+        }
+        foreach ($items as $code => $row) {
+            // A product that is here only because of a not-for-sale return still gets a row, but can't be sold.
+            $balanceRows[$code] ??= ['item_code' => $code, 'item_name' => $row['item_name'], 'loaded_qty' => 0.0, 'balance_qty' => 0.0, 'sellable' => false];
+        }
+        foreach ($balanceRows as $code => $row) {
+            $item = $items[$code] ?? $blankRow((string) $code, $row['item_name'], null);
+            $balanceRows[$code] += [
+                'sold_qty' => $item['sold_qty'],
+                'return_qty' => $item['return_qty'],
+                'exchange_return_qty' => $item['exchange_return_qty'],
+                'not_for_sale_qty' => $item['not_for_sale_qty'],
+                'to_load_qty' => $item['to_load_qty'],
+                'exchange_given_qty' => $item['exchange_given_qty'],
+            ];
+        }
+        $balanceCollection = collect($balanceRows)->sortBy([['sellable', 'desc'], ['balance_qty', 'desc']])->values();
 
-            $row['net_qty'] = $netQty;
-            $row['net_value'] = $netValue;
-            $row['cost_value'] = $costValue;
-            $row['profit'] = $profit;
-
-            return $row;
-        });
-
-        $totalCost = (float) $itemSalesCollection->sum('cost_value');
-        $totalProfit = (float) $itemSalesCollection->sum('profit');
+        $goodsNet = round((float) $itemsCollection->sum('sold_value'), 2);
+        $totalCost = round((float) $itemsCollection->sum('cost_value'), 2);
+        $totalProfit = round($goodsNet - $totalCost, 2);
 
         return response()->json([
             'success' => true,
@@ -586,53 +556,87 @@ class LoadController extends Controller
                 ],
                 'invoices' => [
                     'count' => $invoiceCount,
-                    'total_amount' => $invoiceTotal,
+                    'total_amount' => $invoiceTotal, // Total Sale
                     'total_outstanding' => $invoiceOutstanding,
+                    'goods_net' => $goodsNet,
+                    'bill_discount' => round($totalBillDiscount, 2),
+                    'returns_deducted' => round(array_sum($returnDeductedByInvoice), 2),
                     'total_cost' => $totalCost,
                     'total_profit' => $totalProfit,
+                    'margin_pct' => $goodsNet > 0 ? round($totalProfit / $goodsNet * 100, 2) : 0.0,
                 ],
                 'payments' => [
                     'total_collected' => $totalCollected,
                     'by_method' => $byMethod,
                     'cheques' => $cheques,
                 ],
-                'returns' => $returns->values(),
-                'items' => $itemSalesCollection->values(),
+                'returns' => $returnRows,
+                'returns_summary' => [
+                    'count' => count($returnRows),
+                    'total_qty' => round((float) $itemsCollection->sum('return_qty'), 2),
+                    'total_value' => round((float) collect($returnRows)->sum('total_amount'), 2),
+                    'to_load_qty' => round((float) $itemsCollection->sum('to_load_qty'), 2),
+                    'not_for_sale_qty' => round((float) $itemsCollection->sum('not_for_sale_qty'), 2),
+                    'exchange_qty' => round((float) $itemsCollection->sum('exchange_return_qty'), 2),
+                ],
+                'items' => $itemsCollection,
+                'load_balance' => $balanceCollection,
             ],
         ]);
     }
 
-    private function resolveReturnLineEntriesFromNotes(string $notes): array
+    /**
+     * The lines of a return for the summary: from its saved stock moves, or (returns saved before those
+     * existed) from the lines written into its notes, where damaged lines were never put back for sale.
+     *
+     * @return array<int, array{item_code: string, item_name: string, quantity: float, unit_price: float, amount: float, is_damaged: bool, is_exchange: bool, stock_action: string}>
+     */
+    private function summaryReturnLines(DistributionReturn $return): array
     {
-        if (trim($notes) === '') {
-            return [];
+        $moves = collect($return->stock_movements ?? [])->where('kind', 'return');
+        $isExchangeSettlement = $return->settlement_type === 'item_exchange';
+
+        if ($moves->isEmpty()) {
+            $isDamagedReason = strtolower((string) $return->reason) === 'damaged_items';
+            $parsed = ReturnService::parseNoteLines((string) $return->notes);
+            if (empty($parsed) && $return->returnedItem && (float) $return->total_quantity > 0) {
+                $parsed[] = [
+                    'item_code' => (string) $return->returnedItem->code,
+                    'item_name' => (string) $return->returnedItem->name,
+                    'quantity' => (float) $return->total_quantity,
+                    'unit_price' => (float) $return->total_amount / (float) $return->total_quantity,
+                    'amount' => (float) $return->total_amount,
+                    'is_damaged' => $isDamagedReason,
+                    'is_exchange' => null,
+                ];
+            }
+
+            $moves = collect($parsed)->map(function (array $line) use ($isDamagedReason) {
+                $isDamaged = $isDamagedReason || !empty($line['is_damaged']);
+
+                return array_merge($line, [
+                    'is_damaged' => $isDamaged,
+                    'stock_action' => $isDamaged ? ReturnService::RETURN_ONLY : ReturnService::ADD_TO_LOAD,
+                ]);
+            });
         }
 
-        $entries = [];
-        $lines = preg_split('/\r\n|\r|\n/', $notes) ?: [];
-        foreach ($lines as $line) {
-            $trimmed = trim((string) $line);
-            if (!str_starts_with($trimmed, '- ')) {
-                continue;
-            }
+        return $moves->map(function ($line) use ($isExchangeSettlement) {
+            $qty = round((float) ($line['quantity'] ?? 0), 2);
+            $price = round((float) ($line['unit_price'] ?? 0), 2);
+            $amount = (float) ($line['amount'] ?? 0) > 0 ? (float) $line['amount'] : $qty * $price;
 
-            if (!preg_match('/^-\s*([0-9]+(?:\.[0-9]+)?)\s*x\s*(.*?)\s*\(([^)]+)\)\s*@\s*([0-9]+(?:\.[0-9]+)?)(?:\s*=>\s*amount\s*([0-9]+(?:\.[0-9]+)?))?(.*)$/i', $trimmed, $matches)) {
-                continue;
-            }
-
-            $tail = strtoupper((string) ($matches[6] ?? ''));
-            $entries[] = [
-                'quantity' => (float) ($matches[1] ?? 0),
-                'item_name' => trim((string) ($matches[2] ?? '')),
-                'item_code' => trim((string) ($matches[3] ?? '')),
-                'unit_price' => (float) ($matches[4] ?? 0),
-                'amount' => (float) ($matches[5] ?? 0),
-                'is_damaged' => str_contains($tail, '[DAMAGED]'),
-                'is_exchange' => str_contains($tail, '[EXCHANGE]'),
+            return [
+                'item_code' => trim((string) ($line['item_code'] ?? '')),
+                'item_name' => trim((string) ($line['item_name'] ?? '')) ?: trim((string) ($line['item_code'] ?? '')),
+                'quantity' => $qty,
+                'unit_price' => $price,
+                'amount' => round($amount, 2),
+                'is_damaged' => (bool) ($line['is_damaged'] ?? false),
+                'is_exchange' => (bool) ($line['is_exchange'] ?? $isExchangeSettlement),
+                'stock_action' => (string) ($line['stock_action'] ?? ReturnService::ADD_TO_LOAD),
             ];
-        }
-
-        return $entries;
+        })->filter(fn ($line) => $line['item_code'] !== '' && $line['quantity'] > 0)->values()->all();
     }
 
     public function complete(Request $request, Load $load): JsonResponse

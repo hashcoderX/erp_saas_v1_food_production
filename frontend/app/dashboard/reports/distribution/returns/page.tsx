@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import axios from '@/lib/http';
+import { ReturnStockChoice, defaultReturnStockAction, type ReturnStockAction } from '@/lib/returnStock';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -157,6 +158,7 @@ export default function DistributionReturnsReportPage() {
     total_quantity: '',
     total_amount: '',
     status: 'pending' as ReturnStatus,
+    stock_action: defaultReturnStockAction(false) as ReturnStockAction,
     reason: '',
     notes: '',
   });
@@ -383,6 +385,7 @@ export default function DistributionReturnsReportPage() {
       total_quantity: '',
       total_amount: '',
       status: 'pending',
+      stock_action: defaultReturnStockAction(false),
       reason: '',
       notes: '',
     });
@@ -460,11 +463,27 @@ export default function DistributionReturnsReportPage() {
       return;
     }
 
+    const returnedItem = createInventoryItems.find((item) => Number(item.id) === Number(createForm.inventory_item_id));
+    const returnedItemCode = String(returnedItem?.code || returnedItem?.item_code || returnedItem?.product_code || returnedItem?.sku || '');
+
     try {
       setSavingReturn(true);
       setCreateErrorMessage('');
 
       await axios.post('/api/distribution/returns', {
+        return_lines: returnedItem && returnedItemCode
+          ? [{
+              inventory_item_id: Number(returnedItem.id),
+              item_code: returnedItemCode,
+              item_name: String(returnedItem.name || returnedItemCode),
+              quantity,
+              unit_price: quantity > 0 ? amount / quantity : 0,
+              amount,
+              is_damaged: false,
+              is_exchange: false,
+              stock_action: createForm.stock_action,
+            }]
+          : [],
         return_number: createForm.return_number,
         customer_id: Number(createForm.customer_id),
         distribution_invoice_id: createForm.distribution_invoice_id ? Number(createForm.distribution_invoice_id) : null,
@@ -1339,6 +1358,14 @@ export default function DistributionReturnsReportPage() {
                       <option value="rejected">Rejected</option>
                     </select>
                   </label>
+                </div>
+
+                <div className="mt-4">
+                  <ReturnStockChoice
+                    name="report-return-stock"
+                    value={createForm.stock_action}
+                    onChange={(stockAction) => setCreateForm((prev) => ({ ...prev, stock_action: stockAction }))}
+                  />
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
