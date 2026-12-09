@@ -18,8 +18,10 @@ class DistributionReturn extends Model
         'total_amount',
         'settlement_type',
         'settlement_amount',
+        'invoice_already_adjusted',
         'exchange_inventory_item_id',
         'exchange_quantity',
+        'stock_movements',
         'reason',
         'status',
         'notes',
@@ -31,7 +33,15 @@ class DistributionReturn extends Model
         'total_amount' => 'decimal:2',
         'settlement_amount' => 'decimal:2',
         'exchange_quantity' => 'decimal:2',
+        'invoice_already_adjusted' => 'boolean',
+        'stock_movements' => 'array',
     ];
+
+    /** A rejected return is kept for the record but no longer counts: no stock, no invoice change. */
+    public function isActive(): bool
+    {
+        return $this->status !== 'rejected';
+    }
 
     public function customer(): BelongsTo
     {

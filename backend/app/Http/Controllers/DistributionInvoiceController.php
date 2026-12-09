@@ -11,6 +11,7 @@ use App\Models\InventoryItem;
 use App\Models\Load;
 use App\Models\LoadItem;
 use App\Models\Company;
+use App\Services\Distribution\ReturnService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -286,6 +287,9 @@ class DistributionInvoiceController extends Controller
             'items.*.discount' => 'nullable|numeric|min:0',
             // Invoicing an existing DO: its stock is already issued, and its order gets linked.
             'source_do_id' => 'nullable|integer|exists:distribution_dos,id',
+            // Items the customer returned on this bill, saved in the same transaction (see saveInlineReturn).
+            'inline_return' => 'nullable|array',
+            ...ReturnService::rules('inline_return.'),
         ]);
 
         if ($validator->fails()) {
@@ -298,8 +302,19 @@ class DistributionInvoiceController extends Controller
 
         $payload = $validator->validated();
 
+        if (!empty($payload['inline_return']) && (bool) ($payload['mark_as_dispatch_order'] ?? false)) {
+            return response()->json(['success' => false, 'message' => 'A Dispatch Order (DO) cannot include item returns. Record them on the invoice.'], 422);
+        }
+
         try {
-            $invoice = DB::transaction(fn () => $this->createInvoiceRecord($payload, $request));
+            $invoice = DB::transaction(function () use ($payload, $request) {
+                $invoice = $this->createInvoiceRecord($payload, $request);
+                if (!empty($payload['inline_return'])) {
+                    $this->saveInlineReturn($invoice, $payload['inline_return'], $request);
+                }
+
+                return $invoice;
+            });
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         }
@@ -406,7 +421,11 @@ class DistributionInvoiceController extends Controller
                     ->first();
             }
 
-            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $activeLoad?->id ? (int) $activeLoad->id : null, (float) ($payload['discount'] ?? 0), $user);
+            // The invoice form folds a bill-deducted return into `discount`; a return is not a discount,
+            // so only the rest counts toward the discount limit.
+            $returnDeduction = !empty($payload['inline_return']) ? ReturnService::invoiceDeduction($payload['inline_return']) : 0.0;
+            $this->assertReturnFoldedIntoDiscount($returnDeduction, (float) ($payload['discount'] ?? 0));
+            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $activeLoad?->id ? (int) $activeLoad->id : null, max(0, (float) ($payload['discount'] ?? 0) - $returnDeduction), $user);
 
             $subtotal = 0;
             $lineItemDiscountTotal = 0;
@@ -538,6 +557,29 @@ class DistributionInvoiceController extends Controller
             }
 
             return $invoice->load(['customer:id,shop_name,customer_code', 'items']);
+    }
+
+    /**
+     * Saves the items returned on this bill as a return linked to the invoice, in the caller's
+     * transaction. The invoice form already took a bill-deducted return off the total (it is in
+     * `discount`), so the return is marked invoice_already_adjusted and does not deduct it again.
+     */
+    private function saveInlineReturn(DistributionInvoice $invoice, array $returnPayload, Request $request): void
+    {
+        $returnPayload['distribution_invoice_id'] = $invoice->id;
+        $returnPayload['customer_id'] = $invoice->customer_id;
+        $returnPayload['load_id'] = $invoice->load_id;
+        $returnPayload['return_date'] = $returnPayload['return_date'] ?? $invoice->invoice_date?->toDateString();
+
+        app(ReturnService::class)->create($returnPayload, $request->user(), true);
+    }
+
+    /** With an inline return, the posted discount must contain the bill-deducted return value. */
+    private function assertReturnFoldedIntoDiscount(float $returnDeduction, float $postedDiscount): void
+    {
+        if ($returnDeduction - $postedDiscount > 0.01) {
+            throw new \RuntimeException('The bill discount must include the returned value (' . number_format($returnDeduction, 2) . '). Refresh the page and try again.');
+        }
     }
 
     /**
@@ -931,6 +973,8 @@ class DistributionInvoiceController extends Controller
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.discount' => 'nullable|numeric|min:0',
+            'inline_return' => 'nullable|array',
+            ...ReturnService::rules('inline_return.'),
         ]);
 
         if ($validator->fails()) {
@@ -944,12 +988,34 @@ class DistributionInvoiceController extends Controller
         $payload = $validator->validated();
 
         try {
-            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $invoice->load_id ? (int) $invoice->load_id : null, (float) ($payload['discount'] ?? 0), $request->user());
+            // `discount` arrives with every active return the invoice form folded in (earlier ones and a new
+            // inline one). Returns are not discounts, so they don't count toward the discount limit.
+            $returnDeduction = !empty($payload['inline_return']) ? ReturnService::invoiceDeduction($payload['inline_return']) : 0.0;
+            $this->assertReturnFoldedIntoDiscount($returnDeduction, (float) ($payload['discount'] ?? 0));
+            $billDiscountForLimit = max(0, (float) ($payload['discount'] ?? 0) - ReturnService::foldedDeduction((int) $invoice->id) - $returnDeduction);
+            $payload['items'] = $this->enforceInvoicePricing($payload['items'], $invoice->load_id ? (int) $invoice->load_id : null, $billDiscountForLimit, $request->user());
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
         }
 
-        $invoice = DB::transaction(function () use ($invoice, $payload) {
+        try {
+            $invoice = DB::transaction(fn () => $this->applyInvoiceUpdate($invoice, $payload, $request));
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $invoice,
+            'message' => (bool) ($payload['mark_as_dispatch_order'] ?? false)
+                ? 'Dispatch Order (DO) updated successfully'
+                : 'Distribution invoice updated successfully',
+        ]);
+    }
+
+    /** Body of update(), run inside a transaction. */
+    private function applyInvoiceUpdate(DistributionInvoice $invoice, array $payload, Request $request): DistributionInvoice
+    {
             $subtotal = 0;
             $lineItemDiscountTotal = 0;
             foreach ($payload['items'] as $item) {
@@ -964,7 +1030,9 @@ class DistributionInvoiceController extends Controller
 
             $billLevelDiscount = (float) ($payload['discount'] ?? 0);
             $discount = $billLevelDiscount + $lineItemDiscountTotal;
-            $total = max(0, $subtotal - $discount);
+            // Returns saved on the returns screen were taken off the total separately (not through the
+            // discount); keep them off, or editing the invoice would quietly put them back on the bill.
+            $total = max(0, round($subtotal - $discount - ReturnService::separateDeduction((int) $invoice->id), 2));
             $originalTotal = (float) ($invoice->total ?? 0);
             $shouldMarkAsDispatchOrder = (bool) ($payload['mark_as_dispatch_order'] ?? false);
             $hasDispatchOrderFlagColumn = Schema::hasColumn('distribution_invoices', 'is_dispatch_order');
@@ -1047,16 +1115,11 @@ class DistributionInvoiceController extends Controller
                 ]);
             }
 
-            return $invoice->load(['customer:id,shop_name,customer_code', 'items']);
-        });
+            if (!empty($payload['inline_return'])) {
+                $this->saveInlineReturn($invoice, $payload['inline_return'], $request);
+            }
 
-        return response()->json([
-            'success' => true,
-            'data' => $invoice,
-            'message' => (bool) ($payload['mark_as_dispatch_order'] ?? false)
-                ? 'Dispatch Order (DO) updated successfully'
-                : 'Distribution invoice updated successfully',
-        ]);
+            return $invoice->load(['customer:id,shop_name,customer_code', 'items']);
     }
 
     public function destroy(Request $request, string $id): JsonResponse

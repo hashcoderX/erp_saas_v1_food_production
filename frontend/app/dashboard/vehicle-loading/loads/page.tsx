@@ -2,6 +2,7 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { escapeHtml } from '@/lib/escapeHtml';
+import { ReturnStockChip, type ReturnStockAction } from '@/lib/returnStock';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
@@ -92,6 +93,7 @@ interface LoadItem {
   loaded_qty?: number;
 }
 
+/** Matches LoadController::deliverySummary. All money figures are worked out on the backend. */
 interface LoadDeliverySummary {
   load: {
     id: number;
@@ -106,9 +108,16 @@ interface LoadDeliverySummary {
   };
   invoices: {
     count: number;
+    /** Total Sale: sum of invoice totals (sale invoices only). */
     total_amount: number;
+    total_outstanding?: number;
+    /** Goods sold after line and bill discounts (before returns). */
+    goods_net?: number;
+    bill_discount?: number;
+    returns_deducted?: number;
     total_cost: number;
     total_profit: number;
+    margin_pct?: number;
   };
   payments: {
     total_collected: number;
@@ -129,15 +138,55 @@ interface LoadDeliverySummary {
     item_name: string;
     unit: string | null;
     sold_qty: number;
+    gross_value?: number;
+    line_discount?: number;
+    bill_discount?: number;
     sold_value: number;
-    return_qty: number;
-    exchange_return_qty?: number;
-    damaged_return_qty?: number;
-    return_value: number;
-    net_qty: number;
-    net_value: number;
+    unit_cost?: number;
     cost_value: number;
     profit: number;
+    return_qty: number;
+    return_value: number;
+    exchange_return_qty?: number;
+    not_for_sale_qty?: number;
+    to_load_qty?: number;
+    damaged_return_qty?: number;
+    exchange_given_qty?: number;
+    net_qty: number;
+    net_value: number;
+  }>;
+  returns?: LoadReturnRecord[];
+  returns_summary?: {
+    count: number;
+    total_qty: number;
+    total_value: number;
+    to_load_qty: number;
+    not_for_sale_qty: number;
+    exchange_qty: number;
+  };
+  load_balance?: LoadBalanceRow[];
+}
+
+interface LoadReturnRecord {
+  id: number;
+  return_number: string;
+  return_date: string | null;
+  status: string;
+  customer: { id: number; shop_name?: string; customer_code?: string } | null;
+  invoice: { id: number; invoice_number?: string } | null;
+  settlement_type: string;
+  settlement_amount: number;
+  total_quantity: number;
+  total_amount: number;
+  lines: Array<{
+    item_code: string;
+    item_name: string;
+    quantity: number;
+    unit_price: number;
+    amount: number;
+    is_damaged: boolean;
+    is_exchange: boolean;
+    stock_action: ReturnStockAction;
   }>;
 }
 
@@ -147,7 +196,7 @@ interface ItemReturnRow {
   unit: string;
   return_qty: number;
   exchange_return_qty: number;
-  damaged_return_qty: number;
+  not_for_sale_qty: number;
   return_value: number;
 }
 
@@ -169,20 +218,11 @@ interface DistributionInvoiceRecord {
   balance_amount?: number;
   status?: string;
   discount?: number;
+  is_dispatch_order?: boolean | number | null;
   customer?: {
     shop_name?: string;
     customer_code?: string;
   };
-  items?: DistributionInvoiceItemRecord[];
-}
-
-interface DistributionInvoiceItemRecord {
-  item_code: string;
-  item_name: string;
-  quantity: number;
-  unit_price: number;
-  discount?: number;
-  line_total?: number;
 }
 
 interface SoldItemProfitRow {
@@ -201,11 +241,28 @@ interface SoldItemProfitRow {
 interface LoadBalanceRow {
   item_code: string;
   item_name: string;
+  /** Original loaded qty only (load_items.loaded_qty); 0 for items that came on through returns. */
   loaded_qty: number;
-  sold_qty: number;
-  exchange_return_qty: number;
+  /** What is on the vehicle now (load_items.qty). */
   balance_qty: number;
+  /** False for products here only because of a not-for-sale return. */
+  sellable: boolean;
+  sold_qty: number;
+  return_qty: number;
+  exchange_return_qty: number;
+  not_for_sale_qty: number;
+  to_load_qty: number;
+  exchange_given_qty: number;
 }
+
+/**
+ * Invoices that count as a sale: not a Dispatch Order (DO) and not cancelled/deleted. Same rule as
+ * DistributionInvoice::countsAsSale on the backend, so every Total Sale figure matches.
+ */
+const isSaleInvoice = (invoice: DistributionInvoiceRecord): boolean => {
+  const status = String(invoice.status || '').trim().toLowerCase();
+  return status !== 'cancelled' && status !== 'deleted' && !invoice.is_dispatch_order;
+};
 
 interface DistributionPaymentListResponse {
   data?: {
@@ -335,7 +392,6 @@ export default function LoadsPage() {
   const [detailsCompleting, setDetailsCompleting] = useState(false);
   const [selectedLoadDetails, setSelectedLoadDetails] = useState<Load | null>(null);
   const [selectedLoadItems, setSelectedLoadItems] = useState<LoadItem[]>([]);
-  const [soldItemProfitRows, setSoldItemProfitRows] = useState<SoldItemProfitRow[]>([]);
   const [loadInvoices, setLoadInvoices] = useState<DistributionInvoiceRecord[]>([]);
   const [loadPayments, setLoadPayments] = useState<DistributionPaymentRecord[]>([]);
   const [relatedOutstandingPayments, setRelatedOutstandingPayments] = useState<DistributionPaymentRecord[]>([]);
@@ -401,79 +457,61 @@ export default function LoadsPage() {
     return raw;
   };
 
-  const soldProfitTotals = useMemo(() => {
-    return soldItemProfitRows.reduce(
-      (acc, row) => {
-        acc.gross += Number(row.gross_sales || 0);
-        acc.discount += Number(row.discount_allocated || 0);
-        acc.net += Number(row.net_sales || 0);
-        acc.cost += Number(row.cost_value || 0);
-        acc.profit += Number(row.profit || 0);
-        return acc;
-      },
-      { gross: 0, discount: 0, net: 0, cost: 0, profit: 0 }
-    );
-  }, [soldItemProfitRows]);
+  const saleInvoices = useMemo(() => loadInvoices.filter(isSaleInvoice), [loadInvoices]);
+
+  /**
+   * Total Sale for the load: the sum of sale-invoice totals. The same number on every card (summary, owner
+   * KPIs, customer-wise totals). Falls back to the backend figure (same rule) if the invoice list is missing.
+   */
+  const totalSale = useMemo(() => {
+    if (loadInvoices.length === 0) return Number(deliverySummary?.invoices?.total_amount || 0);
+    return saleInvoices.reduce((sum, inv) => sum + Number(inv.total || 0), 0);
+  }, [loadInvoices.length, saleInvoices, deliverySummary]);
+
+  // Sold items and profit come from the backend summary so the screen and the API always agree.
+  const soldItemProfitRows = useMemo<SoldItemProfitRow[]>(() => {
+    return (deliverySummary?.items || [])
+      .filter((row) => Number(row.sold_qty || 0) > 0)
+      .map((row) => {
+        const soldQty = Number(row.sold_qty || 0);
+        const gross = Number(row.gross_value || 0);
+        return {
+          item_code: String(row.item_code || ''),
+          item_name: String(row.item_name || row.item_code || '-'),
+          sold_qty: soldQty,
+          avg_unit_price: soldQty > 0 ? gross / soldQty : 0,
+          gross_sales: gross,
+          discount_allocated: Number(row.line_discount || 0) + Number(row.bill_discount || 0),
+          net_sales: Number(row.sold_value || 0),
+          out_price: Number(row.unit_cost || 0),
+          cost_value: Number(row.cost_value || 0),
+          profit: Number(row.profit || 0),
+        };
+      })
+      .sort((a, b) => b.net_sales - a.net_sales);
+  }, [deliverySummary]);
 
   const loadSummaryPreview = useMemo(() => {
-    const sales = Number(soldItemProfitRows.length > 0
-      ? soldProfitTotals.net
-      : (deliverySummary?.invoices?.total_amount || 0));
-    const cost = Number(soldItemProfitRows.length > 0
-      ? soldProfitTotals.cost
-      : (deliverySummary?.invoices?.total_cost || 0));
-    const profit = Number(soldItemProfitRows.length > 0
-      ? soldProfitTotals.profit
-      : (deliverySummary?.invoices?.total_profit || 0));
+    const goodsNet = Number(deliverySummary?.invoices?.goods_net || 0);
+    const cost = Number(deliverySummary?.invoices?.total_cost || 0);
+    const profit = Number(deliverySummary?.invoices?.total_profit || 0);
     const collected = Number(deliverySummary?.payments?.total_collected || 0);
-    const marginPct = sales > 0 ? (profit / sales) * 100 : 0;
 
     return {
-      sales,
+      sales: totalSale,
+      goodsNet,
       cost,
       profit,
       collected,
-      balance: sales - collected,
-      marginPct,
+      balance: totalSale - collected,
+      // Margin is on goods sold (net of discounts), not on the invoice total (which is also net of returns).
+      marginPct: goodsNet > 0 ? (profit / goodsNet) * 100 : 0,
     };
-  }, [deliverySummary, soldItemProfitRows.length, soldProfitTotals]);
+  }, [deliverySummary, totalSale]);
 
-  const loadBalanceRows = useMemo<LoadBalanceRow[]>(() => {
-    const soldByCode = new Map<string, SoldItemProfitRow>();
-    soldItemProfitRows.forEach((row) => {
-      soldByCode.set(String(row.item_code || '').trim(), row);
-    });
+  const loadBalanceRows = useMemo<LoadBalanceRow[]>(() => deliverySummary?.load_balance || [], [deliverySummary]);
 
-    const exchangeReturnsByCode = new Map<string, number>();
-    (deliverySummary?.items || []).forEach((row) => {
-      const code = String(row.item_code || '').trim();
-      if (!code) return;
-      exchangeReturnsByCode.set(code, Number(row.exchange_return_qty || 0));
-    });
-
-    return selectedLoadItems
-      .map((item) => {
-        const code = String(item.product_code || '').trim();
-        const sold = soldByCode.get(code);
-        const exchangeReturnQty = Number(exchangeReturnsByCode.get(code) || 0);
-        const soldQty = Number(sold?.sold_qty || 0);
-        // `qty` is current vehicle qty, which can include exchange returns.
-        // Rebuild original loaded qty by removing exchange returns from the fallback.
-        // Derive original loaded qty from flow values to avoid counting return-only rows as loaded.
-        const loadedQty = Math.max(0, Number(item.qty || 0) + soldQty - exchangeReturnQty);
-
-        return {
-          item_code: code,
-          item_name: String(item.name || '-'),
-          loaded_qty: loadedQty,
-          sold_qty: soldQty,
-          exchange_return_qty: exchangeReturnQty,
-          // Balance should include exchange returns added back to load.
-          balance_qty: loadedQty + exchangeReturnQty - soldQty,
-        };
-      })
-      .sort((a, b) => b.balance_qty - a.balance_qty);
-  }, [selectedLoadItems, soldItemProfitRows, deliverySummary]);
+  const loadReturns = useMemo<LoadReturnRecord[]>(() => deliverySummary?.returns || [], [deliverySummary]);
 
   const itemReturnRows = useMemo<ItemReturnRow[]>(() => {
     const rows = deliverySummary?.items || [];
@@ -486,7 +524,7 @@ export default function LoadsPage() {
         unit: String(row.unit || ''),
         return_qty: Number(row.return_qty || 0),
         exchange_return_qty: Number(row.exchange_return_qty || 0),
-        damaged_return_qty: Number(row.damaged_return_qty || 0),
+        not_for_sale_qty: Number(row.not_for_sale_qty || 0),
         return_value: Number(row.return_value || 0),
       }))
       .sort((a, b) => b.return_value - a.return_value);
@@ -495,7 +533,7 @@ export default function LoadsPage() {
   const customerBaseRows = useMemo<LoadCustomerBaseRow[]>(() => {
     const grouped = new Map<number, LoadCustomerBaseRow>();
 
-    loadInvoices.forEach((inv) => {
+    saleInvoices.forEach((inv) => {
       const customerId = Number(inv.customer_id || 0);
       if (!customerId) return;
 
@@ -541,7 +579,7 @@ export default function LoadsPage() {
         balance: row.total_sale - row.collected,
       }))
       .sort((a, b) => b.total_sale - a.total_sale);
-  }, [loadInvoices, loadPayments]);
+  }, [saleInvoices, loadPayments]);
 
   const loadOutstandingRows = useMemo<LoadOutstandingInvoiceRow[]>(() => {
     const collectedByInvoiceId = new Map<number, number>();
@@ -559,7 +597,7 @@ export default function LoadsPage() {
       );
     });
 
-    return loadInvoices
+    return saleInvoices
       .map((inv) => {
         const invoiceId = Number(inv.id || 0);
         const invoiceTotal = Number(inv.total || 0);
@@ -584,7 +622,7 @@ export default function LoadsPage() {
         if (b.outstanding !== a.outstanding) return b.outstanding - a.outstanding;
         return b.invoice_id - a.invoice_id;
       });
-  }, [loadInvoices, loadPayments]);
+  }, [saleInvoices, loadPayments]);
 
   const mergedCollectedPayments = useMemo<DistributionPaymentRecord[]>(() => {
     return Array.from(
@@ -1182,111 +1220,6 @@ export default function LoadsPage() {
     await fetchLoads();
   };
 
-  const computeSoldItemsProfit = (
-    loadItems: LoadItem[],
-    invoices: DistributionInvoiceRecord[]
-  ): { rows: SoldItemProfitRow[]; totals: { gross: number; discount: number; net: number; cost: number; profit: number } } => {
-    const costByCode = new Map<string, number>();
-    const nameByCode = new Map<string, string>();
-
-    loadItems.forEach((li) => {
-      const code = String(li.product_code || '').trim();
-      if (!code) return;
-      costByCode.set(code, Number(li.out_price) || 0);
-      nameByCode.set(code, li.name || code);
-    });
-
-    const bucket = new Map<string, SoldItemProfitRow>();
-
-    invoices.forEach((inv) => {
-      const items = Array.isArray(inv.items) ? inv.items : [];
-      const invoiceRows = items.map((it) => {
-        const qty = Number(it.quantity) || 0;
-        const unitPrice = Number(it.unit_price) || 0;
-        const gross = qty * unitPrice;
-        const lineItemDiscount = Math.max(0, Number(it.discount) || 0);
-        const lineNetBeforeHeaderDiscount = Math.max(0, gross - lineItemDiscount);
-
-        return {
-          item: it,
-          qty,
-          gross,
-          lineItemDiscount,
-          lineNetBeforeHeaderDiscount,
-        };
-      });
-
-      const netBeforeHeaderDiscount = invoiceRows.reduce(
-        (sum, row) => sum + row.lineNetBeforeHeaderDiscount,
-        0
-      );
-      const invoiceDiscount = Math.max(0, Number(inv.discount) || 0);
-      const invoiceTotal = Number(inv.total);
-      const hasInvoiceTotal = Number.isFinite(invoiceTotal) && invoiceTotal >= 0;
-      const netTarget = hasInvoiceTotal
-        ? Math.max(0, invoiceTotal)
-        : Math.max(0, netBeforeHeaderDiscount - invoiceDiscount);
-      const headerDiscountPool = Math.max(0, netBeforeHeaderDiscount - netTarget);
-
-      invoiceRows.forEach(({ item: it, qty, gross, lineItemDiscount, lineNetBeforeHeaderDiscount }) => {
-        const code = String(it.item_code || '').trim();
-        if (!code) return;
-
-        const headerDiscountShare = netBeforeHeaderDiscount > 0
-          ? (headerDiscountPool * lineNetBeforeHeaderDiscount) / netBeforeHeaderDiscount
-          : 0;
-        const discountShare = lineItemDiscount + headerDiscountShare;
-        const net = Math.max(0, lineNetBeforeHeaderDiscount - headerDiscountShare);
-        const outPrice = costByCode.get(code) ?? 0;
-        const cost = qty * outPrice;
-
-        const existing = bucket.get(code) || {
-          item_code: code,
-          item_name: it.item_name || nameByCode.get(code) || code,
-          sold_qty: 0,
-          avg_unit_price: 0,
-          gross_sales: 0,
-          discount_allocated: 0,
-          net_sales: 0,
-          out_price: outPrice,
-          cost_value: 0,
-          profit: 0,
-        };
-
-        existing.sold_qty += qty;
-        existing.gross_sales += gross;
-        existing.discount_allocated += discountShare;
-        existing.net_sales += net;
-        existing.cost_value += cost;
-        existing.profit += net - cost;
-        existing.out_price = outPrice;
-
-        bucket.set(code, existing);
-      });
-    });
-
-    const rows = Array.from(bucket.values())
-      .map((row) => ({
-        ...row,
-        avg_unit_price: row.sold_qty > 0 ? row.gross_sales / row.sold_qty : 0,
-      }))
-      .sort((a, b) => b.net_sales - a.net_sales);
-
-    const totals = rows.reduce(
-      (acc, row) => {
-        acc.gross += row.gross_sales;
-        acc.discount += row.discount_allocated;
-        acc.net += row.net_sales;
-        acc.cost += row.cost_value;
-        acc.profit += row.profit;
-        return acc;
-      },
-      { gross: 0, discount: 0, net: 0, cost: 0, profit: 0 }
-    );
-
-    return { rows, totals };
-  };
-
   const handleViewDetails = async (loadId: number, mode: 'view' | 'complete' = 'view') => {
     try {
       setDetailsMode(mode);
@@ -1295,7 +1228,6 @@ export default function LoadsPage() {
       setDetailsCompleting(false);
       setSelectedLoadDetails(null);
       setSelectedLoadItems([]);
-      setSoldItemProfitRows([]);
       setLoadInvoices([]);
       setLoadPayments([]);
       setRelatedOutstandingPayments([]);
@@ -1334,7 +1266,7 @@ export default function LoadsPage() {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-          params: { load_id: loadId, per_page: 500 },
+          params: { load_id: loadId, per_page: 500, exclude_cancelled: 1 },
           timeout: 30000,
         }).catch(() => null),
         axios.get<DistributionPaymentListResponse>('/api/distribution/payments', {
@@ -1386,8 +1318,6 @@ export default function LoadsPage() {
         setRelatedOutstandingPayments([]);
       }
 
-      const soldProfit = computeSoldItemsProfit(loadItems, loadInvoices);
-      setSoldItemProfitRows(soldProfit.rows);
       await refreshDeliveryCashForLoad(loadId);
 
       if (summaryRes && summaryRes.data && summaryRes.data.data) {
@@ -1421,7 +1351,6 @@ export default function LoadsPage() {
       setShowDetailsModal(false);
       setSelectedLoadDetails(null);
       setSelectedLoadItems([]);
-      setSoldItemProfitRows([]);
       setLoadInvoices([]);
       setLoadPayments([]);
       setRelatedOutstandingPayments([]);
@@ -2100,7 +2029,6 @@ export default function LoadsPage() {
                     setShowDetailsModal(false);
                     setSelectedLoadDetails(null);
                     setSelectedLoadItems([]);
-                    setSoldItemProfitRows([]);
                     setLoadInvoices([]);
                     setLoadPayments([]);
                     setLoadExpenses([]);
@@ -2199,8 +2127,11 @@ export default function LoadsPage() {
                         <p className="text-xs font-semibold text-blue-600">Load Expenses</p>
                         <h4 className="text-base font-semibold text-blue-900">Fuel and Trip Expenses</h4>
                       </div>
-                      <div className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700">
-                        Delivery Cash Balance: {deliveryCashBalance.toFixed(2)}
+                      <div
+                        className="rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-blue-700"
+                        title="Company-wide delivery cash balance, not only this load"
+                      >
+                        Delivery Cash Balance (all loads): {deliveryCashBalance.toFixed(2)}
                       </div>
                     </div>
 
@@ -2335,7 +2266,9 @@ export default function LoadsPage() {
                           <p className="text-base font-semibold text-emerald-900">
                                 {Number(loadSummaryPreview.sales || 0).toFixed(2)}
                           </p>
-                          <p className="text-xs text-emerald-700">{deliverySummary.invoices.count} invoice(s)</p>
+                          <p className="text-xs text-emerald-700">
+                            {loadInvoices.length > 0 ? saleInvoices.length : deliverySummary.invoices.count} invoice(s) · DOs and cancelled excluded
+                          </p>
                         </div>
                         <div>
                           <p className="text-xs text-emerald-800">Total Collected</p>
@@ -2357,7 +2290,16 @@ export default function LoadsPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm mt-3 border-t border-emerald-100 pt-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm mt-3 border-t border-emerald-100 pt-3">
+                        <div>
+                          <p className="text-xs text-emerald-800">Goods Sold (Net)</p>
+                          <p className="text-base font-semibold text-emerald-900">
+                            {Number(loadSummaryPreview.goodsNet || 0).toFixed(2)}
+                          </p>
+                          <p className="text-xs text-emerald-700">
+                            After discounts (bill {Number(deliverySummary.invoices.bill_discount || 0).toFixed(2)}). Returns off bills: {Number(deliverySummary.invoices.returns_deducted || 0).toFixed(2)}
+                          </p>
+                        </div>
                         <div>
                           <p className="text-xs text-emerald-800">Total Cost (Estimate)</p>
                           <p className="text-base font-semibold text-emerald-900">
@@ -2371,7 +2313,7 @@ export default function LoadsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-emerald-800">Margin % (Approx)</p>
+                          <p className="text-xs text-emerald-800">Margin % (on goods sold)</p>
                           <p className="text-base font-semibold text-emerald-900">
                             {Number(loadSummaryPreview.marginPct || 0).toFixed(1)}
                             %
@@ -2577,9 +2519,9 @@ export default function LoadsPage() {
                                       Exchange {row.exchange_return_qty.toFixed(2)}
                                     </span>
                                   )}
-                                  {row.damaged_return_qty > 0 && (
-                                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                                      Damage {row.damaged_return_qty.toFixed(2)}
+                                  {row.not_for_sale_qty > 0 && (
+                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                      Not for sale {row.not_for_sale_qty.toFixed(2)}
                                     </span>
                                   )}
                                 </div>
@@ -2600,6 +2542,118 @@ export default function LoadsPage() {
                             </td>
                             <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {itemReturnRows.reduce((sum, row) => sum + Number(row.return_value || 0), 0).toFixed(2)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      )}
+                    </table>
+                  </div>
+
+                  <div className="rounded-lg border border-amber-200 bg-white p-4">
+                    <div className="mb-3 flex flex-col gap-1 border-b border-amber-100 pb-2">
+                      <span className="text-xs font-semibold text-amber-700">Returned Items</span>
+                      <p className="text-xs text-stone-600">Returns on this load (rejected returns are not counted).</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+                      <div className="rounded-xl border border-amber-100 px-3 py-2">
+                        <p className="text-stone-500">Returns</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{Number(deliverySummary?.returns_summary?.count || 0)}</p>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 px-3 py-2">
+                        <p className="text-stone-500">Returned Qty</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{Number(deliverySummary?.returns_summary?.total_qty || 0).toFixed(2)}</p>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 px-3 py-2">
+                        <p className="text-stone-500">Return Value</p>
+                        <p className="mt-1 text-sm font-semibold text-amber-700">{Number(deliverySummary?.returns_summary?.total_value || 0).toFixed(2)}</p>
+                      </div>
+                      <div className="rounded-xl border border-emerald-100 px-3 py-2">
+                        <p className="text-stone-500">Back to Load (sell again)</p>
+                        <p className="mt-1 text-sm font-semibold text-emerald-700">{Number(deliverySummary?.returns_summary?.to_load_qty || 0).toFixed(2)}</p>
+                      </div>
+                      <div className="rounded-xl border border-amber-100 px-3 py-2">
+                        <p className="text-stone-500">Not for Sale</p>
+                        <p className="mt-1 text-sm font-semibold text-amber-700">{Number(deliverySummary?.returns_summary?.not_for_sale_qty || 0).toFixed(2)}</p>
+                      </div>
+                      <div className="rounded-xl border border-indigo-100 px-3 py-2">
+                        <p className="text-stone-500">Exchange Qty</p>
+                        <p className="mt-1 text-sm font-semibold text-indigo-700">{Number(deliverySummary?.returns_summary?.exchange_qty || 0).toFixed(2)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={detailsTableWrapClass}>
+                    <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-stone-700">Returns (By Load)</span>
+                    </div>
+                    <table className="min-w-full divide-y divide-stone-200 text-xs">
+                      <thead className="bg-stone-50">
+                        <tr>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Return #</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Date</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Customer</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Invoice</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Items</th>
+                          <th className="px-4 py-2 text-left font-medium text-stone-500">Settlement</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-stone-200">
+                        {loadReturns.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="px-4 py-8 text-center text-sm text-stone-500">
+                              No returns found for this load.
+                            </td>
+                          </tr>
+                        ) : (
+                          loadReturns.map((ret) => (
+                            <tr key={ret.id}>
+                              <td className="px-4 py-2 font-medium text-stone-700">{ret.return_number}</td>
+                              <td className="px-4 py-2 text-stone-700">{ret.return_date ? new Date(ret.return_date).toLocaleDateString() : '-'}</td>
+                              <td className="px-4 py-2 text-stone-700">
+                                <div className="flex flex-col">
+                                  <span>{ret.customer?.shop_name || '-'}</span>
+                                  <span className="text-[10px] text-stone-500">{ret.customer?.customer_code || ''}</span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-2 text-stone-700">{ret.invoice?.invoice_number || '-'}</td>
+                              <td className="px-4 py-2 text-stone-700">
+                                <div className="flex flex-col gap-1">
+                                  {ret.lines.length === 0 ? (
+                                    <span className="text-stone-500">{Number(ret.total_quantity || 0).toFixed(2)} item(s)</span>
+                                  ) : (
+                                    ret.lines.map((line, index) => (
+                                      <div key={`${ret.id}-${index}`} className="flex flex-wrap items-center gap-1">
+                                        <span>{Number(line.quantity).toFixed(2)} x {line.item_name}</span>
+                                        {line.is_exchange && (
+                                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-indigo-700">Exchange</span>
+                                        )}
+                                        <ReturnStockChip value={line.stock_action} />
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-2 text-stone-700">
+                                {ret.settlement_type === 'bill_deduction'
+                                  ? 'Bill deduction'
+                                  : ret.settlement_type === 'cash_refund'
+                                  ? 'Cash refund'
+                                  : ret.settlement_type === 'item_exchange'
+                                  ? 'Item exchange'
+                                  : ret.settlement_type || '-'}
+                              </td>
+                              <td className="px-4 py-2 text-right font-semibold text-amber-700">{Number(ret.total_amount || 0).toFixed(2)}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                      {loadReturns.length > 0 && (
+                        <tfoot className="bg-stone-50 border-t border-stone-200">
+                          <tr>
+                            <td colSpan={6} className="px-4 py-2 text-right font-semibold text-stone-800">Total</td>
+                            <td className="px-4 py-2 text-right font-semibold text-stone-900">
+                              {loadReturns.reduce((sum, ret) => sum + Number(ret.total_amount || 0), 0).toFixed(2)}
                             </td>
                           </tr>
                         </tfoot>
@@ -2840,6 +2894,7 @@ export default function LoadsPage() {
                   <div className={detailsTableWrapClass}>
                     <div className="px-4 pt-3 pb-1 border-b border-stone-200 bg-stone-50 flex items-center justify-between">
                       <span className="text-xs font-semibold text-stone-700">Load Balance (By Product)</span>
+                      <span className="text-[10px] text-stone-500">Balance = qty on the vehicle now</span>
                     </div>
                     <table className="min-w-full divide-y divide-stone-200 text-xs">
                       <thead className="bg-stone-50">
@@ -2847,7 +2902,7 @@ export default function LoadsPage() {
                           <th className="px-4 py-2 text-left font-medium text-stone-500">Item</th>
                           <th className="px-4 py-2 text-right font-medium text-stone-500">Loaded Qty</th>
                           <th className="px-4 py-2 text-right font-medium text-stone-500">Sold Qty</th>
-                          <th className="px-4 py-2 text-right font-medium text-stone-500">Exchange Return Qty</th>
+                          <th className="px-4 py-2 text-right font-medium text-stone-500">Return Qty</th>
                           <th className="px-4 py-2 text-right font-medium text-stone-500">Balance Qty</th>
                         </tr>
                       </thead>
@@ -2860,16 +2915,38 @@ export default function LoadsPage() {
                           </tr>
                         ) : (
                           loadBalanceRows.map((row) => (
-                            <tr key={row.item_code || row.item_name}>
+                            <tr key={row.item_code || row.item_name} className={row.sellable ? '' : 'bg-amber-50/40'}>
                               <td className="px-4 py-2 text-stone-700">
                                 <div className="flex flex-col">
                                   <span>{row.item_name}</span>
                                   <span className="text-[10px] text-stone-500">{row.item_code}</span>
+                                  {!row.sellable && (
+                                    <span className="mt-0.5 w-fit rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                      Returned only, not for sale
+                                    </span>
+                                  )}
                                 </div>
                               </td>
                               <td className="px-4 py-2 text-right text-stone-700">{Number(row.loaded_qty).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-stone-700">{Number(row.sold_qty).toFixed(2)}</td>
-                              <td className="px-4 py-2 text-right text-indigo-700 font-semibold">{Number(row.exchange_return_qty || 0).toFixed(2)}</td>
+                              <td className="px-4 py-2 text-right text-stone-700">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <span>{Number(row.sold_qty).toFixed(2)}</span>
+                                  {Number(row.exchange_given_qty || 0) > 0 && (
+                                    <span className="text-[10px] text-indigo-700">+ {Number(row.exchange_given_qty).toFixed(2)} given in exchange</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-2 text-right text-stone-700">
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <span>{Number(row.return_qty || 0).toFixed(2)}</span>
+                                  {Number(row.exchange_return_qty || 0) > 0 && (
+                                    <span className="text-[10px] text-indigo-700">Exchange {Number(row.exchange_return_qty).toFixed(2)}</span>
+                                  )}
+                                  {Number(row.not_for_sale_qty || 0) > 0 && (
+                                    <span className="text-[10px] text-amber-700">Not for sale {Number(row.not_for_sale_qty).toFixed(2)}</span>
+                                  )}
+                                </div>
+                              </td>
                               <td className={`px-4 py-2 text-right font-semibold ${row.balance_qty < 0 ? 'text-red-700' : 'text-emerald-700'}`}>
                                 {Number(row.balance_qty).toFixed(2)}
                               </td>
@@ -2887,8 +2964,8 @@ export default function LoadsPage() {
                             <td className="px-4 py-2 text-right font-semibold text-stone-800">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.sold_qty || 0), 0).toFixed(2)}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold text-indigo-800">
-                              {loadBalanceRows.reduce((sum, row) => sum + Number(row.exchange_return_qty || 0), 0).toFixed(2)}
+                            <td className="px-4 py-2 text-right font-semibold text-stone-800">
+                              {loadBalanceRows.reduce((sum, row) => sum + Number(row.return_qty || 0), 0).toFixed(2)}
                             </td>
                             <td className="px-4 py-2 text-right font-semibold text-stone-900">
                               {loadBalanceRows.reduce((sum, row) => sum + Number(row.balance_qty || 0), 0).toFixed(2)}
@@ -2940,7 +3017,7 @@ export default function LoadsPage() {
                         <p className="mt-1 text-sm font-semibold text-cyan-700">{businessOwnerSnapshot.checkCollection.toFixed(2)}</p>
                       </div>
                       <div className="rounded-xl border border-cyan-100 bg-white px-3 py-2">
-                        <p className="text-stone-500">Delivery Cash In Hand</p>
+                        <p className="text-stone-500" title="Company-wide delivery cash balance, not only this load">Delivery Cash In Hand (all loads)</p>
                         <p className="mt-1 text-sm font-semibold text-stone-900">{businessOwnerSnapshot.deliveryCashBalance.toFixed(2)}</p>
                       </div>
 

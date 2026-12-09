@@ -12,6 +12,7 @@ import {
   writeOfflineQueue,
   type OfflineQueueEntry,
 } from '@/lib/distributionOffline';
+import { ReturnStockChip, ReturnStockChoice, defaultReturnStockAction, type ReturnStockAction } from '@/lib/returnStock';
 
 type PendingOfflineReturnPayload = {
   return_number: string;
@@ -33,6 +34,8 @@ type PendingOfflineReturnPayload = {
     unit_price: number;
     amount: number;
     is_damaged: boolean;
+    is_exchange?: boolean;
+    stock_action?: ReturnStockAction;
   }>;
   reason: string;
   status: string;
@@ -74,7 +77,18 @@ type ReturnLineItem = {
   quantity: string;
   amount: string;
   return_type: 'damage' | 'exchange';
+  stock_action: ReturnStockAction;
 };
+
+const makeBlankReturnLine = (suffix?: number): ReturnLineItem => ({
+  lineId: suffix === undefined ? `line-${Date.now()}` : `line-${Date.now()}-${suffix}`,
+  inventory_item_id: '',
+  item_search: '',
+  quantity: '',
+  amount: '',
+  return_type: 'damage',
+  stock_action: defaultReturnStockAction(true),
+});
 type SuperAdminModalMode = 'apply' | 'restore' | 'unlock';
 type WidgetVisibilityChange = { widget_key: string; is_visible: boolean };
 
@@ -113,7 +127,7 @@ export default function DistributionReturnsPage() {
   const [isOnline, setIsOnline] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [returnLineItems, setReturnLineItems] = useState<ReturnLineItem[]>([
-    { lineId: `line-${Date.now()}`, inventory_item_id: '', item_search: '', quantity: '', amount: '', return_type: 'damage' },
+    makeBlankReturnLine(),
   ]);
   const [activeItemPickerLineId, setActiveItemPickerLineId] = useState<string | null>(null);
   const [highlightedItemIndex, setHighlightedItemIndex] = useState(-1);
@@ -177,7 +191,7 @@ export default function DistributionReturnsPage() {
       notes: '',
       inventory_item_id: '',
     });
-    setReturnLineItems([{ lineId: `line-${Date.now()}`, inventory_item_id: '', item_search: '', quantity: '', amount: '', return_type: 'damage' }]);
+    setReturnLineItems([makeBlankReturnLine()]);
     setActiveItemPickerLineId(null);
     setHighlightedItemIndex(-1);
     setCustomerPickerSearch('');
@@ -884,6 +898,8 @@ export default function DistributionReturnsPage() {
         amount,
         unit_price: unitPrice,
         is_damaged: line.return_type === 'damage',
+        is_exchange: line.return_type === 'exchange',
+        stock_action: line.stock_action,
       };
     });
 
@@ -1033,6 +1049,10 @@ export default function DistributionReturnsPage() {
       await fetchData();
     } catch (error: any) {
       alert(error?.response?.data?.message || 'Failed to delete selected returns');
+      // Returns before the refused one were deleted; show the list as it is now.
+      setShowBulkDeleteConfirm(false);
+      setSelectedReturnIds([]);
+      await fetchData();
     } finally {
       setBulkDeleting(false);
     }
@@ -1499,7 +1519,7 @@ export default function DistributionReturnsPage() {
                     onClick={() =>
                       setReturnLineItems((prev) => [
                         ...prev,
-                        { lineId: `line-${Date.now()}-${prev.length}`, inventory_item_id: '', item_search: '', quantity: '', amount: '', return_type: 'damage' },
+                        makeBlankReturnLine(prev.length),
                       ])
                     }
                     className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
@@ -1675,14 +1695,22 @@ export default function DistributionReturnsPage() {
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="mb-1 block text-xs font-medium text-stone-700">Return Type</label>
+                        <label className="mb-1 flex items-center justify-between gap-1 text-xs font-medium text-stone-700">
+                          Return Type
+                          <ReturnStockChip value={line.stock_action} />
+                        </label>
                         <select
                           value={line.return_type}
                           onChange={(e) =>
                             setReturnLineItems((prev) =>
                               prev.map((row) =>
                                 row.lineId === line.lineId
-                                  ? { ...row, return_type: e.target.value as 'damage' | 'exchange' }
+                                  ? {
+                                      ...row,
+                                      return_type: e.target.value as 'damage' | 'exchange',
+                                      // A new return type brings back its default stock choice.
+                                      stock_action: defaultReturnStockAction(e.target.value === 'damage'),
+                                    }
                                   : row
                               )
                             )
@@ -1706,6 +1734,20 @@ export default function DistributionReturnsPage() {
                         >
                           Remove
                         </button>
+                      </div>
+                      <div className="md:col-span-12">
+                        <ReturnStockChoice
+                          name={`stock-${line.lineId}`}
+                          value={line.stock_action}
+                          onChange={(stockAction) =>
+                            setReturnLineItems((prev) =>
+                              prev.map((row) => (row.lineId === line.lineId ? { ...row, stock_action: stockAction } : row))
+                            )
+                          }
+                        />
+                        {line.return_type === 'exchange' && (
+                          <p className="mt-1 text-[11px] text-stone-500">The same qty is given to the customer from the load as the exchange.</p>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -1851,12 +1893,26 @@ export default function DistributionReturnsPage() {
                   ? 'Item exchange'
                   : settlementType || 'Not specified';
 
-                const parsedReturnedItems: Array<{ item: string; qty?: string; amount?: string }> = [];
+                const parsedReturnedItems: Array<{ item: string; qty?: string; amount?: string; stock?: ReturnStockAction }> = [];
                 const noteLines = noteText.split('\n');
+
+                // Returns saved with their stock moves list each line with its stock choice.
+                type SavedMove = { kind?: string; item_code?: string; item_name?: string; quantity?: number; amount?: number; stock_action?: string };
+                const savedMoves: SavedMove[] = Array.isArray(viewReturn.stock_movements) ? viewReturn.stock_movements : [];
+                savedMoves
+                  .filter((move) => move?.kind === 'return')
+                  .forEach((move) => {
+                    parsedReturnedItems.push({
+                      item: `${move.item_code || '-'} ${move.item_name || ''}`.trim(),
+                      qty: Number(move.quantity || 0).toFixed(2),
+                      amount: Number(move.amount || 0).toFixed(2),
+                      stock: move.stock_action === 'return_only' ? 'return_only' : 'add_to_load',
+                    });
+                  });
 
                 const returnItemsStart = noteLines.findIndex((line) => line.trim() === '[RETURN ITEMS]');
                 const returnItemsEnd = noteLines.findIndex((line) => line.trim() === '[/RETURN ITEMS]');
-                if (returnItemsStart >= 0 && returnItemsEnd > returnItemsStart) {
+                if (parsedReturnedItems.length === 0 && returnItemsStart >= 0 && returnItemsEnd > returnItemsStart) {
                   noteLines.slice(returnItemsStart + 1, returnItemsEnd).forEach((line) => {
                     const text = line.trim();
                     if (!text) return;
@@ -1896,7 +1952,10 @@ export default function DistributionReturnsPage() {
                           <div className="space-y-2">
                             {parsedReturnedItems.map((entry, idx) => (
                               <div key={`returned-item-${idx}`} className="rounded-md border border-stone-100 bg-stone-50 px-2 py-1.5">
-                                <div className="font-medium text-stone-800">{entry.item}</div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="font-medium text-stone-800">{entry.item}</div>
+                                  <ReturnStockChip value={entry.stock} />
+                                </div>
                                 {(entry.qty || entry.amount) && (
                                   <div className="mt-0.5 text-[11px] text-stone-600">
                                     {entry.qty ? `Qty: ${entry.qty}` : ''}

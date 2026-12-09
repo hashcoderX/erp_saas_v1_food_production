@@ -2,6 +2,7 @@
 
 import PageSkeleton from '@/app/components/PageSkeleton';
 import { askReason } from '@/lib/askReason';
+import { ReturnStockChip, ReturnStockChoice, defaultReturnStockAction, type ReturnStockAction } from '@/lib/returnStock';
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from '@/lib/http';
@@ -167,6 +168,37 @@ interface ReturnLine {
   unit_price: number;
   amount: number;
   is_damaged: boolean;
+  stock_action: ReturnStockAction;
+}
+
+/**
+ * Items returned on this bill. Sent with the invoice as `inline_return` so the backend saves the invoice and
+ * the return in one transaction. A bill-deducted return is already folded into the invoice `discount`.
+ */
+interface InlineReturnPayload {
+  return_number: string;
+  customer_id: number;
+  return_date: string;
+  total_quantity: number;
+  total_amount: number;
+  settlement_type: 'bill_deduction' | 'cash_refund' | 'item_exchange';
+  settlement_amount: number;
+  exchange_inventory_item_id: number | null;
+  exchange_quantity: number;
+  return_lines?: Array<{
+    inventory_item_id: number | null;
+    item_code: string;
+    item_name: string;
+    quantity: number;
+    unit_price: number;
+    amount: number;
+    is_damaged: boolean;
+    is_exchange?: boolean;
+    stock_action?: ReturnStockAction;
+  }>;
+  reason?: string | null;
+  status: string;
+  notes?: string | null;
 }
 
 interface PendingOfflineInvoice {
@@ -200,29 +232,7 @@ interface PendingOfflineInvoice {
     }[];
     payment?: PaymentEntry | null;
     payments?: PaymentEntry[];
-    returnPayload?: {
-      return_number: string;
-      customer_id: number;
-      return_date: string;
-      total_quantity: number;
-      total_amount: number;
-      settlement_type: 'bill_deduction' | 'cash_refund' | 'item_exchange';
-      settlement_amount: number;
-      exchange_inventory_item_id: number | null;
-      exchange_quantity: number;
-      return_lines?: Array<{
-        inventory_item_id: number | null;
-        item_code: string;
-        item_name: string;
-        quantity: number;
-        unit_price: number;
-        amount: number;
-        is_damaged: boolean;
-      }>;
-      reason?: string | null;
-      status: string;
-      notes?: string | null;
-    } | null;
+    returnPayload?: InlineReturnPayload | null;
   };
 }
 
@@ -410,6 +420,7 @@ export default function DistributionInvoicesPage() {
   const [exchangeQty, setExchangeQty] = useState('');
   const [returnReason, setReturnReason] = useState('');
   const [returnNotes, setReturnNotes] = useState('');
+  const [returnStockAction, setReturnStockAction] = useState<ReturnStockAction>(defaultReturnStockAction(false));
   const [returnSearch, setReturnSearch] = useState('');
   const [showReturnSuggestions, setShowReturnSuggestions] = useState(false);
   const [returnSelectedItemId, setReturnSelectedItemId] = useState('');
@@ -1145,6 +1156,8 @@ export default function DistributionInvoicesPage() {
             billing_gps_accuracy: inv.billing_gps_accuracy ?? null,
             billing_gps_captured_at: inv.billing_gps_captured_at ?? null,
             items: inv.items,
+            // Saved with the invoice in one transaction; its value is already in `discount`.
+            ...(inv.returnPayload && !inv.mark_as_dispatch_order ? { inline_return: inv.returnPayload } : {}),
           }, { headers: { Authorization: `Bearer ${token}` } });
 
           const createdInvoice: InvoiceRecord | undefined = invoiceRes.data?.data as InvoiceRecord | undefined;
@@ -1172,31 +1185,6 @@ export default function DistributionInvoicesPage() {
               await axios.post('/api/distribution/payments/bulk', { payments: paymentRows }, { headers: { Authorization: `Bearer ${token}` } });
             } catch (paymentError) {
               console.error('Failed to sync offline payment for invoice:', paymentError);
-            }
-          }
-
-          if (entry.payload.returnPayload && createdInvoice?.id) {
-            try {
-              const rp = entry.payload.returnPayload;
-              await axios.post('/api/distribution/returns', {
-                return_number: rp.return_number,
-                distribution_invoice_id: createdInvoice.id,
-                customer_id: createdInvoice.customer_id ?? inv.customer_id,
-                returned_inventory_item_id: null,
-                return_date: rp.return_date,
-                total_quantity: rp.total_quantity,
-                total_amount: rp.total_amount,
-                settlement_type: rp.settlement_type,
-                settlement_amount: rp.settlement_amount,
-                exchange_inventory_item_id: rp.exchange_inventory_item_id,
-                exchange_quantity: rp.exchange_quantity,
-                return_lines: rp.return_lines || [],
-                reason: rp.reason,
-                status: rp.status,
-                notes: rp.notes,
-              }, { headers: { Authorization: `Bearer ${token}` } });
-            } catch (returnError) {
-              console.error('Failed to sync offline return for invoice:', returnError);
             }
           }
 
@@ -1828,7 +1816,7 @@ export default function DistributionInvoicesPage() {
 
   const updateReturnLine = (
     itemId: number,
-    updates: Partial<Pick<ReturnLine, 'quantity' | 'unit_price' | 'amount' | 'is_damaged'>>
+    updates: Partial<Pick<ReturnLine, 'quantity' | 'unit_price' | 'amount' | 'is_damaged' | 'stock_action'>>
   ) => {
     setReturnLines((prev) =>
       prev.map((line) => {
@@ -1838,6 +1826,9 @@ export default function DistributionInvoicesPage() {
         const price = updates.unit_price !== undefined ? Math.max(0, Number(updates.unit_price) || 0) : line.unit_price;
         const amount = updates.amount !== undefined ? Math.max(0, Number(updates.amount) || 0) : line.amount;
         const isDamaged = updates.is_damaged !== undefined ? Boolean(updates.is_damaged) : line.is_damaged;
+        // Changing damaged/normal brings back that type's default stock choice; the user can still change it.
+        const stockAction = updates.stock_action
+          ?? (updates.is_damaged !== undefined && isDamaged !== line.is_damaged ? defaultReturnStockAction(isDamaged) : line.stock_action);
 
         if (inlineReturnMode === 'exchange') {
           const activeLoadNumeric = Number(activeLoadId) || undefined;
@@ -1875,6 +1866,7 @@ export default function DistributionInvoicesPage() {
           unit_price: price,
           amount,
           is_damaged: isDamaged,
+          stock_action: stockAction,
         };
       })
     );
@@ -3166,39 +3158,37 @@ export default function DistributionInvoicesPage() {
 
     const paymentPayload: PaymentEntry | null = paymentPayloads.find((payment) => !payment.target_invoice_id) || null;
 
+    // Returned items go with the invoice in the same request. In "deduct" mode their value is already in
+    // `discount` (payloadDiscount), so the backend saves the return without deducting it again.
+    const returnPayload: InlineReturnPayload | null = !markAsDispatchOrder && returnLines.length > 0
+      ? {
+          return_number: generateReturnNumber(),
+          customer_id: Number(customerId),
+          return_date: invoiceDate,
+          total_quantity: returnLines.reduce((sum, line) => sum + Number(line.quantity || 0), 0),
+          total_amount: totalReturnValue,
+          settlement_type: inlineReturnMode === 'deduct' ? 'bill_deduction' : 'item_exchange',
+          settlement_amount: inlineReturnMode === 'deduct' ? totalReturnValue : 0,
+          exchange_inventory_item_id: null,
+          exchange_quantity: 0,
+          return_lines: returnLines.map((line) => ({
+            inventory_item_id: Number(line.inventory_item_id || 0) || null,
+            item_code: String(line.item_code || ''),
+            item_name: String(line.item_name || ''),
+            quantity: Number(line.quantity || 0),
+            unit_price: Number(line.unit_price || 0),
+            amount: Number(line.amount || 0),
+            is_damaged: Boolean(line.is_damaged),
+            is_exchange: inlineReturnMode === 'exchange',
+            stock_action: line.stock_action,
+          })),
+          reason: inlineReturnMode === 'deduct' && returnLines.some((line) => line.is_damaged) ? 'damaged_items' : null,
+          status: 'approved',
+          notes: composedNotes,
+        }
+      : null;
+
     const queueOfflineAndFinish = () => {
-      const hasReturns = returnLines.length > 0;
-      const hasDamagedReturns = returnLines.some((line) => line.is_damaged);
-      const totalReturnQty = hasReturns
-        ? returnLines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
-        : 0;
-
-      const returnPayload = hasReturns
-        ? {
-            return_number: generateReturnNumber(),
-            customer_id: Number(customerId),
-            return_date: invoiceDate,
-            total_quantity: totalReturnQty,
-            total_amount: totalReturnValue,
-            settlement_type: inlineReturnMode === 'deduct' ? 'bill_deduction' : 'item_exchange',
-            settlement_amount: inlineReturnMode === 'deduct' ? totalReturnValue : 0,
-            exchange_inventory_item_id: null,
-            exchange_quantity: 0,
-            return_lines: returnLines.map((line) => ({
-              inventory_item_id: Number(line.inventory_item_id || 0) || null,
-              item_code: String(line.item_code || ''),
-              item_name: String(line.item_name || ''),
-              quantity: Number(line.quantity || 0),
-              unit_price: Number(line.unit_price || 0),
-              amount: Number(line.amount || 0),
-              is_damaged: Boolean(line.is_damaged),
-            })),
-            reason: inlineReturnMode === 'deduct' && hasDamagedReturns ? 'damaged_items' : null,
-            status: 'approved',
-            notes: composedNotes,
-          }
-        : null;
-
       const offlineEntry = {
         id: `${invoiceNumber}-${Date.now()}`,
         createdAt: new Date().toISOString(),
@@ -3297,6 +3287,7 @@ export default function DistributionInvoicesPage() {
             billing_gps_accuracy: billingGpsSnapshot?.accuracy ?? null,
             billing_gps_captured_at: billingGpsSnapshot?.captured_at ?? null,
             items: itemsPayload,
+            ...(returnPayload ? { inline_return: returnPayload } : {}),
           },
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -3307,6 +3298,7 @@ export default function DistributionInvoicesPage() {
           : '/api/distribution/invoices';
         const invoiceRes = await axios.post(createEndpoint, {
           ...baseInvoicePayload,
+          ...(returnPayload ? { inline_return: returnPayload } : {}),
         }, { headers: { Authorization: `Bearer ${token}` } });
         savedInvoice = invoiceRes.data?.data;
       }
@@ -3336,40 +3328,6 @@ export default function DistributionInvoicesPage() {
           console.error('Failed to record payment for invoice:', paymentError);
           setQtyWarningMessage(getApiErrorMessage(paymentError) || 'Invoice saved, but payment could not be recorded.');
           setQtyWarningOpen(true);
-        }
-      }
-
-      if (!markAsDispatchOrder && returnLines.length > 0 && savedInvoice?.id) {
-        try {
-          const hasDamagedReturns = returnLines.some((line) => line.is_damaged);
-          const totalReturnQty = returnLines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
-          await axios.post('/api/distribution/returns', {
-            return_number: generateReturnNumber(),
-            distribution_invoice_id: savedInvoice.id,
-            customer_id: savedInvoice.customer_id ?? Number(customerId),
-            returned_inventory_item_id: null,
-            return_date: invoiceDate,
-            total_quantity: totalReturnQty,
-            total_amount: totalReturnValue,
-            settlement_type: inlineReturnMode === 'deduct' ? 'bill_deduction' : 'item_exchange',
-            settlement_amount: inlineReturnMode === 'deduct' ? totalReturnValue : 0,
-            exchange_inventory_item_id: null,
-            exchange_quantity: 0,
-            return_lines: returnLines.map((line) => ({
-              inventory_item_id: Number(line.inventory_item_id || 0) || null,
-              item_code: String(line.item_code || ''),
-              item_name: String(line.item_name || ''),
-              quantity: Number(line.quantity || 0),
-              unit_price: Number(line.unit_price || 0),
-              amount: Number(line.amount || 0),
-              is_damaged: Boolean(line.is_damaged),
-            })),
-            reason: inlineReturnMode === 'deduct' && hasDamagedReturns ? 'damaged_items' : null,
-            status: 'approved',
-            notes: composedNotes,
-          }, { headers: { Authorization: `Bearer ${token}` } });
-        } catch (returnError: unknown) {
-          console.error('Failed to record inline return for invoice:', returnError);
         }
       }
 
@@ -3510,16 +3468,17 @@ export default function DistributionInvoicesPage() {
     setReturnLines((prev) => {
       const exists = prev.find((line) => line.inventory_item_id === selected.id);
       if (exists) {
-        return prev.map((line) =>
-          line.inventory_item_id === selected.id
-            ? {
-                ...line,
-                quantity: line.quantity + qty,
-                amount: line.amount + normalizedAmount,
-                is_damaged: inlineReturnMode === 'deduct' ? (line.is_damaged || returnDamageInput) : line.is_damaged,
-              }
-            : line
-        );
+        return prev.map((line) => {
+          if (line.inventory_item_id !== selected.id) return line;
+          const isDamaged = inlineReturnMode === 'deduct' ? (line.is_damaged || returnDamageInput) : line.is_damaged;
+          return {
+            ...line,
+            quantity: line.quantity + qty,
+            amount: line.amount + normalizedAmount,
+            is_damaged: isDamaged,
+            stock_action: isDamaged !== line.is_damaged ? defaultReturnStockAction(isDamaged) : line.stock_action,
+          };
+        });
       }
 
       return [
@@ -3533,6 +3492,7 @@ export default function DistributionInvoicesPage() {
           unit_price: selected.sell_price,
           amount: normalizedAmount,
           is_damaged: inlineReturnMode === 'deduct' ? returnDamageInput : false,
+          stock_action: defaultReturnStockAction(inlineReturnMode === 'deduct' && returnDamageInput),
         },
       ];
     });
@@ -3550,9 +3510,12 @@ export default function DistributionInvoicesPage() {
   };
 
   useEffect(() => {
-    if (inlineReturnMode !== 'exchange') return;
-    setReturnDamageInput(false);
-    setReturnLines((prev) => prev.map((line) => ({ ...line, is_damaged: false })));
+    // Changing the return mode brings back each line's default stock choice (exchange lines go back to load).
+    if (inlineReturnMode === 'exchange') setReturnDamageInput(false);
+    setReturnLines((prev) => prev.map((line) => {
+      const isDamaged = inlineReturnMode === 'exchange' ? false : line.is_damaged;
+      return { ...line, is_damaged: isDamaged, stock_action: defaultReturnStockAction(isDamaged) };
+    }));
   }, [inlineReturnMode]);
 
   const openReturnModal = (invoice: InvoiceRecord) => {
@@ -3565,6 +3528,7 @@ export default function DistributionInvoicesPage() {
     setExchangeQty('');
     setReturnReason('');
     setReturnNotes('');
+    setReturnStockAction(defaultReturnStockAction(false));
     setShowReturnModal(true);
   };
 
@@ -3614,6 +3578,18 @@ export default function DistributionInvoicesPage() {
         settlement_amount: Number(settlementAmount || computedReturnAmount || 0),
         exchange_inventory_item_id: settlementType === 'item_exchange' ? Number(exchangeItemId) : null,
         exchange_quantity: settlementType === 'item_exchange' ? Number(exchangeQty || 0) : 0,
+        // The replacement is the exchange item above; this line is only what came back.
+        return_lines: [{
+          inventory_item_id: selectedReturnLine.inventory_item_id ?? null,
+          item_code: selectedReturnLine.item_code,
+          item_name: selectedReturnLine.item_name,
+          quantity: qty,
+          unit_price: Number(selectedReturnLine.unit_price || 0),
+          amount: computedReturnAmount,
+          is_damaged: false,
+          is_exchange: settlementType === 'item_exchange',
+          stock_action: returnStockAction,
+        }],
         reason: returnReason || null,
         notes: returnNotes || null,
       }, { headers: { Authorization: `Bearer ${token}` } });
@@ -5052,7 +5028,8 @@ export default function DistributionInvoicesPage() {
                             <tbody className="divide-y divide-stone-100 bg-white">
                               {returnLines.map((line) => {
                                 const isEditing = editingReturnId === line.inventory_item_id;
-                                return (
+                                // Two rows per line: the figures, then the full-width stock choice.
+                                return [
                                   <tr key={line.inventory_item_id}>
                                     <td className="px-3 py-1 text-[11px] text-stone-700">
                                       {line.item_name} ({line.item_code})
@@ -5061,6 +5038,7 @@ export default function DistributionInvoicesPage() {
                                           Exchange
                                         </span>
                                       )}
+                                      <span className="ml-1"><ReturnStockChip value={line.stock_action} /></span>
                                     </td>
                                     <td className="px-3 py-1 text-[11px] text-stone-700 text-right align-middle">
                                       {isEditing ? (
@@ -5164,8 +5142,17 @@ export default function DistributionInvoicesPage() {
                                         </button>
                                       </div>
                                     </td>
-                                  </tr>
-                                );
+                                  </tr>,
+                                  <tr key={`${line.inventory_item_id}-stock`} className="bg-stone-50/60">
+                                    <td colSpan={inlineReturnMode === 'deduct' ? 6 : 5} className="px-3 pb-2 pt-1">
+                                      <ReturnStockChoice
+                                        name={`inline-stock-${line.inventory_item_id}`}
+                                        value={line.stock_action}
+                                        onChange={(stockAction) => updateReturnLine(line.inventory_item_id, { stock_action: stockAction })}
+                                      />
+                                    </td>
+                                  </tr>,
+                                ];
                               })}
                             </tbody>
                             <tfoot className="bg-stone-50">
@@ -5184,8 +5171,9 @@ export default function DistributionInvoicesPage() {
                             return (
                               <div
                                 key={line.inventory_item_id}
-                                className="px-3 py-2 text-xs text-stone-700 flex justify-between gap-3"
+                                className="px-3 py-2 text-xs text-stone-700"
                               >
+                                <div className="flex justify-between gap-3">
                                 <div className="flex-1">
                                   <div className="font-medium text-[11px]">
                                     {line.item_name}
@@ -5194,6 +5182,7 @@ export default function DistributionInvoicesPage() {
                                         Exchange
                                       </span>
                                     )}
+                                    <span className="ml-1"><ReturnStockChip value={line.stock_action} /></span>
                                   </div>
                                   <div className="text-[10px] text-stone-500">{line.item_code}</div>
                                   {isEditing ? (
@@ -5305,6 +5294,14 @@ export default function DistributionInvoicesPage() {
                                       Remove
                                     </button>
                                   </div>
+                                </div>
+                                </div>
+                                <div className="mt-2">
+                                  <ReturnStockChoice
+                                    name={`inline-stock-m-${line.inventory_item_id}`}
+                                    value={line.stock_action}
+                                    onChange={(stockAction) => updateReturnLine(line.inventory_item_id, { stock_action: stockAction })}
+                                  />
                                 </div>
                               </div>
                             );
@@ -5834,7 +5831,10 @@ export default function DistributionInvoicesPage() {
                   <label className="block text-sm font-medium text-stone-700 mb-1">Settlement Type</label>
                   <select
                     value={settlementType}
-                    onChange={(e) => setSettlementType(e.target.value as 'bill_deduction' | 'cash_refund' | 'item_exchange')}
+                    onChange={(e) => {
+                      setSettlementType(e.target.value as 'bill_deduction' | 'cash_refund' | 'item_exchange');
+                      setReturnStockAction(defaultReturnStockAction(false));
+                    }}
                     className="w-full rounded-md border border-stone-300 text-stone-900"
                   >
                     <option value="bill_deduction">Deduct Bill Amount</option>
@@ -5883,6 +5883,8 @@ export default function DistributionInvoicesPage() {
                   </div>
                 </div>
               )}
+
+              <ReturnStockChoice name="invoice-return-stock" value={returnStockAction} onChange={setReturnStockAction} />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

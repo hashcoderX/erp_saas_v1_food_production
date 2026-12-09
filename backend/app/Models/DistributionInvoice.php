@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,6 +51,22 @@ class DistributionInvoice extends Model
         'billing_gps_accuracy' => 'float',
         'billing_gps_captured_at' => 'datetime',
     ];
+
+    /**
+     * Invoices that count as a sale: not a Dispatch Order (DO / proforma) and not cancelled or deleted.
+     * Every sales total (load summary, owner KPIs, customer-wise totals) uses this one rule so they match.
+     */
+    public function scopeCountsAsSale(Builder $query): Builder
+    {
+        $table = $query->getModel()->getTable();
+        $query->whereNotIn("{$table}.status", ['cancelled', 'deleted']);
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'is_dispatch_order')) {
+            $query->where(fn (Builder $q) => $q->whereNull("{$table}.is_dispatch_order")->orWhere("{$table}.is_dispatch_order", false));
+        }
+
+        return $query;
+    }
 
     public function customer(): BelongsTo
     {

@@ -2,27 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DistributionInvoice;
 use App\Models\DistributionReturn;
-use App\Models\InventoryItem;
 use App\Models\Load;
-use App\Models\LoadItem;
+use App\Services\Distribution\ReturnService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * Customer returns. Stock and invoice effects (and undoing them) live in ReturnService.
+ */
 class DistributionReturnController extends Controller
 {
+    private const DETAIL_RELATIONS = [
+        'customer:id,shop_name,customer_code',
+        'invoice:id,invoice_number',
+        'returnedItem:id,name,code,unit',
+        'exchangeItem:id,name,code,unit',
+    ];
+
+    public function __construct(private readonly ReturnService $returns)
+    {
+    }
+
     public function index(Request $request): JsonResponse
     {
-        $query = DistributionReturn::with([
-            'customer:id,shop_name,customer_code',
-            'invoice:id,invoice_number',
-            'returnedItem:id,name,code,unit',
-            'exchangeItem:id,name,code,unit',
-        ]);
+        $query = DistributionReturn::with(self::DETAIL_RELATIONS);
 
         $user = $request->user();
 
@@ -67,31 +73,7 @@ class DistributionReturnController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'return_number' => 'required|string|max:60|unique:distribution_returns,return_number',
-            'distribution_invoice_id' => 'nullable|exists:distribution_invoices,id',
-            'load_id' => 'nullable|exists:loads,id',
-            'customer_id' => 'required|exists:distribution_customers,id',
-            'returned_inventory_item_id' => 'nullable|exists:inventory_items,id',
-            'return_date' => 'required|date',
-            'total_quantity' => 'required|numeric|min:0',
-            'total_amount' => 'required|numeric|min:0',
-            'settlement_type' => 'nullable|in:bill_deduction,cash_refund,item_exchange',
-            'settlement_amount' => 'nullable|numeric|min:0',
-            'exchange_inventory_item_id' => 'nullable|exists:inventory_items,id',
-            'exchange_quantity' => 'nullable|numeric|min:0',
-            'return_lines' => 'nullable|array',
-            'return_lines.*.inventory_item_id' => 'nullable|exists:inventory_items,id',
-            'return_lines.*.item_code' => 'required_with:return_lines|string|max:80',
-            'return_lines.*.item_name' => 'nullable|string|max:255',
-            'return_lines.*.quantity' => 'required_with:return_lines|numeric|min:0',
-            'return_lines.*.unit_price' => 'nullable|numeric|min:0',
-            'return_lines.*.amount' => 'nullable|numeric|min:0',
-            'return_lines.*.is_damaged' => 'nullable|boolean',
-            'reason' => 'nullable|string|max:255',
-            'status' => 'nullable|in:pending,approved,rejected',
-            'notes' => 'nullable|string',
-        ]);
+        $validator = Validator::make($request->all(), ReturnService::rules());
 
         if ($validator->fails()) {
             return response()->json([
@@ -103,149 +85,27 @@ class DistributionReturnController extends Controller
 
         $payload = $validator->validated();
 
-        $distributionReturn = DB::transaction(function () use ($payload) {
-            $returnsHasLoadId = Schema::hasColumn('distribution_returns', 'load_id');
-            $settlementType = $payload['settlement_type'] ?? 'bill_deduction';
-            $settlementAmount = (float) ($payload['settlement_amount'] ?? $payload['total_amount'] ?? 0);
-
-            $loadId = null;
-            if (!empty($payload['distribution_invoice_id'])) {
-                $invoice = DistributionInvoice::find($payload['distribution_invoice_id']);
-                if ($invoice) {
-                    $loadId = $invoice->load_id;
-                }
-            }
-
-            if (!$loadId && !empty($payload['load_id'])) {
-                $loadId = $payload['load_id'];
-            }
-
-            $returnData = [
-                'return_number' => $payload['return_number'],
-                'distribution_invoice_id' => $payload['distribution_invoice_id'] ?? null,
-                'customer_id' => $payload['customer_id'],
-                'returned_inventory_item_id' => $payload['returned_inventory_item_id'] ?? null,
-                'return_date' => $payload['return_date'],
-                'total_quantity' => $payload['total_quantity'],
-                'total_amount' => $payload['total_amount'],
-                'settlement_type' => $settlementType,
-                'settlement_amount' => $settlementAmount,
-                'exchange_inventory_item_id' => $payload['exchange_inventory_item_id'] ?? null,
-                'exchange_quantity' => (float) ($payload['exchange_quantity'] ?? 0),
-                'reason' => $payload['reason'] ?? null,
-                'status' => $payload['status'] ?? 'pending',
-                'notes' => $payload['notes'] ?? null,
-            ];
-
-            if ($returnsHasLoadId) {
-                $returnData['load_id'] = $loadId;
-            }
-
-            $distributionReturn = DistributionReturn::create($returnData);
-
-            if (!empty($payload['returned_inventory_item_id']) && (float) $payload['total_quantity'] > 0) {
-                $inventory = InventoryItem::find($payload['returned_inventory_item_id']);
-                if ($inventory) {
-                    $inventory->current_stock = (float) $inventory->current_stock + (float) $payload['total_quantity'];
-                    $inventory->save();
-                }
-            }
-
-            if ($settlementType === 'item_exchange' && !empty($payload['exchange_inventory_item_id']) && (float) ($payload['exchange_quantity'] ?? 0) > 0) {
-                $exchangeItem = InventoryItem::query()->lockForUpdate()->find($payload['exchange_inventory_item_id']);
-                if ($exchangeItem) {
-                    $exchangeQty = (float) ($payload['exchange_quantity'] ?? 0);
-                    \App\Support\StockShortage::check((int) $exchangeItem->id, (string) $exchangeItem->name, $exchangeQty, (float) $exchangeItem->current_stock, 'return exchange');
-                    $exchangeItem->current_stock = max(0, (float) $exchangeItem->current_stock - $exchangeQty);
-                    $exchangeItem->save();
-                }
-            }
-
-            if ($loadId) {
-                $lineEntries = $this->resolveReturnLineEntries($payload);
-
-                if (empty($lineEntries) && !empty($payload['returned_inventory_item_id']) && (float) ($payload['total_quantity'] ?? 0) > 0) {
-                    $fallbackItem = InventoryItem::find($payload['returned_inventory_item_id']);
-                    if ($fallbackItem) {
-                        $qty = (float) ($payload['total_quantity'] ?? 0);
-                        $isDamagedFallback = $settlementType !== 'item_exchange';
-                        $lineEntries[] = [
-                            'item_code' => (string) ($fallbackItem->code ?? ''),
-                            'item_name' => (string) ($fallbackItem->name ?? ''),
-                            'quantity' => $qty,
-                            'unit_price' => $qty > 0 ? ((float) ($payload['total_amount'] ?? 0) / $qty) : 0,
-                            'is_damaged' => $isDamagedFallback,
-                        ];
-                    }
-                }
-
-                foreach ($lineEntries as $entry) {
-                    $isDamaged = filter_var($entry['is_damaged'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                    if ($isDamaged) {
-                        // Damaged returns must not be restored to load availability.
-                        continue;
-                    }
-
-                    $itemCode = trim((string) ($entry['item_code'] ?? ''));
-                    $itemName = trim((string) ($entry['item_name'] ?? ''));
-                    $qty = (float) ($entry['quantity'] ?? 0);
-                    $unitPrice = (float) ($entry['unit_price'] ?? 0);
-
-                    if ($itemCode === '' || $qty <= 0) {
-                        continue;
-                    }
-
-                    $loadItem = LoadItem::where('load_id', (int) $loadId)
-                        ->where('product_code', $itemCode)
-                        ->first();
-
-                    if ($loadItem) {
-                        $loadItem->qty = (float) $loadItem->qty + $qty;
-                        $loadItem->save();
-                        continue;
-                    }
-
-                    LoadItem::create([
-                        'load_id' => (int) $loadId,
-                        'product_code' => $itemCode,
-                        'name' => $itemName !== '' ? $itemName : $itemCode,
-                        'type' => 'finished_product',
-                        'out_price' => max(0, $unitPrice),
-                        'sell_price' => max(0, $unitPrice),
-                        'qty' => $qty,
-                        // Return-only items were not part of the original load.
-                        'loaded_qty' => 0,
-                    ]);
-                }
-            }
-
-            if (!empty($payload['distribution_invoice_id'])) {
-                $this->applyToInvoice((int) $payload['distribution_invoice_id'], $settlementType, $settlementAmount, 1);
-            }
-
-            return $distributionReturn;
-        });
+        try {
+            // invoice_already_adjusted: the invoice form already took this return off the invoice total.
+            $distributionReturn = DB::transaction(fn () => $this->returns->create(
+                $payload,
+                $request->user(),
+                (bool) ($payload['invoice_already_adjusted'] ?? false)
+            ));
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $distributionReturn->load([
-                'customer:id,shop_name,customer_code',
-                'invoice:id,invoice_number',
-                'returnedItem:id,name,code,unit',
-                'exchangeItem:id,name,code,unit',
-            ]),
+            'data' => $distributionReturn->load(self::DETAIL_RELATIONS),
             'message' => 'Distribution return recorded successfully',
         ], 201);
     }
 
     public function show(string $id): JsonResponse
     {
-        $distributionReturn = DistributionReturn::with([
-            'customer:id,shop_name,customer_code',
-            'invoice:id,invoice_number',
-            'returnedItem:id,name,code,unit',
-            'exchangeItem:id,name,code,unit',
-        ])->find($id);
+        $distributionReturn = DistributionReturn::with(self::DETAIL_RELATIONS)->find($id);
 
         if (!$distributionReturn) {
             return response()->json([
@@ -287,24 +147,15 @@ class DistributionReturnController extends Controller
             ], 422);
         }
 
-        $validated = $validator->validated();
-        DB::transaction(function () use ($distributionReturn, $validated) {
-            $wasActive = $distributionReturn->status !== 'rejected';
-            $distributionReturn->update($validated);
-            $isActive = $distributionReturn->status !== 'rejected';
-            if ($wasActive !== $isActive && $distributionReturn->distribution_invoice_id) {
-                $this->applyToInvoice((int) $distributionReturn->distribution_invoice_id, (string) $distributionReturn->settlement_type, (float) $distributionReturn->settlement_amount, $isActive ? 1 : -1);
-            }
-        });
+        try {
+            $distributionReturn = DB::transaction(fn () => $this->returns->update($distributionReturn, $validator->validated()));
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $distributionReturn->load([
-                'customer:id,shop_name,customer_code',
-                'invoice:id,invoice_number',
-                'returnedItem:id,name,code,unit',
-                'exchangeItem:id,name,code,unit',
-            ]),
+            'data' => $distributionReturn->load(self::DETAIL_RELATIONS),
             'message' => 'Distribution return updated successfully',
         ]);
     }
@@ -320,80 +171,15 @@ class DistributionReturnController extends Controller
             ], 404);
         }
 
-        DB::transaction(function () use ($distributionReturn) {
-            if ($distributionReturn->distribution_invoice_id && $distributionReturn->status !== 'rejected') {
-                $this->applyToInvoice((int) $distributionReturn->distribution_invoice_id, (string) $distributionReturn->settlement_type, (float) $distributionReturn->settlement_amount, -1);
-            }
-            $distributionReturn->delete();
-        });
+        try {
+            DB::transaction(fn () => $this->returns->delete($distributionReturn));
+        } catch (\RuntimeException $e) {
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::message($e)], 422);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Distribution return deleted successfully',
         ]);
-    }
-
-    /**
-     * A return changes what the customer owes on the invoice. $direction 1 applies it, -1 undoes it.
-     *  - bill_deduction: the goods come back and the bill goes down (total reduced).
-     *  - cash_refund: the goods come back (total reduced) AND cash goes back (paid reduced), so the
-     *    balance owed stays the same. It used to reduce only the paid amount, which made the customer
-     *    look as if they owed the refunded money.
-     *  - item_exchange: goods for goods; the bill doesn't change.
-     */
-    private function applyToInvoice(int $invoiceId, string $settlementType, float $amount, int $direction): void
-    {
-        $invoice = DistributionInvoice::query()->lockForUpdate()->find($invoiceId);
-        if (!$invoice || $amount <= 0 || !in_array($settlementType, ['bill_deduction', 'cash_refund'], true)) {
-            return;
-        }
-
-        $invoice->total = max(0, round((float) $invoice->total - $direction * $amount, 2));
-        if ($settlementType === 'cash_refund') {
-            $invoice->paid_amount = max(0, round((float) $invoice->paid_amount - $direction * $amount, 2));
-        }
-
-        if ((float) $invoice->total <= 0 || (float) $invoice->paid_amount >= (float) $invoice->total) {
-            $invoice->status = 'paid';
-        } elseif ((float) $invoice->paid_amount > 0) {
-            $invoice->status = 'partial';
-        } else {
-            $invoice->status = 'pending';
-        }
-        $invoice->save();
-    }
-
-    private function resolveReturnLineEntries(array $payload): array
-    {
-        if (!empty($payload['return_lines']) && is_array($payload['return_lines'])) {
-            return $payload['return_lines'];
-        }
-
-        $notes = (string) ($payload['notes'] ?? '');
-        if ($notes === '') {
-            return [];
-        }
-
-        $entries = [];
-        $lines = preg_split('/\r\n|\r|\n/', $notes) ?: [];
-        foreach ($lines as $line) {
-            $trimmed = trim((string) $line);
-            if (!str_starts_with($trimmed, '- ')) {
-                continue;
-            }
-
-            if (!preg_match('/^-\s*([0-9]+(?:\.[0-9]+)?)\s*x\s*(.*?)\s*\(([^)]+)\)\s*@\s*([0-9]+(?:\.[0-9]+)?)/', $trimmed, $matches)) {
-                continue;
-            }
-
-            $entries[] = [
-                'quantity' => (float) ($matches[1] ?? 0),
-                'item_name' => trim((string) ($matches[2] ?? '')),
-                'item_code' => trim((string) ($matches[3] ?? '')),
-                'unit_price' => (float) ($matches[4] ?? 0),
-            ];
-        }
-
-        return $entries;
     }
 }
